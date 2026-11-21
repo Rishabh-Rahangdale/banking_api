@@ -248,6 +248,11 @@ def get_context(context):
             continue
         u_name = str(r[1] or "").strip() or u_id
         u_sol = str(r[2] or "").strip()
+
+        # Restrict users for BM/BOM: Only include users mapped to their authorized branch
+        if allowed_sol_ids is not None and u_sol not in allowed_sol_ids:
+            continue
+
         u_role = str(r[3] or "").strip()
         u_work_class = str(r[4] or "").strip()
         all_users_list.append({
@@ -259,6 +264,10 @@ def get_context(context):
             "role_id": u_role,
             "work_class": u_work_class,
         })
+
+    # For BM/BOM, total records should reflect only their branch users count
+    if allowed_sol_ids is not None:
+        context.total_query_records = len(all_users_list)
     # Enrich with ERPNext employee ID and designation (strictly numeric emp id only, strictly exclude prefix)
     erp_emps = frappe.db.sql(
         "SELECT name, IFNULL(designation, '') AS designation FROM `tabEmployee` WHERE name REGEXP '^[0-9]+$'",
@@ -282,7 +291,7 @@ def get_context(context):
 
     return context
 
-
+# branch users: Fetches all users for a specific branch (SOL ID) from Finacle DR "get" table.
 @frappe.whitelist()
 def get_branch_users(sol_id):
     check_access()
@@ -578,8 +587,6 @@ def get_missing_in_finacle_employees():
         "employees": missing_list,
         "total": len(missing_list),
     }
-
-
 
 # update_user_role: Updates user role in Finacle database table finfadm.urm_user_role_tbl.
 @frappe.whitelist()
