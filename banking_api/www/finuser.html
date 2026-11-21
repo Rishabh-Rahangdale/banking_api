@@ -364,7 +364,8 @@ body.dr main, body.dr #users-view{margin-right:440px}
   "total_records": {{ total_query_records or 1054 }},
   "can_disable_user": {{ (can_disable_user or false) | tojson }},
   "can_create_deputation": {{ (can_create_deputation or false) | tojson }},
-  "can_approve_requests": {{ (can_approve_requests or false) | tojson }}
+  "can_approve_requests": {{ (can_approve_requests or false) | tojson }},
+  "csrf_token": {{ (csrf_token or (frappe.session and frappe.session.csrf_token) or '') | tojson }}
 }
 </script>
 <script>
@@ -375,6 +376,11 @@ const TOTAL_RECORDS = _INIT_DATA.total_records;
 const CAN_DISABLE_USER = _INIT_DATA.can_disable_user;
 const CAN_CREATE_DEPUTATION = _INIT_DATA.can_create_deputation;
 const CAN_APPROVE_REQUESTS = _INIT_DATA.can_approve_requests;
+function getCookie(name) {
+  const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? v[2] : null;
+}
+const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
 const USERS_CACHE = {};
 let RESIGNED_CACHE = null;
 let currentTab = "branches"; // 'branches' | 'users'
@@ -1400,7 +1406,7 @@ if ($("dm-submit")) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || ""
+          "X-Frappe-CSRF-Token": CSRF_TOKEN
         },
         body: JSON.stringify({
           user_id: userId,
@@ -1498,7 +1504,7 @@ async function approvePendingItem(employee, rowName) {
   try {
     const res = await fetch("/api/method/banking_api.www.finuser.approve_finuser_item", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+      headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
       body: JSON.stringify({ employee: employee, row_name: rowName })
     });
     const data = await res.json();
@@ -1532,7 +1538,7 @@ async function rejectPendingItem(employee, rowName) {
   try {
     const res = await fetch("/api/method/banking_api.www.finuser.reject_finuser_item", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+      headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
       body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks.trim() })
     });
     const data = await res.json();
