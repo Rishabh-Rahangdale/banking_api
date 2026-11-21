@@ -995,9 +995,12 @@ def get_pending_approvals():
             item.remarks,
             item.maker_id,
             item.maker_datetime,
-            item.creation
+            item.creation,
+            maker_emp.employee_name as maker_name,
+            maker_emp.name as maker_emp_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
+        LEFT JOIN `tabEmployee` maker_emp ON (maker_emp.user_id = item.maker_id OR maker_emp.name = item.maker_id)
         WHERE item.action_type = 'Deputation'
           AND item.status = 'Pending Checker Approval'
     """
