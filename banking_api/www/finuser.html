@@ -1490,7 +1490,7 @@ function renderPendingList() {
         <div>To: <b>${escapeHtml(item.to_date)}</b></div>
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
-      <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_id)}</b></div>
+      <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
       <div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">
         <button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
         <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>
