@@ -167,13 +167,17 @@ def get_finacle_dr_connection():
     from banking_api.banking_api.doctype.database_configuration.database_configuration import (
         get_db_connection,
     )
-    return get_db_connection(database="Finacle Production DR", timeout=15)
+    return get_db_connection(database="Finacle Migration", timeout=15)
 
 
 def get_context(context):
     context.no_cache = 1
 
     check_access()
+    try:
+        context.csrf_token = frappe.sessions.get_csrf_token()
+    except Exception:
+        context.csrf_token = getattr(getattr(frappe.session, 'data', None), 'csrf_token', '') or ''
     context.can_manage_resigned = can_manage_resigned()
     context.can_update_role = can_update_role()
     context.can_disable_user = can_disable_user()
