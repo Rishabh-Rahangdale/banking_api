@@ -382,12 +382,12 @@ def get_branch_users(sol_id):
         "total": len(users_list),
     }
 
-# resign employee: Fetches all resigned employees from ERPNext and matches with Finacle Production DR users to identify those still active in Finacle.
+# resign employee: Fetches all resigned employees from ERPNext and matches with Finacle Migration DR users to identify those still active in Finacle.
 @frappe.whitelist()
 def get_resigned_employees():
     check_resigned_access()
     """
-    Fetch ALL Left employees from ERPNext and match with Finacle Production DR users.
+    Fetch ALL Left employees from ERPNext and match with Finacle Migration DR users.
     u.user_id format e.g. SAH001754 -> non-zero digits matched with Employee name e.g. 1754.
     """
     if not frappe.session.user or frappe.session.user == "Guest":
@@ -410,7 +410,7 @@ def get_resigned_employees():
         as_dict=True,
     )
 
-    # 2. Query all Finacle Production DR users
+    # 2. Query all Finacle Migration DR users
     fin_map = {}
     today = datetime.date.today()
 
@@ -610,10 +610,10 @@ def update_user_role(user_id, old_role, new_role):
 
     conn = None
     try:
-        if frappe.db.exists("Database Configuration", {"database": "Finacle Production"}):
-            conn = get_db_connection(database="Finacle Production", timeout=15)
-        elif frappe.db.exists("Database Configuration", {"name": "Finacle Production"}):
-            conn = get_db_connection(name="Finacle Production", timeout=15)
+        if frappe.db.exists("Database Configuration", {"database": "Finacle Migration"}):
+            conn = get_db_connection(database="Finacle Migration", timeout=15)
+        elif frappe.db.exists("Database Configuration", {"name": "Finacle Migration"}):
+            conn = get_db_connection(name="Finacle Migration", timeout=15)
         else:
             conn = get_finacle_dr_connection()
 
@@ -649,9 +649,9 @@ def update_user_role(user_id, old_role, new_role):
 @frappe.whitelist()
 def disable_finacle_user(user_id, emp_id=None):
     """
-    Disable user in Finacle Production database by setting:
+    Disable user in Finacle Migration database by setting:
     disabled_from_date = CURRENT_TIMESTAMP, disabled_upto_date = TIMESTAMP '2099-11-09 00:00:00.000'
-    Uses Database Configuration: 'Finacle Production' (or falls back to DR if not configured)
+    Uses Database Configuration: 'Finacle Migration' (or falls back to DR if not configured)
     """
     check_resigned_access()
 
@@ -666,11 +666,11 @@ def disable_finacle_user(user_id, emp_id=None):
 
     conn = None
     try:
-        # Check if writable 'Finacle Production' configuration exists, else use available Finacle config
-        if frappe.db.exists("Database Configuration", {"database": "Finacle Production"}):
-            conn = get_db_connection(database="Finacle Production", timeout=15)
-        elif frappe.db.exists("Database Configuration", {"name": "Finacle Production"}):
-            conn = get_db_connection(name="Finacle Production", timeout=15)
+        # Check if writable 'Finacle Migration' configuration exists, else use available Finacle config
+        if frappe.db.exists("Database Configuration", {"database": "Finacle Migration"}):
+            conn = get_db_connection(database="Finacle Migration", timeout=15)
+        elif frappe.db.exists("Database Configuration", {"name": "Finacle Migration"}):
+            conn = get_db_connection(name="Finacle Migration", timeout=15)
         else:
             conn = get_finacle_dr_connection()
 
@@ -875,7 +875,7 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
         return
 
     from banking_api.banking_api.doctype.database_configuration.database_configuration import get_db_connection
-    # dabase_name = "Finacle Production"
+    # dabase_name = "Finacle Migration"
     db_config = frappe.db.get_value(
         "Database Configuration",
         {"database_name": ["in", ["Finacle", "postgres", "finfadm"]]},
@@ -1018,6 +1018,65 @@ def get_pending_approvals():
         "requests": rows,
         "total": len(rows)
     }
+
+
+# get_user_history: Fetches deputation and transaction history for a specific Finacle user
+@frappe.whitelist()
+def get_user_history(user_id=None, employee=None):
+    check_access()
+    if not user_id and not employee:
+        frappe.throw(_("User ID or Employee ID is required."))
+
+    # Find employee name / ID
+    emp_filter = {"user_id": user_id} if user_id else {"name": employee}
+    emp_row = frappe.db.get_value("Employee", emp_filter, ["name", "employee_name", "user_id"], as_dict=True)
+    if not emp_row and user_id:
+        # Fallback by employee name
+        emp_row = frappe.db.get_value("Employee", {"name": user_id}, ["name", "employee_name", "user_id"], as_dict=True)
+
+    if not emp_row:
+        return {"history": [], "total": 0, "user": {"user_id": user_id, "name": user_id}}
+
+    query = """
+        SELECT 
+            item.name as row_name,
+            item.action_type,
+            item.current_sol_id,
+            item.depute_sol_id,
+            item.from_date,
+            item.to_date,
+            item.status,
+            item.remarks,
+            item.maker_id,
+            item.maker_datetime,
+            item.checker_id,
+            item.checker_datetime,
+            item.checker_remarks,
+            item.is_reversed,
+            item.reversal_date,
+            item.creation,
+            maker_emp.employee_name as maker_name,
+            maker_emp.name as maker_emp_id,
+            checker_emp.employee_name as checker_name,
+            checker_emp.name as checker_emp_id
+        FROM `tabFinUser Items` item
+        LEFT JOIN `tabEmployee` maker_emp ON (maker_emp.user_id = item.maker_id OR maker_emp.name = item.maker_id)
+        LEFT JOIN `tabEmployee` checker_emp ON (checker_emp.user_id = item.checker_id OR checker_emp.name = item.checker_id)
+        WHERE item.parent = %(emp)s
+        ORDER BY item.creation DESC
+    """
+    rows = frappe.db.sql(query, {"emp": emp_row.name}, as_dict=True)
+
+    return {
+        "history": rows,
+        "total": len(rows),
+        "user": {
+            "employee": emp_row.name,
+            "employee_name": emp_row.employee_name,
+            "user_id": emp_row.user_id
+        }
+    }
+
 
 
 
