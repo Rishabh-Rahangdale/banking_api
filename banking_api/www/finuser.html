@@ -166,6 +166,8 @@ body.dr main, body.dr #users-view{margin-right:440px}
 .btn-update:disabled{background:var(--inactive);cursor:not-allowed}
 .depute-badge-btn{border:none;background:var(--accbg);color:var(--acc);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-left:auto;transition:all .15s}
 .depute-badge-btn:hover{background:var(--acc);color:#fff}
+.history-badge-btn{border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer;transition:all .15s}
+.history-badge-btn:hover{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
 #depute-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
 #depute-modal.on{display:flex}
 .dm-box{background:var(--surf);width:min(440px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:hidden}
@@ -304,6 +306,7 @@ body.dr main, body.dr #users-view{margin-right:440px}
       {% endif %}
     </div>
     <div class="um-foot">
+      <button class="history-badge-btn" id="um-history-btn" style="margin-right:auto;padding:6px 12px;font-size:12px;">View History</button>
       <button class="btn-cancel" id="um-cancel">Close</button>
       {% if can_update_role %}
       <button class="btn-update" id="um-update">Update Role</button>
@@ -353,6 +356,26 @@ body.dr main, body.dr #users-view{margin-right:440px}
     <div class="dm-foot">
       <button class="btn-cancel" id="dm-cancel">Cancel</button>
       <button class="btn-update" id="dm-submit">Submit to Checker</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Deputation & Transaction History Modal -->
+<div id="history-modal" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:110;display:none;align-items:center;justify-content:center;padding:16px;">
+  <div class="dm-box" style="width:min(560px, 100%);max-height:85vh;display:flex;flex-direction:column;">
+    <div class="dm-head">
+      <div>
+        <h3 id="hm-user-name" style="margin:0;font-size:15px;color:var(--ink);">User History</h3>
+        <p id="hm-user-sub" style="margin:2px 0 0;font-size:11.5px;color:var(--mute);">Transaction & Deputation records</p>
+      </div>
+      <button class="um-close" id="hm-close" aria-label="Close">✕</button>
+    </div>
+    <div id="hm-content" style="padding:16px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
+      <div style="text-align:center;color:var(--mute);padding:24px 0;">Loading history...</div>
+    </div>
+    <div class="dm-foot" style="justify-content:space-between;align-items:center;">
+      <span id="hm-total-cnt" style="font-size:12px;font-weight:600;color:var(--mute);">0 records</span>
+      <button class="btn-cancel" id="hm-cancel">Close</button>
     </div>
   </div>
 </div>
@@ -806,7 +829,10 @@ function render() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
           <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
-          ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}')">Depute</button>` : ''}
+          <div style="display:flex;gap:4px;align-items:center;">
+            <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
+            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}')">Depute</button>` : ''}
+          </div>
         </div>
       </div>
     `;
@@ -1585,6 +1611,90 @@ if ($("btn-pending")) {
   };
 }
 
+// ==============================================================================
+// User History Modal Handlers
+// ==============================================================================
+const historyModal = $("history-modal");
+
+function closeHistoryModal() {
+  if (historyModal) historyModal.style.display = "none";
+}
+
+if ($("hm-close")) $("hm-close").onclick = closeHistoryModal;
+if ($("hm-cancel")) $("hm-cancel").onclick = closeHistoryModal;
+if (historyModal) {
+  historyModal.addEventListener("click", e => {
+    if (e.target === historyModal) closeHistoryModal();
+  });
+}
+
+if ($("um-history-btn")) {
+  $("um-history-btn").onclick = () => {
+    if (activeUser) {
+      openHistoryModal(activeUser.user_id, activeUser.name);
+    }
+  };
+}
+
+async function openHistoryModal(userId, userName) {
+  if (!historyModal) return;
+  $("hm-user-name").textContent = userName ? `${userName} (${userId})` : userId;
+  $("hm-content").innerHTML = `<div style="text-align:center;color:var(--mute);padding:24px 0;">Loading history...</div>`;
+  $("hm-total-cnt").textContent = "Loading...";
+  historyModal.style.display = "flex";
+
+  try {
+    const res = await fetch(`/api/method/banking_api.www.finuser.get_user_history?user_id=${encodeURIComponent(userId)}`);
+    const data = await res.json();
+    const result = data.message || {};
+    const history = result.history || [];
+    $("hm-total-cnt").textContent = `${history.length} record${history.length === 1 ? '' : 's'}`;
+
+    if (!history.length) {
+      $("hm-content").innerHTML = `<div style="text-align:center;color:var(--mute);padding:30px 10px;">No transaction or deputation records found for this user.</div>`;
+      return;
+    }
+
+    $("hm-content").innerHTML = history.map(item => {
+      let statusColor = "#64748b";
+      let statusBg = "#f1f5f9";
+      if (item.status === "Active") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
+      else if (item.status === "Pending Checker Approval") { statusColor = "#b45309"; statusBg = "#fef3c7"; }
+      else if (item.status === "Rejected") { statusColor = "#b91c1c"; statusBg = "#fee2e2"; }
+      else if (item.status === "Expired" || item.is_reversed) { statusColor = "#475569"; statusBg = "#e2e8f0"; }
+
+      const makerDisplay = item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : (item.maker_id || "N/A");
+      const checkerDisplay = item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : (item.checker_id || "");
+
+      return `
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(item.action_type || 'Deputation')}</span>
+            <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${statusBg};color:${statusColor};">
+              ${escapeHtml(item.is_reversed ? 'Reversed' : item.status)}
+            </span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;background:var(--surf);padding:8px 10px;border-radius:8px;border:1px solid var(--line);">
+            <div>From SOL: <b>${escapeHtml(item.current_sol_id || 'N/A')}</b></div>
+            <div>To SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_sol_id || 'N/A')}</b></div>
+            <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+            <div>Date Created: <b>${escapeHtml(formatDate(item.creation))}</b></div>
+          </div>
+          ${item.remarks ? `<div style="font-size:12px;color:var(--mute);"><b>Maker Remarks:</b> ${escapeHtml(item.remarks)}</div>` : ''}
+          <div style="font-size:11px;color:var(--mute);display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;">
+            <span>Maker: <b>${escapeHtml(makerDisplay)}</b></span>
+            ${checkerDisplay ? `<span>Checker: <b>${escapeHtml(checkerDisplay)}</b></span>` : `<span style="font-style:italic;">Awaiting Checker</span>`}
+          </div>
+          ${item.checker_remarks ? `<div style="font-size:11px;color:var(--mute);"><b>Checker Remarks:</b> ${escapeHtml(item.checker_remarks)}</div>` : ''}
+          ${item.is_reversed ? `<div style="font-size:11px;color:#b45309;">Reversed on ${escapeHtml(formatDate(item.reversal_date))}</div>` : ''}
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    $("hm-content").innerHTML = `<div style="color:#dc2626;text-align:center;padding:20px;">Failed to load history: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
 addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeBranchDrawer();
@@ -1593,6 +1703,7 @@ addEventListener("keydown", e => {
     closePendingDrawer();
     closeUserModal();
     closeDeputeModal();
+    closeHistoryModal();
     confirmModal.classList.remove("on");
   }
 });
