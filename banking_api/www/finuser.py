@@ -785,7 +785,12 @@ def approve_finuser_item(employee, row_name, remarks=None):
         )
 
     emp_doc.save(ignore_permissions=True)
-    return {"status": "success", "message": _("Request approved successfully.")}
+    emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    if row.action_type == "Deputation":
+        msg = _("Deputation request for {0} approved successfully! SOL updated to {1} in Finacle.").format(emp_title, row.depute_sol_id)
+    else:
+        msg = _("Request for {0} approved successfully.").format(emp_title)
+    return {"status": "success", "message": msg}
 
 
 # reject_finuser_item: BOM rejects pending deputation with mandatory remarks, ensuring maker!=checker.
@@ -819,7 +824,8 @@ def reject_finuser_item(employee, row_name, remarks):
     row.status = "Rejected"
 
     emp_doc.save(ignore_permissions=True)
-    return {"status": "success", "message": _("Request rejected.")}
+    emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    return {"status": "success", "message": _("Deputation request for {0} rejected successfully.").format(emp_title)}
 
 
 # reverse_deputation_item: Manually reverts active deputation early and restores base SOL ID in Finacle.
@@ -856,13 +862,29 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 # _get_employee_by_user_id: Helper to find Employee document name from Finacle user ID.
 def _get_employee_by_user_id(user_id):
     """Finds Frappe Employee doc name mapped to user_id."""
-    emp = frappe.db.get_value("Employee", {"user_id": user_id}, "name")
+    if not user_id:
+        return None
+    uid = str(user_id).strip()
+
+    # 1. Direct exact match by user_id or name (e.g. 1293 or 1293@sahayog.com)
+    emp = frappe.db.get_value("Employee", {"user_id": uid}, "name")
     if emp:
         return emp
-    emp = frappe.db.get_value("Employee", {"name": user_id}, "name")
+    emp = frappe.db.get_value("Employee", {"name": uid}, "name")
     if emp:
         return emp
-    return frappe.db.get_value("Employee", {"status": "Active"}, "name")
+
+    # 2. Extract numeric digits for Finacle user format (e.g. SAH01293 -> 1293)
+    digits = re.sub(r"^[^\d]*0*", "", uid)
+    if digits:
+        emp = frappe.db.get_value("Employee", {"name": digits}, "name")
+        if emp:
+            return emp
+        emp = frappe.db.get_value("Employee", {"user_id": ["like", f"%{digits}@%"]}, "name")
+        if emp:
+            return emp
+
+    return None
 
 
 # _update_finacle_sol: Executes DBA query UPDATE tbaadm.upr SET sol_id = %s WHERE user_id = %s AND sol_id = %s in Finacle.
