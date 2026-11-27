@@ -179,6 +179,20 @@ body.dr main, body.dr #users-view{margin-right:440px}
 .dm-input{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;outline:none}
 .dm-input:focus{border-color:var(--acc)}
 .dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  
+/* Alert Notification Popup */
+#action-alert-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+#action-alert-modal.on{display:flex}
+.aam-box{background:var(--surf);width:min(420px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.22);border:1px solid var(--line);overflow:hidden;animation:popIn .18s ease-out}
+@keyframes popIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.aam-head{padding:18px 20px 12px;display:flex;align-items:center;gap:12px}
+.aam-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.aam-icon.success{background:#dcfce7;color:#15803d}
+.aam-icon.error{background:#fee2e2;color:#b91c1c}
+.aam-title{font-size:16px;font-weight:700;color:var(--ink);margin:0}
+.aam-body{padding:0 20px 18px;font-size:13.5px;color:var(--ink);line-height:1.5;word-break:break-word}
+.aam-foot{padding:12px 20px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+.aam-btn{border:none;border-radius:8px;padding:8px 20px;font-weight:700;font-size:13px;cursor:pointer;background:var(--acc);color:#fff}
 </style>
 </head>
 <body>
@@ -376,6 +390,20 @@ body.dr main, body.dr #users-view{margin-right:440px}
     <div class="dm-foot" style="justify-content:space-between;align-items:center;">
       <span id="hm-total-cnt" style="font-size:12px;font-weight:600;color:var(--mute);">0 records</span>
       <button class="btn-cancel" id="hm-cancel">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Action Status Alert Popup Modal (Success / Failed) -->
+<div id="action-alert-modal" role="dialog" aria-modal="true">
+  <div class="aam-box">
+    <div class="aam-head">
+      <div id="aam-icon" class="aam-icon success">✓</div>
+      <h3 id="aam-title" class="aam-title">Operation Successful</h3>
+    </div>
+    <div id="aam-message" class="aam-body"></div>
+    <div class="aam-foot">
+      <button id="aam-ok-btn" class="aam-btn">OK</button>
     </div>
   </div>
 </div>
@@ -1371,8 +1399,51 @@ usersView.addEventListener("click", e => {
 });
 
 // ==============================================================================
-// Deputation Modal Handlers
+// Custom Status Modal / Alert Helper (Success & Failed)
 // ==============================================================================
+function showActionAlert(type, title, message) {
+  const modal = $("action-alert-modal");
+  const icon = $("aam-icon");
+  const t = $("aam-title");
+  const msg = $("aam-message");
+  const btn = $("aam-ok-btn");
+  if (!modal) {
+    alert(`${title}: ${message}`);
+    return;
+  }
+  const isSuccess = type === "success";
+  icon.className = `aam-icon ${isSuccess ? "success" : "error"}`;
+  icon.textContent = isSuccess ? "✓" : "✕";
+  t.textContent = title || (isSuccess ? "Success" : "Failed");
+  t.style.color = isSuccess ? "#15803d" : "#b91c1c";
+  btn.style.background = isSuccess ? "var(--acc)" : "#b91c1c";
+  msg.innerHTML = escapeHtml(message).replace(/\n/g, "<br>");
+  modal.classList.add("on");
+
+  btn.onclick = () => modal.classList.remove("on");
+  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("on"); };
+}
+
+function parseServerErrorMessage(data, defaultMsg) {
+  let errMsg = (data && data.message && typeof data.message === "string" ? data.message : "") || "";
+  if (!errMsg && data && data._server_messages) {
+    try {
+      const msgs = JSON.parse(data._server_messages);
+      errMsg = msgs.map(m => {
+        try {
+          const parsed = JSON.parse(m);
+          return parsed.message || parsed;
+        } catch(e) { return m; }
+      }).join("\n");
+    } catch(e) {}
+  }
+  if (!errMsg && data && data.exception) {
+    const excStr = String(data.exception);
+    const match = excStr.match(/: (.+)$/);
+    errMsg = match ? match[1] : excStr;
+  }
+  return errMsg || defaultMsg;
+}
 const deputeModal = $("depute-modal");
 
 // openDeputeModal: Opens deputation modal and pre-fills user details and current SOL
@@ -1408,17 +1479,17 @@ if ($("dm-submit")) {
 
     // Validation 1: All required fields must be filled
     if (!deputeSol || !fromDate || !toDate) {
-      alert("Please fill all required fields: Depute SOL ID, From Date and To Date");
+      showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
       return;
     }
     // Validation 2: Depute SOL cannot be same as Current SOL
     if (deputeSol === currentSol) {
-      alert("Depute SOL ID cannot be identical to Current SOL ID");
+      showActionAlert("error", "Validation Failed", "Depute SOL ID cannot be identical to Current SOL ID.");
       return;
     }
     // Validation 3: To Date cannot be earlier than From Date
     if (toDate < fromDate) {
-      alert("To Date cannot be before From Date");
+      showActionAlert("error", "Validation Failed", "To Date cannot be before From Date.");
       return;
     }
 
@@ -1446,21 +1517,14 @@ if ($("dm-submit")) {
       const data = await res.json();
       const result = data.message || {};
       if (res.ok && result.status === "success") {
-        if (window.frappe && frappe.show_alert) frappe.show_alert({ message: result.message, indicator: "green" });
-        else alert(result.message);
         closeDeputeModal();
+        showActionAlert("success", "Deputation Request Submitted", result.message || "Deputation request submitted to Checker successfully.");
       } else {
-        let errMsg = result.message || "";
-        if (!errMsg && data._server_messages) {
-          try {
-            const msgs = JSON.parse(data._server_messages);
-            errMsg = msgs.map(m => { try { return JSON.parse(m).message; } catch(e) { return m; } }).join("\n");
-          } catch(e) {}
-        }
-        alert(errMsg || data.exception || "Failed to submit deputation request");
+        const errMsg = parseServerErrorMessage(data, "Failed to submit deputation request.");
+        showActionAlert("error", "Submission Failed", errMsg);
       }
     } catch (err) {
-      alert("Submission error: " + err.message);
+      showActionAlert("error", "Network / Submission Error", err.message || "Something went wrong.");
     } finally {
       btn.disabled = false;
       btn.textContent = "Submit to Checker";
@@ -1536,29 +1600,22 @@ async function approvePendingItem(employee, rowName) {
     const data = await res.json();
     const result = data.message || {};
     if (res.ok && result.status === "success") {
-      if (window.frappe && frappe.show_alert) frappe.show_alert({ message: result.message, indicator: "green" });
-      else alert(result.message);
+      showActionAlert("success", "Approval Successful", result.message || "Deputation request approved successfully.");
       await fetchPendingApprovals();
       renderPendingList();
     } else {
-      let errMsg = result.message || "";
-      if (!errMsg && data._server_messages) {
-        try {
-          const msgs = JSON.parse(data._server_messages);
-          errMsg = msgs.map(m => { try { return JSON.parse(m).message; } catch(e) { return m; } }).join("\n");
-        } catch(e) {}
-      }
-      alert(errMsg || data.exception || "Approval failed");
+      const errMsg = parseServerErrorMessage(data, "Approval failed.");
+      showActionAlert("error", "Approval Failed", errMsg);
     }
   } catch (e) {
-    alert("Approval error: " + e.message);
+    showActionAlert("error", "Network / Approval Error", e.message || "Something went wrong.");
   }
 }
 
 async function rejectPendingItem(employee, rowName) {
   const remarks = prompt("Please enter rejection remarks (mandatory):");
   if (!remarks || !remarks.trim()) {
-    alert("Rejection remarks are required.");
+    showActionAlert("error", "Validation Failed", "Rejection remarks are mandatory.");
     return;
   }
   try {
@@ -1570,22 +1627,15 @@ async function rejectPendingItem(employee, rowName) {
     const data = await res.json();
     const result = data.message || {};
     if (res.ok && result.status === "success") {
-      if (window.frappe && frappe.show_alert) frappe.show_alert({ message: result.message, indicator: "green" });
-      else alert(result.message);
+      showActionAlert("success", "Request Rejected", result.message || "Deputation request rejected successfully.");
       await fetchPendingApprovals();
       renderPendingList();
     } else {
-      let errMsg = result.message || "";
-      if (!errMsg && data._server_messages) {
-        try {
-          const msgs = JSON.parse(data._server_messages);
-          errMsg = msgs.map(m => { try { return JSON.parse(m).message; } catch(e) { return m; } }).join("\n");
-        } catch(e) {}
-      }
-      alert(errMsg || data.exception || "Rejection failed");
+      const errMsg = parseServerErrorMessage(data, "Rejection failed.");
+      showActionAlert("error", "Rejection Failed", errMsg);
     }
   } catch (e) {
-    alert("Rejection error: " + e.message);
+    showActionAlert("error", "Network / Rejection Error", e.message || "Something went wrong.");
   }
 }
 
