@@ -912,14 +912,29 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
     try:
         conn = get_db_connection(name=db_config, timeout=15)
         cur = conn.cursor()
-        # If current_sol is provided, use it in WHERE clause; else update based on user_id only
-        # deputation / SOL update query (DBA approved): updates user sol_id in Finacle (tbaadm.upr)
+
+        # Resolve finacle user_id (e.g. SAH00150 if given '150@sahayog.com' or '150')
+        fin_uid = str(user_id).strip()
+        if "@" in fin_uid:
+            fin_uid = fin_uid.split("@")[0]
+        digits = re.sub(r"^[^\d]*0*", "", fin_uid)
+        
+        # Find exact user_id from finfadm.urm_upr_coreserver
+        cur.execute(
+            "SELECT user_id FROM finfadm.urm_upr_coreserver WHERE user_id = %s OR user_id LIKE %s OR user_id LIKE %s LIMIT 1;",
+            (fin_uid, f"%{digits}", f"SAH%{digits}")
+        )
+        row = cur.fetchone()
+        if row and row[0]:
+            fin_uid = row[0]
+
+        # deputation / SOL update query on physical base table finfadm.urm_upr_coreserver
         if current_sol:
-            query = "UPDATE tbaadm.upr SET sol_id = %s WHERE user_id = %s AND sol_id = %s;"
-            cur.execute(query, (str(target_sol).strip(), str(user_id).strip(), str(current_sol).strip()))
+            query = "UPDATE finfadm.urm_upr_coreserver SET sol_id = %s WHERE user_id = %s AND sol_id = %s;"
+            cur.execute(query, (str(target_sol).strip(), fin_uid, str(current_sol).strip()))
         else:
-            query = "UPDATE tbaadm.upr SET sol_id = %s WHERE user_id = %s;"
-            cur.execute(query, (str(target_sol).strip(), str(user_id).strip()))
+            query = "UPDATE finfadm.urm_upr_coreserver SET sol_id = %s WHERE user_id = %s;"
+            cur.execute(query, (str(target_sol).strip(), fin_uid))
 
         conn.commit()
         conn.close()
