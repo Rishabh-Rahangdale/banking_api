@@ -241,6 +241,14 @@ def get_context(context):
     context.branches = branches
     context.total_query_records = total_query_records
 
+    # Pass all active Sahayog branches for Deputation branch search dropdown
+    context.all_sahayog_branches = frappe.db.sql("""
+        SELECT DISTINCT sol_id as code, branch as name
+        FROM `tabSahayog Branch`
+        WHERE IFNULL(sol_id, '') != ''
+        ORDER BY CAST(sol_id AS UNSIGNED) ASC, sol_id ASC
+    """, as_dict=True)
+
     # Pass all active users for instant User View search & listing
     all_users_list = []
     branch_map = {str(b["code"]): b["name"] for b in branches}
@@ -1027,6 +1035,8 @@ def get_pending_approvals():
             emp.user_id,
             item.current_sol_id,
             item.depute_sol_id,
+            cur_br.branch as current_branch_name,
+            dep_br.branch as depute_branch_name,
             item.from_date,
             item.to_date,
             item.remarks,
@@ -1037,6 +1047,8 @@ def get_pending_approvals():
             maker_emp.name as maker_emp_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
+        LEFT JOIN `tabSahayog Branch` cur_br ON cur_br.sol_id = item.current_sol_id
+        LEFT JOIN `tabSahayog Branch` dep_br ON dep_br.sol_id = item.depute_sol_id
         LEFT JOIN `tabEmployee` maker_emp ON (maker_emp.user_id = item.maker_id OR maker_emp.name = item.maker_id)
         WHERE item.action_type = 'Deputation'
           AND item.status = 'Pending Checker Approval'
@@ -1080,6 +1092,8 @@ def get_user_history(user_id=None, employee=None):
             item.action_type,
             item.current_sol_id,
             item.depute_sol_id,
+            cur_br.branch as current_branch_name,
+            dep_br.branch as depute_branch_name,
             item.from_date,
             item.to_date,
             item.status,
@@ -1097,6 +1111,8 @@ def get_user_history(user_id=None, employee=None):
             checker_emp.employee_name as checker_name,
             checker_emp.name as checker_emp_id
         FROM `tabFinUser Items` item
+        LEFT JOIN `tabSahayog Branch` cur_br ON cur_br.sol_id = item.current_sol_id
+        LEFT JOIN `tabSahayog Branch` dep_br ON dep_br.sol_id = item.depute_sol_id
         LEFT JOIN `tabEmployee` maker_emp ON (maker_emp.user_id = item.maker_id OR maker_emp.name = item.maker_id)
         LEFT JOIN `tabEmployee` checker_emp ON (checker_emp.user_id = item.checker_id OR checker_emp.name = item.checker_id)
         WHERE item.parent = %(emp)s
