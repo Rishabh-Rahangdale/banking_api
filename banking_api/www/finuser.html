@@ -1955,16 +1955,22 @@ async function openHistoryModal(userId, userName) {
             <div>To SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A'))}</b></div>
             <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
               <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-              <div>Created: <b>${escapeHtml(formatDate(item.creation))}</b></div>
+              <div>Created: <b>${escapeHtml(formatDate(item.maker_datetime || item.creation))}</b></div>
             </div>
           </div>
-          ${item.remarks ? `<div style="font-size:12px;color:var(--mute);"><b>Maker Remarks:</b> ${escapeHtml(item.remarks)}</div>` : ''}
-          <div style="font-size:11px;color:var(--mute);display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;">
-            <span>Maker: <b>${escapeHtml(makerDisplay)}</b></span>
-            ${checkerDisplay ? `<span>Checker: <b>${escapeHtml(checkerDisplay)}</b></span>` : `<span style="font-style:italic;">Awaiting Checker</span>`}
+          <!-- Maker Details & Maker Remarks -->
+          <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
+            <div>Maker: <b style="color:var(--ink);">${escapeHtml(makerDisplay)}</b></div>
+            ${item.remarks ? `<div style="padding-left:8px;border-left:2px solid var(--acc);color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(item.remarks)}</div>` : ''}
           </div>
-          ${item.checker_remarks ? `<div style="font-size:11px;color:var(--mute);"><b>Checker Remarks:</b> ${escapeHtml(item.checker_remarks)}</div>` : ''}
-          ${item.is_reversed ? `<div style="font-size:11px;color:#b45309;">Reversed on ${escapeHtml(formatDate(item.reversal_date))}</div>` : ''}
+
+          <!-- Checker Details & Checker Remarks -->
+          <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
+            <div>Checker: <b style="color:var(--ink);">${checkerDisplay ? escapeHtml(checkerDisplay) : '<span style="font-style:italic;font-weight:400;color:var(--mute);">Awaiting Checker Approval</span>'}</b></div>
+            ${item.checker_remarks ? `<div style="padding-left:8px;border-left:2px solid #2563eb;color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(item.checker_remarks)}</div>` : ''}
+          </div>
+
+          ${item.is_reversed ? `<div style="font-size:11px;color:#b45309;padding-top:2px;">Reversed on ${escapeHtml(formatDate(item.reversal_date))}</div>` : ''}
         </div>
       `;
     }).join("");
