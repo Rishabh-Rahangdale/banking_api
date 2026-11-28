@@ -300,6 +300,8 @@ def get_context(context):
         u["designation"] = info.get("designation", "")
 
     context.all_users = all_users_list
+    context.is_restricted_user = True if allowed_sol_ids is not None else False
+    context.allowed_sol_ids = allowed_sol_ids or []
 
     return context
 
