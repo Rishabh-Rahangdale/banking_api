@@ -344,12 +344,15 @@ body.dr main, body.dr #users-view{margin-right:440px}
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="dm-field">
-          <label>Current SOL ID</label>
-          <input type="text" id="dm-current-sol" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+          <label>Current Branch / SOL ID</label>
+          <input type="text" id="dm-current-sol-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+          <input type="hidden" id="dm-current-sol">
         </div>
-        <div class="dm-field">
-          <label>Depute SOL ID *</label>
-          <input type="text" id="dm-depute-sol" class="dm-input" placeholder="e.g. 1002" required>
+        <div class="dm-field" style="position:relative;">
+          <label>Depute Branch / SOL ID *</label>
+          <input type="text" id="dm-depute-search" class="dm-input" placeholder="Search branch or SOL ID..." autocomplete="off" required>
+          <input type="hidden" id="dm-depute-sol">
+          <div id="dm-branch-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:190px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);z-index:110;margin-top:2px;"></div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -407,10 +410,11 @@ body.dr main, body.dr #users-view{margin-right:440px}
     </div>
   </div>
 </div>
-
+<!-- deputation branches from Sahayog Branch -->
 <script id="finuser-init-data" type="application/json">
 {
   "branches": {{ (branches or []) | tojson }},
+  "all_sahayog_branches": {{ (all_sahayog_branches or []) | tojson }},
   "all_users": {{ (all_users or []) | tojson }},
   "total_records": {{ total_query_records or 1054 }},
   "can_disable_user": {{ (can_disable_user or false) | tojson }},
@@ -419,9 +423,12 @@ body.dr main, body.dr #users-view{margin-right:440px}
   "csrf_token": {{ (csrf_token or (frappe.session and frappe.session.csrf_token) or '') | tojson }}
 }
 </script>
+
+<!-- Initialize JavaScript variables and functions -->
 <script>
 const _INIT_DATA = JSON.parse(document.getElementById("finuser-init-data").textContent);
 const BRANCHES = _INIT_DATA.branches;
+const ALL_SAHAYOG_BRANCHES = _INIT_DATA.all_sahayog_branches || BRANCHES;
 const ALL_USERS = _INIT_DATA.all_users;
 const TOTAL_RECORDS = _INIT_DATA.total_records;
 const CAN_DISABLE_USER = _INIT_DATA.can_disable_user;
@@ -1450,13 +1457,94 @@ const deputeModal = $("depute-modal");
 function openDeputeModal(userId, userName, currentSol) {
   $("dm-user-id").value = userId;
   $("dm-user-display").value = `${userName} (${userId})`;
-  $("dm-current-sol").value = currentSol || cur || "";
+  const baseSol = String(currentSol || cur || "").trim();
+  $("dm-current-sol").value = baseSol;
+  
+  // Find current branch name
+  const curBranch = ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === baseSol);
+  const curBranchName = curBranch ? curBranch.name : "";
+  $("dm-current-sol-display").value = curBranchName ? `${curBranchName} (${baseSol})` : baseSol;
+
+  $("dm-depute-search").value = "";
   $("dm-depute-sol").value = "";
+  if ($("dm-branch-dropdown")) $("dm-branch-dropdown").style.display = "none";
   $("dm-from-date").value = new Date().toISOString().split("T")[0];
   $("dm-to-date").value = "";
   $("dm-remarks").value = "";
   deputeModal.classList.add("on");
 }
+
+// Branch search dropdown handler for deputation modal
+const dmBranchSearch = $("dm-depute-search");
+const dmBranchDropdown = $("dm-branch-dropdown");
+
+function filterDeputeBranches(val) {
+  if (!dmBranchDropdown) return;
+  const q = String(val || "").trim().toLowerCase();
+  const curSol = $("dm-current-sol").value.trim();
+
+  // Filter Sahayog Branches matching SOL ID or Branch Name (excluding current SOL)
+  const matches = ALL_SAHAYOG_BRANCHES.filter(b => {
+    const code = String(b.code || "").trim();
+    const name = String(b.name || "").trim().toLowerCase();
+    if (code === curSol) return false;
+    if (!q) return true;
+    return code.includes(q) || name.includes(q);
+  }).slice(0, 30);
+
+  if (!matches.length) {
+    dmBranchDropdown.innerHTML = `<div style="padding:10px 12px;font-size:12px;color:var(--mute);">No branches found</div>`;
+    dmBranchDropdown.style.display = "block";
+    return;
+  }
+
+  dmBranchDropdown.innerHTML = matches.map(b => `
+    <div class="dm-branch-opt" data-code="${escapeHtml(b.code)}" data-name="${escapeHtml(b.name)}" style="padding:8px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;transition:background .1s;">
+      <div>
+        <b style="color:var(--acc);">${escapeHtml(b.code)}</b> · <span style="font-weight:600;color:var(--ink);">${escapeHtml(b.name)}</span>
+      </div>
+      ${b.zone ? `<span style="font-size:11px;color:var(--mute);background:var(--bg);padding:2px 6px;border-radius:4px;">${escapeHtml(b.zone)}</span>` : ''}
+    </div>
+  `).join("");
+  dmBranchDropdown.style.display = "block";
+}
+
+if (dmBranchSearch) {
+  dmBranchSearch.addEventListener("focus", () => filterDeputeBranches(dmBranchSearch.value));
+  dmBranchSearch.addEventListener("input", (e) => {
+    $("dm-depute-sol").value = "";
+    filterDeputeBranches(e.target.value);
+  });
+}
+
+if (dmBranchDropdown) {
+  dmBranchDropdown.addEventListener("click", (e) => {
+    const opt = e.target.closest(".dm-branch-opt");
+    if (!opt) return;
+    const code = opt.dataset.code;
+    const name = opt.dataset.name;
+    $("dm-depute-sol").value = code;
+    dmBranchSearch.value = `${code} · ${name}`;
+    dmBranchDropdown.style.display = "none";
+  });
+}
+
+document.addEventListener("click", (e) => {
+  if (dmBranchDropdown && !dmBranchDropdown.contains(e.target) && e.target !== dmBranchSearch) {
+    dmBranchDropdown.style.display = "none";
+    // If user typed custom 4 digit sol directly
+    const text = (dmBranchSearch ? dmBranchSearch.value : "").trim();
+    if (text && !$("dm-depute-sol").value) {
+      const match = ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === text || b.name.toLowerCase() === text.toLowerCase());
+      if (match) {
+        $("dm-depute-sol").value = match.code;
+        dmBranchSearch.value = `${match.code} · ${match.name}`;
+      } else if (/^\d+$/.test(text)) {
+        $("dm-depute-sol").value = text;
+      }
+    }
+  }
+});
 
 // closeDeputeModal: Closes deputation modal dialog
 function closeDeputeModal() {
@@ -1576,11 +1664,13 @@ function renderPendingList() {
         </div>
         <span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">Pending Approval</span>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;background:var(--bg);padding:8px 10px;border-radius:8px;">
-        <div>Current SOL: <b>${escapeHtml(item.current_sol_id)}</b></div>
-        <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_sol_id)}</b></div>
-        <div>From: <b>${escapeHtml(item.from_date)}</b></div>
-        <div>To: <b>${escapeHtml(item.to_date)}</b></div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
+        <div>Current SOL: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : item.current_sol_id)}</b></div>
+        <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : item.depute_sol_id)}</b></div>
+        <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+          <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
+          <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+        </div>
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
@@ -1727,11 +1817,13 @@ async function openHistoryModal(userId, userName) {
               ${escapeHtml(item.is_reversed ? 'Reversed' : item.status)}
             </span>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;background:var(--surf);padding:8px 10px;border-radius:8px;border:1px solid var(--line);">
-            <div>From SOL: <b>${escapeHtml(item.current_sol_id || 'N/A')}</b></div>
-            <div>To SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_sol_id || 'N/A')}</b></div>
-            <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-            <div>Date Created: <b>${escapeHtml(formatDate(item.creation))}</b></div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--surf);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
+            <div>From SOL: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A'))}</b></div>
+            <div>To SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A'))}</b></div>
+            <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+              <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+              <div>Created: <b>${escapeHtml(formatDate(item.creation))}</b></div>
+            </div>
           </div>
           ${item.remarks ? `<div style="font-size:12px;color:var(--mute);"><b>Maker Remarks:</b> ${escapeHtml(item.remarks)}</div>` : ''}
           <div style="font-size:11px;color:var(--mute);display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;">
