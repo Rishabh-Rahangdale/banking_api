@@ -7,7 +7,7 @@ from frappe import _
 EXACT_SQL_QUERY = """SELECT DISTINCT
     u.user_id,
     g.emp_name,
-    g.sol_id,
+    COALESCE(upr.sol_id, g.sol_id) AS sol_id,
     u.role_id,
     upr.user_work_class,
     c.disabled_from_date,
