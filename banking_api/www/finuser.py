@@ -1084,12 +1084,9 @@ def get_user_history(user_id=None, employee=None):
     if not user_id and not employee:
         frappe.throw(_("User ID or Employee ID is required."))
 
-    # Find employee name / ID
-    emp_filter = {"user_id": user_id} if user_id else {"name": employee}
-    emp_row = frappe.db.get_value("Employee", emp_filter, ["name", "employee_name", "user_id"], as_dict=True)
-    if not emp_row and user_id:
-        # Fallback by employee name
-        emp_row = frappe.db.get_value("Employee", {"name": user_id}, ["name", "employee_name", "user_id"], as_dict=True)
+    # Resolve Employee using _get_employee_by_user_id (handles Finacle user prefixes like SAH02257 -> 2257)
+    emp_name = employee or _get_employee_by_user_id(user_id)
+    emp_row = frappe.db.get_value("Employee", emp_name, ["name", "employee_name", "user_id"], as_dict=True) if emp_name else None
 
     if not emp_row:
         return {"history": [], "total": 0, "user": {"user_id": user_id, "name": user_id}}
