@@ -725,6 +725,9 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
     if not user_id or not current_sol_id or not depute_sol_id or not from_date or not to_date:
         frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
 
+    if not remarks or not str(remarks).strip():
+        frappe.throw(_("Remarks / Purpose is mandatory."))
+
     if current_sol_id == depute_sol_id:
         frappe.throw(_("Depute SOL ID cannot be identical to Current SOL ID."))
 
@@ -758,7 +761,7 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
 
 # approve_finuser_item: BOM approves pending deputation, validates maker!=checker, and updates SOL in Finacle.
 @frappe.whitelist()
-def approve_finuser_item(employee, row_name, remarks=None):
+def approve_finuser_item(employee, row_name, remarks):
     """
     Approves a pending FinUser item row in Employee child table.
     """
@@ -766,6 +769,9 @@ def approve_finuser_item(employee, row_name, remarks=None):
 
     if not can_approve_requests():
         frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can approve requests."), frappe.PermissionError)
+
+    if not remarks or not str(remarks).strip():
+        frappe.throw(_("Approval remarks are required."))
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
