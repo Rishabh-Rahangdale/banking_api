@@ -410,6 +410,27 @@ body.dr main, body.dr #users-view{margin-right:440px}
     </div>
   </div>
 </div>
+
+<!-- Checker Confirmation & Remarks Modal (Approve / Reject) -->
+<div id="checker-action-modal" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:150;display:none;align-items:center;justify-content:center;padding:16px;">
+  <div class="dm-box" style="width:min(440px,100%);">
+    <div class="dm-head">
+      <h3 id="cam-title">Approve Deputation</h3>
+      <button class="um-close" id="cam-close" aria-label="Close">✕</button>
+    </div>
+    <div class="dm-body">
+      <div id="cam-summary" style="font-size:12.5px;color:var(--ink);background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);line-height:1.5;"></div>
+      <div class="dm-field">
+        <label id="cam-remarks-label">Approval Remarks *</label>
+        <textarea id="cam-remarks" class="dm-input" rows="3" placeholder="Enter remarks (mandatory)..." required></textarea>
+      </div>
+    </div>
+    <div class="dm-foot">
+      <button class="btn-cancel" id="cam-cancel">Cancel</button>
+      <button class="btn-update" id="cam-confirm-btn">Confirm & Approve</button>
+    </div>
+  </div>
+</div>
 <!-- deputation branches from Sahayog Branch -->
 <script id="finuser-init-data" type="application/json">
 {
@@ -1687,59 +1708,116 @@ function renderPendingList() {
   `).join("");
 }
 
-async function approvePendingItem(employee, rowName) {
-  const remarks = prompt("Please enter approval remarks (mandatory):");
-  if (!remarks || !remarks.trim()) {
-    showActionAlert("error", "Validation Failed", "Approval remarks are mandatory.");
-    return;
-  }
-  if (!confirm("Are you sure you want to approve this deputation? Finacle SOL ID will be updated immediately.")) return;
-  try {
-    const res = await fetch("/api/method/banking_api.www.finuser.approve_finuser_item", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
-      body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks.trim() })
-    });
-    const data = await res.json();
-    const result = data.message || {};
-    if (res.ok && result.status === "success") {
-      showActionAlert("success", "Approval Successful", result.message || "Deputation request approved successfully.");
-      await fetchPendingApprovals();
-      renderPendingList();
-    } else {
-      const errMsg = parseServerErrorMessage(data, "Approval failed.");
-      showActionAlert("error", "Approval Failed", errMsg);
+// ==============================================================================
+// Checker Action Modal Logic (Approve / Reject Dialog)
+// ==============================================================================
+const checkerActionModal = $("checker-action-modal");
+let pendingCheckerAction = null; // { action: 'approve'|'reject', employee, rowName, item }
+
+function closeCheckerActionModal() {
+  if (checkerActionModal) checkerActionModal.style.display = "none";
+  pendingCheckerAction = null;
+  if ($("cam-remarks")) $("cam-remarks").value = "";
+}
+
+if ($("cam-close")) $("cam-close").onclick = closeCheckerActionModal;
+if ($("cam-cancel")) $("cam-cancel").onclick = closeCheckerActionModal;
+if (checkerActionModal) {
+  checkerActionModal.addEventListener("click", e => {
+    if (e.target === checkerActionModal) closeCheckerActionModal();
+  });
+}
+
+function openCheckerActionModal(action, employee, rowName) {
+  if (!checkerActionModal) return;
+  const list = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+  const item = list.find(x => x.row_name === rowName && x.employee === employee) || {};
+  
+  pendingCheckerAction = { action, employee, rowName, item };
+  const isApprove = action === "approve";
+  
+  const title = $("cam-title");
+  const remarksLabel = $("cam-remarks-label");
+  const remarksInput = $("cam-remarks");
+  const confirmBtn = $("cam-confirm-btn");
+  const summary = $("cam-summary");
+
+  title.textContent = isApprove ? "Approve Deputation Request" : "Reject Deputation Request";
+  title.style.color = isApprove ? "#15803d" : "#b91c1c";
+  remarksLabel.textContent = isApprove ? "Approval Remarks *" : "Rejection Remarks *";
+  remarksInput.placeholder = isApprove ? "Enter approval remarks (e.g. Verified & Approved)..." : "Enter rejection reason (mandatory)...";
+  remarksInput.value = "";
+  
+  confirmBtn.textContent = isApprove ? "Confirm & Approve" : "Confirm & Reject";
+  confirmBtn.style.background = isApprove ? "var(--acc)" : "#b91c1c";
+
+  const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
+  const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
+  const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
+
+  summary.innerHTML = `
+    <div><b>User:</b> ${escapeHtml(empName)}</div>
+    <div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>
+    <div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>
+    ${isApprove ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID will be updated immediately upon confirmation.</div>' : ''}
+  `;
+
+  checkerActionModal.style.display = "flex";
+  setTimeout(() => { if (remarksInput) remarksInput.focus(); }, 50);
+}
+
+if ($("cam-confirm-btn")) {
+  $("cam-confirm-btn").onclick = async () => {
+    if (!pendingCheckerAction) return;
+    const { action, employee, rowName } = pendingCheckerAction;
+    const remarks = ($("cam-remarks").value || "").trim();
+    
+    if (!remarks) {
+      showActionAlert("error", "Validation Failed", (action === "approve" ? "Approval remarks are mandatory." : "Rejection remarks are mandatory."));
+      return;
     }
-  } catch (e) {
-    showActionAlert("error", "Network / Approval Error", e.message || "Something went wrong.");
-  }
+
+    const btn = $("cam-confirm-btn");
+    btn.disabled = true;
+    btn.textContent = action === "approve" ? "Approving..." : "Rejecting...";
+
+    try {
+      const endpoint = action === "approve" 
+        ? "/api/method/banking_api.www.finuser.approve_finuser_item"
+        : "/api/method/banking_api.www.finuser.reject_finuser_item";
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks })
+      });
+      const data = await res.json();
+      const result = data.message || {};
+
+      if (res.ok && result.status === "success") {
+        closeCheckerActionModal();
+        showActionAlert("success", (action === "approve" ? "Approval Successful" : "Request Rejected"), result.message || "Operation completed successfully.");
+        await fetchPendingApprovals();
+        renderPendingList();
+      } else {
+        const errMsg = parseServerErrorMessage(data, `${action === "approve" ? "Approval" : "Rejection"} failed.`);
+        showActionAlert("error", (action === "approve" ? "Approval Failed" : "Rejection Failed"), errMsg);
+      }
+    } catch (e) {
+      showActionAlert("error", "Network / Server Error", e.message || "Something went wrong.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = action === "approve" ? "Confirm & Approve" : "Confirm & Reject";
+    }
+  };
+}
+
+function approvePendingItem(employee, rowName) {
+  openCheckerActionModal("approve", employee, rowName);
 }
 
 async function rejectPendingItem(employee, rowName) {
-  const remarks = prompt("Please enter rejection remarks (mandatory):");
-  if (!remarks || !remarks.trim()) {
-    showActionAlert("error", "Validation Failed", "Rejection remarks are mandatory.");
-    return;
-  }
-  try {
-    const res = await fetch("/api/method/banking_api.www.finuser.reject_finuser_item", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
-      body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks.trim() })
-    });
-    const data = await res.json();
-    const result = data.message || {};
-    if (res.ok && result.status === "success") {
-      showActionAlert("success", "Request Rejected", result.message || "Deputation request rejected successfully.");
-      await fetchPendingApprovals();
-      renderPendingList();
-    } else {
-      const errMsg = parseServerErrorMessage(data, "Rejection failed.");
-      showActionAlert("error", "Rejection Failed", errMsg);
-    }
-  } catch (e) {
-    showActionAlert("error", "Network / Rejection Error", e.message || "Something went wrong.");
-  }
+  openCheckerActionModal("reject", employee, rowName);
 }
 
 function closePendingDrawer() {
