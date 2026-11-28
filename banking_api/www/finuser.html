@@ -366,8 +366,8 @@ body.dr main, body.dr #users-view{margin-right:440px}
         </div>
       </div>
       <div class="dm-field">
-        <label>Remarks / Purpose</label>
-        <textarea id="dm-remarks" class="dm-input" rows="2" placeholder="Reason for deputation..."></textarea>
+        <label>Remarks / Purpose *</label>
+        <textarea id="dm-remarks" class="dm-input" rows="2" placeholder="Reason for deputation (mandatory)..." required></textarea>
       </div>
     </div>
     <div class="dm-foot">
@@ -1570,12 +1570,17 @@ if ($("dm-submit")) {
       showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
       return;
     }
-    // Validation 2: Depute SOL cannot be same as Current SOL
+    // Validation 2: Remarks is mandatory
+    if (!remarks) {
+      showActionAlert("error", "Validation Failed", "Remarks / Purpose is mandatory.");
+      return;
+    }
+    // Validation 3: Depute SOL cannot be same as Current SOL
     if (deputeSol === currentSol) {
       showActionAlert("error", "Validation Failed", "Depute SOL ID cannot be identical to Current SOL ID.");
       return;
     }
-    // Validation 3: To Date cannot be earlier than From Date
+    // Validation 4: To Date cannot be earlier than From Date
     if (toDate < fromDate) {
       showActionAlert("error", "Validation Failed", "To Date cannot be before From Date.");
       return;
@@ -1683,12 +1688,17 @@ function renderPendingList() {
 }
 
 async function approvePendingItem(employee, rowName) {
+  const remarks = prompt("Please enter approval remarks (mandatory):");
+  if (!remarks || !remarks.trim()) {
+    showActionAlert("error", "Validation Failed", "Approval remarks are mandatory.");
+    return;
+  }
   if (!confirm("Are you sure you want to approve this deputation? Finacle SOL ID will be updated immediately.")) return;
   try {
     const res = await fetch("/api/method/banking_api.www.finuser.approve_finuser_item", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
-      body: JSON.stringify({ employee: employee, row_name: rowName })
+      body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks.trim() })
     });
     const data = await res.json();
     const result = data.message || {};
