@@ -67,8 +67,41 @@ CHECKER_ROLES = {
     "Administrator"
 }
 
+BM_DESIGNATIONS = {
+    "BRANCH MANAGER",
+    "BRANCH MANAGER - JLL",
+    "BRANCH MANAGER JLL",
+    "SENIOR BRANCH MANAGER",
+    "SR. BRANCH MANAGER",
+}
+
+CHECKER_DESIGNATIONS = {
+    "BRANCH OPERATION MANAGER",
+    "BRANCHOPERATIONMANAGER",
+    "BRANCH OPERATIONS MANAGER",
+    "BOM",
+    "CLUSTER OPERATION MANAGER",
+    "SENIOR CLUSTER OPERATION MANAGER",
+    "SR.CLUSTER OPERATION MANAGER",
+    "SR. CLUSTER OPERATION MANAGER",
+    "COM",
+}
+
 RESIGNED_ACCESS_ROLES = {"CBS Support Executive", "System Manager", "Administrator"}
 ROLE_UPDATE_ACCESS_ROLES = {"CBS Support Executive", "System Manager", "Administrator"}
+
+
+def _get_employee_designation_flags(user=None):
+    """Returns default Maker (BM) / Checker (BOM, COM) flags from active Employee designation."""
+    target_user = user or frappe.session.user
+    if not target_user or target_user in ("Guest", "Administrator"):
+        return {"is_bm": False, "is_checker": False}
+    desig = frappe.db.get_value("Employee", {"user_id": target_user, "status": "Active"}, "designation")
+    norm = (desig or "").strip().upper()
+    return {
+        "is_bm": norm in BM_DESIGNATIONS,
+        "is_checker": norm in CHECKER_DESIGNATIONS,
+    }
 
 
 def check_access():
@@ -76,24 +109,25 @@ def check_access():
         frappe.throw(_("Access Denied: Please login to access this page."), frappe.PermissionError)
 
     user_roles = set(frappe.get_roles(frappe.session.user))
-    if frappe.session.user != "Administrator" and not (user_roles & ALLOWED_ROLES):
+    flags = _get_employee_designation_flags()
+    if frappe.session.user != "Administrator" and not (user_roles & ALLOWED_ROLES) and not flags["is_bm"] and not flags["is_checker"]:
         frappe.throw(_("Access Denied: You do not have permission to access Finacle User Management."), frappe.PermissionError)
 
 
 def can_approve_requests():
-    """Checks if current logged in user has Checker permissions."""
+    """Checks if current logged in user has Checker permissions (role or BOM/COM designation)."""
     if frappe.session.user == "Administrator":
         return True
     user_roles = set(frappe.get_roles(frappe.session.user))
-    return bool(user_roles & CHECKER_ROLES)
+    return bool(user_roles & CHECKER_ROLES) or _get_employee_designation_flags()["is_checker"]
 
 
 def can_create_deputation():
-    """Checks if current logged in user has Maker permissions."""
+    """Checks if current logged in user has Maker permissions (role or default BM designation)."""
     if frappe.session.user == "Administrator":
         return True
     user_roles = set(frappe.get_roles(frappe.session.user))
-    return bool(user_roles & MAKER_ROLES)
+    return bool(user_roles & MAKER_ROLES) or _get_employee_designation_flags()["is_bm"]
 
 
 def get_user_allowed_sol_ids():
@@ -709,9 +743,52 @@ def disable_finacle_user(user_id, emp_id=None):
         }
 
 
+# get_branch_checkers: Lists active BOM / COM / delegated Checker employees for a branch SOL ID.
+@frappe.whitelist()
+def get_branch_checkers(sol_id):
+    """Returns active BOM / COM / Checker users mapped to the given branch SOL ID."""
+    check_access()
+    clean_sol = str(sol_id or "").strip()
+    if not clean_sol:
+        return {"checkers": []}
+
+    rows = frappe.db.sql("""
+        SELECT DISTINCT
+            emp.name AS emp_id,
+            emp.employee_name,
+            emp.user_id,
+            emp.designation
+        FROM `tabEmployee` emp
+        LEFT JOIN `tabSahayog Branch` br ON (br.name = emp.branch OR br.branch = emp.branch OR br.name = emp.sahayog_branch)
+        WHERE emp.status = 'Active'
+          AND IFNULL(emp.user_id, '') != ''
+          AND emp.user_id != %(current_user)s
+          AND (
+              TRIM(IFNULL(emp.sol_id, '')) = %(sol_id)s
+              OR TRIM(IFNULL(emp.sahayog_branch, '')) = %(sol_id)s
+              OR TRIM(IFNULL(br.sol_id, '')) = %(sol_id)s
+          )
+          AND (
+              UPPER(TRIM(IFNULL(emp.designation, ''))) IN %(desigs)s
+              OR EXISTS (
+                  SELECT 1 FROM `tabHas Role` hr
+                  WHERE hr.parent = emp.user_id
+                    AND hr.role IN ('Branch Operations Manager', 'FinUser Checker')
+              )
+          )
+        ORDER BY emp.employee_name ASC
+    """, {
+        "sol_id": clean_sol,
+        "current_user": frappe.session.user,
+        "desigs": tuple(CHECKER_DESIGNATIONS),
+    }, as_dict=True)
+
+    return {"checkers": rows}
+
+
 # create_deputation_request: BM creates temporary deputation request in Employee finuser_items child table.
 @frappe.whitelist()
-def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date, to_date, remarks=None):
+def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date, to_date, remarks=None, checker_id=None):
     """
     Creates a new Deputation item under Employee.finuser_items child table.
     """
@@ -726,6 +803,17 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
 
     if not user_id or not current_sol_id or not depute_sol_id or not from_date or not to_date:
         frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
+
+    clean_checker = str(checker_id or "").strip()
+    if not clean_checker:
+        frappe.throw(_("Please select a Checker (BOM / COM) to send this request."))
+
+    if clean_checker == frappe.session.user:
+        frappe.throw(_("Maker and Checker cannot be the same user."))
+
+    valid_checkers = {c.user_id for c in get_branch_checkers(current_sol_id).get("checkers", [])}
+    if valid_checkers and clean_checker not in valid_checkers:
+        frappe.throw(_("Selected Checker is not an active BOM/COM for branch {0}.").format(current_sol_id))
 
     if not remarks or not str(remarks).strip():
         frappe.throw(_("Remarks / Purpose is mandatory."))
@@ -751,14 +839,42 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
         "remarks": remarks,
         "maker_id": frappe.session.user,
         "maker_datetime": frappe.utils.now_datetime(),
+        "checker_id": clean_checker,
     })
     emp_doc.save(ignore_permissions=True)
 
     return {
         "status": "success",
         "employee": emp_doc.name,
-        "message": _("Deputation request for {0} submitted to Checker for approval.").format(emp_doc.employee_name or user_id)
+        "message": _("Deputation request for {0} submitted to Checker ({1}) for approval.").format(emp_doc.employee_name or user_id, clean_checker)
     }
+
+
+def _validate_checker_pending_row(employee, row_name, remarks, action_word):
+    """Validates Checker permissions, mandatory remarks, pending state, and assigned checker."""
+    check_access()
+
+    if not can_approve_requests():
+        frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can {0} requests.").format(action_word), frappe.PermissionError)
+
+    if not remarks or not str(remarks).strip():
+        frappe.throw(_("Remarks are required to {0}.").format(action_word))
+
+    emp_doc = frappe.get_doc("Employee", employee)
+    row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
+    if not row:
+        frappe.throw(_("FinUser item row not found."))
+
+    if row.status != "Pending Checker Approval":
+        frappe.throw(_("Only pending items can be {0}ed.").format(action_word))
+
+    if frappe.session.user == row.maker_id:
+        frappe.throw(_("Maker and Checker cannot be the same user."))
+
+    if row.checker_id and frappe.session.user != "Administrator" and frappe.session.user != row.checker_id:
+        frappe.throw(_("Permission Denied: This request is assigned to another Checker ({0}).").format(row.checker_id), frappe.PermissionError)
+
+    return emp_doc, row
 
 
 # approve_finuser_item: BOM approves pending deputation, validates maker!=checker, and updates SOL in Finacle.
@@ -767,24 +883,7 @@ def approve_finuser_item(employee, row_name, remarks):
     """
     Approves a pending FinUser item row in Employee child table.
     """
-    check_access()
-
-    if not can_approve_requests():
-        frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can approve requests."), frappe.PermissionError)
-
-    if not remarks or not str(remarks).strip():
-        frappe.throw(_("Approval remarks are required."))
-
-    emp_doc = frappe.get_doc("Employee", employee)
-    row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row:
-        frappe.throw(_("FinUser item row not found."))
-
-    if row.status != "Pending Checker Approval":
-        frappe.throw(_("Only pending items can be approved."))
-
-    if frappe.session.user == row.maker_id:
-        frappe.throw(_("Maker and Checker cannot be the same user."))
+    emp_doc, row = _validate_checker_pending_row(employee, row_name, remarks, "approve")
 
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
@@ -815,24 +914,7 @@ def reject_finuser_item(employee, row_name, remarks):
     """
     Rejects a pending FinUser item row in Employee child table.
     """
-    check_access()
-
-    if not can_approve_requests():
-        frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can reject requests."), frappe.PermissionError)
-
-    if not remarks:
-        frappe.throw(_("Remarks are required to reject."))
-
-    emp_doc = frappe.get_doc("Employee", employee)
-    row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row:
-        frappe.throw(_("FinUser item row not found."))
-
-    if row.status != "Pending Checker Approval":
-        frappe.throw(_("Only pending items can be rejected."))
-
-    if frappe.session.user == row.maker_id:
-        frappe.throw(_("Maker and Checker cannot be the same user."))
+    emp_doc, row = _validate_checker_pending_row(employee, row_name, remarks, "reject")
 
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
@@ -1119,15 +1201,26 @@ def _fetch_checker_deputation_items(status, allowed_sols):
           AND item.status = %(status)s
           {extra_cond}
     """
-    params = {"status": status}
+    params = {"status": status, "current_user": frappe.session.user}
+    user_roles = set(frappe.get_roles(frappe.session.user))
+    is_admin_or_ho = frappe.session.user == "Administrator" or bool(user_roles & ALL_BRANCH_ROLES)
+
+    if status == "Pending Checker Approval" and not is_admin_or_ho:
+        # Selected checker sees requests assigned to them (legacy rows with blank checker_id still respect branch)
+        query += " AND (IFNULL(item.checker_id, '') = '' OR item.checker_id = %(current_user)s) "
+
     if allowed_sols is not None:
-        if not allowed_sols:
-            return []
         if status == "Active":
+            if not allowed_sols:
+                return []
             query += " AND item.depute_sol_id IN %(sols)s "
         else:
-            query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s) "
-        params["sols"] = tuple(allowed_sols)
+            if allowed_sols:
+                query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s OR item.checker_id = %(current_user)s) "
+            else:
+                query += " AND item.checker_id = %(current_user)s "
+        if allowed_sols:
+            params["sols"] = tuple(allowed_sols)
 
     query += " ORDER BY item.creation DESC "
     return frappe.db.sql(query, params, as_dict=True)
