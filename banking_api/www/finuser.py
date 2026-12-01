@@ -852,8 +852,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     """
     check_access()
 
-    if not can_approve_requests():
-        frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can reverse deputations."), frappe.PermissionError)
+    if not (can_approve_requests() or can_create_deputation()):
+        frappe.throw(_("Permission Denied: Only authorized Maker, Branch Operations Manager (BOM), or FinUser Checker can reverse deputations."), frappe.PermissionError)
 
     if not remarks or not str(remarks).strip():
         frappe.throw(_("Reversal remarks are required."))
@@ -1087,15 +1087,17 @@ def _fetch_checker_deputation_items(status, allowed_sols):
     return frappe.db.sql(query, params, as_dict=True)
 
 
-# get_pending_approvals: Fetches pending & active deputation requests for Checker review on same page
+# get_pending_approvals: Fetches pending (Checker) & active (Checker/Maker) deputation requests
 @frappe.whitelist()
 def get_pending_approvals():
     check_access()
-    if not can_approve_requests():
+    is_checker = can_approve_requests()
+    is_maker = can_create_deputation()
+    if not (is_checker or is_maker):
         return {"requests": [], "total": 0, "active_deputations": [], "active_total": 0}
 
     allowed_sols = get_user_allowed_sol_ids()
-    pending_rows = _fetch_checker_deputation_items("Pending Checker Approval", allowed_sols)
+    pending_rows = _fetch_checker_deputation_items("Pending Checker Approval", allowed_sols) if is_checker else []
     active_rows = _fetch_checker_deputation_items("Active", allowed_sols)
 
     return {

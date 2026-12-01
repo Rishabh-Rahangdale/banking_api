@@ -222,11 +222,15 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   <span class="dot red"></span>Resigned Employees <span id="resigned-cnt" class="badge-cnt" style="background:#fee2e2;color:#b91c1c;margin-left:4px;">0</span>
 </button>
 {% endif %}
-{% if can_approve_requests %}
+{% if can_approve_requests or can_create_deputation %}
 <button id="btn-pending" class="f" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;">
+  {% if can_approve_requests %}
   Pending <span id="pending-cnt" class="badge-cnt" style="background:#fde68a;color:#78350f;margin-left:2px;">0</span>
   <span style="opacity:.4;margin:0 2px;">|</span>
   Active <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
+  {% else %}
+  Active Deputations <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
+  {% endif %}
 </button>
 {% endif %}
 <button id="exp" class="f">Export</button>
@@ -298,20 +302,22 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 </div>
 {% endif %}
 
-<!-- Pending Checker Approvals Drawer -->
-{% if can_approve_requests %}
-<div id="ov-pending" class="drawer" role="complementary" aria-label="Pending Approvals"><div class="pop">
+<!-- Pending Checker Approvals & Active Deputations Drawer -->
+{% if can_approve_requests or can_create_deputation %}
+<div id="ov-pending" class="drawer" role="complementary" aria-label="Deputation Management"><div class="pop">
 <div class="ph">
   <div style="flex:1;min-width:0;">
-    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>Deputation Checker</h2>
-    <p id="pending-sub">Review pending requests & manage active deputations</p>
+    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>{% if can_approve_requests %}Deputation Checker{% else %}Active Deputations{% endif %}</h2>
+    <p id="pending-sub">{% if can_approve_requests %}Review pending requests & manage active deputations{% else %}View and reverse active deputations in your branch{% endif %}</p>
   </div>
   <button id="x-pending" aria-label="Close">✕</button>
 </div>
+{% if can_approve_requests %}
 <div class="tabs" id="pending-tabs" style="padding:10px 16px 6px;border-bottom:1px solid var(--line);">
   <button class="tab on" data-ptab="pending">Pending Approvals (<span id="ptab-pending-cnt">0</span>)</button>
   <button class="tab" data-ptab="active">Active Deputations (<span id="ptab-active-cnt">0</span>)</button>
 </div>
+{% endif %}
 <div id="pending-list" class="drawer-list" style="margin-top:10px;"></div>
 </div></div>
 {% endif %}
@@ -1701,7 +1707,7 @@ if ($("dm-submit")) {
 // Pending Approvals Drawer Logic (for Checker / BOM)
 // ==============================================================================
 let PENDING_CACHE = null;
-let ACTIVE_CHECKER_TAB = "pending"; // "pending" | "active"
+let ACTIVE_CHECKER_TAB = CAN_APPROVE_REQUESTS ? "pending" : "active"; // "pending" | "active"
 
 function updatePendingBadge(pendingCount, activeCount) {
   const badge = $("pending-cnt");
@@ -1717,7 +1723,7 @@ function updatePendingBadge(pendingCount, activeCount) {
 }
 
 function setCheckerTab(tab) {
-  ACTIVE_CHECKER_TAB = tab === "active" ? "active" : "pending";
+  ACTIVE_CHECKER_TAB = (CAN_APPROVE_REQUESTS && tab !== "active") ? "pending" : "active";
   if ($("pending-tabs")) {
     $("pending-tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.ptab === ACTIVE_CHECKER_TAB));
   }
