@@ -849,11 +849,20 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
         "checker_id": clean_checker,
     })
     emp_doc.save(ignore_permissions=True)
+    emp_title = emp_doc.employee_name or user_id
+    _notify_deputation_users(
+        recipients=[clean_checker],
+        subject=_("Deputation Approval Pending: {0}").format(emp_title),
+        message=_("New deputation request for {0} (SOL {1} → {2}, {3} to {4}) submitted by {5}. Remarks: {6}").format(
+            emp_title, current_sol_id, depute_sol_id, from_date, to_date, frappe.session.user, remarks
+        ),
+        reference_name=emp_doc.name,
+    )
 
     return {
         "status": "success",
         "employee": emp_doc.name,
-        "message": _("Deputation request for {0} submitted to Checker ({1}) for approval.").format(emp_doc.employee_name or user_id, clean_checker)
+        "message": _("Deputation request for {0} submitted to Checker ({1}) for approval.").format(emp_title, clean_checker)
     }
 
 
@@ -913,6 +922,12 @@ def approve_finuser_item(employee, row_name, remarks):
         msg = _("Deputation request for {0} approved successfully! SOL updated to {1} in Finacle.").format(emp_title, row.depute_sol_id)
     else:
         msg = _("Request for {0} approved successfully.").format(emp_title)
+    _notify_deputation_users(
+        recipients=[row.maker_id],
+        subject=_("Deputation Approved: {0}").format(emp_title),
+        message=_("{0} Approved by {1}. Remarks: {2}").format(msg, frappe.session.user, remarks),
+        reference_name=emp_doc.name,
+    )
     return {"status": "success", "message": msg}
 
 
@@ -931,6 +946,14 @@ def reject_finuser_item(employee, row_name, remarks):
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    _notify_deputation_users(
+        recipients=[row.maker_id],
+        subject=_("Deputation Rejected: {0}").format(emp_title),
+        message=_("Deputation request for {0} (SOL {1} → {2}) was rejected by {3}. Remarks: {4}").format(
+            emp_title, row.current_sol_id, row.depute_sol_id, frappe.session.user, remarks
+        ),
+        reference_name=emp_doc.name,
+    )
     return {"status": "success", "message": _("Deputation request for {0} rejected successfully.").format(emp_title)}
 
 
@@ -973,6 +996,14 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    _notify_deputation_users(
+        recipients=[row.maker_id, row.checker_id],
+        subject=_("Deputation Reversed: {0}").format(emp_title),
+        message=_("Deputation for {0} (SOL {1} → {2}) was reversed by {3}. Base SOL {2} restored. Remarks: {4}").format(
+            emp_title, row.depute_sol_id, row.current_sol_id, frappe.session.user, clean_remarks
+        ),
+        reference_name=emp_doc.name,
+    )
     return {"status": "success", "message": _("Deputation for {0} reversed and base SOL {1} restored.").format(emp_title, row.current_sol_id)}
 
 
@@ -1019,6 +1050,14 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    _notify_deputation_users(
+        recipients=[row.maker_id, row.checker_id],
+        subject=_("Deputation Extended: {0}").format(emp_title),
+        message=_("Deputation for {0} at SOL {1} extended from {2} to {3} by {4}. Remarks: {5}").format(
+            emp_title, row.depute_sol_id, old_to, new_to, frappe.session.user, clean_remarks
+        ),
+        reference_name=emp_doc.name,
+    )
     return {"status": "success", "message": _("Deputation for {0} extended from {1} to {2}.").format(emp_title, old_to, new_to)}
 
 
@@ -1112,19 +1151,68 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
         frappe.throw(_("Failed to update SOL in Finacle: {0}").format(str(e)))
 
 
-# process_deputation_daily_scheduler: Daily cron to send 3-day advance alerts and auto-revert expired deputations back to base SOL.
+def _notify_deputation_users(recipients, subject, message, reference_name=None):
+    """Sends realtime popup, persistent Notification Log, and persistent Email Queue/Log to users."""
+    seen = set()
+    email_targets = []
+    for raw_user in recipients or []:
+        user_id = str(raw_user or "").strip()
+        if not user_id or user_id in seen or user_id in ("Guest",):
+            continue
+        seen.add(user_id)
+
+        try:
+            frappe.publish_realtime("msgprint", message, user=user_id)
+        except Exception:
+            pass
+
+        if user_id != "Administrator" and frappe.db.exists("User", {"name": user_id, "enabled": 1}):
+            try:
+                frappe.get_doc({
+                    "doctype": "Notification Log",
+                    "for_user": user_id,
+                    "type": "Alert",
+                    "subject": subject[:140],
+                    "email_content": message,
+                    "document_type": "Employee" if reference_name else None,
+                    "document_name": reference_name,
+                }).insert(ignore_permissions=True)
+            except Exception:
+                frappe.log_error(frappe.get_traceback(), f"Notification Log failed for {user_id}")
+
+            email = frappe.db.get_value("User", user_id, "email") or (user_id if "@" in user_id else None)
+            if email:
+                email_targets.append(email)
+
+    if email_targets:
+        try:
+            frappe.sendmail(
+                recipients=list(dict.fromkeys(email_targets)),
+                subject=subject,
+                message=message,
+                reference_doctype="Employee" if reference_name else None,
+                reference_name=reference_name,
+                now=False,
+            )
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), f"Deputation email failed: {subject}")
+
+
+# process_deputation_daily_scheduler: Daily cron to send 3-day advance alerts, pending inactivity alerts, and auto-revert expired deputations.
 def process_deputation_daily_scheduler():
     """
     Daily Cron Scheduler:
     1. 3-day advance alert for expiring deputations in FinUser Items
-    2. Auto-expire and auto-revert deputations whose to_date has passed
+    2. 3-day inactivity alert for requests pending Checker approval
+    3. Auto-expire and auto-revert deputations whose to_date has passed
     """
     from frappe.utils import add_days, getdate, today
 
     current_date = getdate(today())
     reminder_date = add_days(current_date, 3)
+    inactivity_cutoff = add_days(current_date, -3)
 
-    # 1. 3-day advance reminder, fetch all active deputations expiring in 3 days and notify maker/checker via real-time message
+    # 1. 3-day advance reminder for active deputations expiring in 3 days
     expiring_items = frappe.db.sql("""
         SELECT item.name as row_name, item.parent as employee, emp.employee_name, emp.user_id,
                item.depute_sol_id, item.current_sol_id, item.to_date, item.maker_id, item.checker_id
@@ -1133,24 +1221,64 @@ def process_deputation_daily_scheduler():
         WHERE item.action_type = 'Deputation'
           AND item.status = 'Active'
           AND item.to_date = %s
-          AND item.is_reversed = 0
+          AND IFNULL(item.is_reversed, 0) = 0
     """, (reminder_date,), as_dict=True)
 
     for req in expiring_items:
-        msg = f"Deputation for {req.employee_name or req.user_id} at SOL {req.depute_sol_id} will expire in 3 days ({req.to_date})."
-        recipients = list(filter(None, [req.maker_id, req.checker_id]))
-        for u in recipients:
-            frappe.publish_realtime("msgprint", msg, user=u)
+        emp_title = req.employee_name or req.user_id or req.employee
+        subject = f"Deputation Expiring in 3 Days: {emp_title}"
+        msg = f"Deputation for {emp_title} at SOL {req.depute_sol_id} will expire in 3 days ({req.to_date})."
+        _notify_deputation_users(
+            recipients=[req.maker_id, req.checker_id],
+            subject=subject,
+            message=msg,
+            reference_name=req.employee,
+        )
 
-    # 2. Auto-expiry & auto-revert, reversal of expired deputations back to base SOL
+    # 2. 3-day inactivity alert for requests still pending Checker approval
+    stale_pending_items = frappe.db.sql("""
+        SELECT item.name as row_name, item.parent as employee, emp.employee_name, emp.user_id,
+               item.current_sol_id, item.depute_sol_id, item.from_date, item.to_date,
+               item.maker_id, item.checker_id, DATE(IFNULL(item.maker_datetime, item.creation)) as submitted_on
+        FROM `tabFinUser Items` item
+        JOIN `tabEmployee` emp ON item.parent = emp.name
+        WHERE item.action_type = 'Deputation'
+          AND item.status = 'Pending Checker Approval'
+          AND DATE(IFNULL(item.maker_datetime, item.creation)) <= %s
+    """, (inactivity_cutoff,), as_dict=True)
+
+    for req in stale_pending_items:
+        emp_title = req.employee_name or req.user_id or req.employee
+        subject = f"Pending Deputation Alert (3+ Days): {emp_title}"
+        # Skip duplicate alert if already logged today for this employee & subject
+        if frappe.db.exists("Notification Log", {
+            "document_type": "Employee",
+            "document_name": req.employee,
+            "subject": subject[:140],
+            "creation": (">=", str(current_date)),
+        }):
+            continue
+        msg = (
+            f"Deputation request for {emp_title} (SOL {req.current_sol_id} -> {req.depute_sol_id}) "
+            f"submitted on {req.submitted_on} has been pending Checker approval for 3+ days."
+        )
+        _notify_deputation_users(
+            recipients=[req.checker_id, req.maker_id],
+            subject=subject,
+            message=msg,
+            reference_name=req.employee,
+        )
+
+    # 3. Auto-expiry & auto-revert, reversal of expired deputations back to base SOL
     expired_items = frappe.db.sql("""
-        SELECT item.name as row_name, item.parent as employee, emp.user_id, item.current_sol_id, item.depute_sol_id
+        SELECT item.name as row_name, item.parent as employee, emp.employee_name, emp.user_id,
+               item.current_sol_id, item.depute_sol_id, item.maker_id, item.checker_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
         WHERE item.action_type = 'Deputation'
           AND item.status = 'Active'
           AND item.to_date < %s
-          AND item.is_reversed = 0
+          AND IFNULL(item.is_reversed, 0) = 0
     """, (current_date,), as_dict=True)
 
     for exp in expired_items:
@@ -1169,7 +1297,14 @@ def process_deputation_daily_scheduler():
                     action="Auto-Reversal"
                 )
                 emp_doc.save(ignore_permissions=True)
-        except Exception as e:
+                emp_title = exp.employee_name or exp.user_id or exp.employee
+                _notify_deputation_users(
+                    recipients=[row.maker_id, row.checker_id],
+                    subject=f"Deputation Expired & Reverted: {emp_title}",
+                    message=f"Deputation for {emp_title} from SOL {exp.depute_sol_id} has expired and base SOL {exp.current_sol_id} was auto-restored.",
+                    reference_name=emp_doc.name,
+                )
+        except Exception:
             frappe.log_error(frappe.get_traceback(), f"Auto-revert failed for employee {exp.employee}")
 
 
