@@ -159,6 +159,9 @@ doc_events = {
         "after_insert": "banking_api.www.share_tracker.publish_share_tracker_update",
         "on_update": "banking_api.www.share_tracker.publish_share_tracker_update",
         "on_trash": "banking_api.www.share_tracker.publish_share_tracker_update"
+    },
+    "Share Loan Account": {
+        "autoname": "banking_api.share_api.share_application_sync.autoname_share_loan_account"
     }
 }
 
@@ -193,6 +196,8 @@ scheduler_events = {
         "banking_api.banking_api.doctype.database_integration.database_integration.execute_daily_sync",
         "banking_api.banking_api.doctype.commission.commission.mark_due_deferred_commissions",
         "banking_api.www.finuser.process_deputation_daily_scheduler"
+        "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_sync_new_loan_accounts",
+        "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_check_loan_accounts_status"
     ],
 
     "cron": {
