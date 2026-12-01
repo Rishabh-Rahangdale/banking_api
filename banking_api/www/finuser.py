@@ -68,11 +68,13 @@ CHECKER_ROLES = {
 }
 
 BM_DESIGNATIONS = {
+    "BM",
     "BRANCH MANAGER",
     "BRANCH MANAGER - JLL",
     "BRANCH MANAGER JLL",
     "SENIOR BRANCH MANAGER",
     "SR. BRANCH MANAGER",
+    "SR.BRANCH MANAGER",
 }
 
 CHECKER_DESIGNATIONS = {
@@ -81,9 +83,13 @@ CHECKER_DESIGNATIONS = {
     "BRANCH OPERATIONS MANAGER",
     "BOM",
     "CLUSTER OPERATION MANAGER",
+    "CLUSTER OPERATIONS MANAGER",
     "SENIOR CLUSTER OPERATION MANAGER",
+    "SENIOR CLUSTER OPERATIONS MANAGER",
     "SR.CLUSTER OPERATION MANAGER",
     "SR. CLUSTER OPERATION MANAGER",
+    "SR.CLUSTER OPERATIONS MANAGER",
+    "SR. CLUSTER OPERATIONS MANAGER",
     "COM",
 }
 
@@ -123,11 +129,12 @@ def can_approve_requests():
 
 
 def can_create_deputation():
-    """Checks if current logged in user has Maker permissions (role or default BM designation)."""
+    """Checks if current logged in user has Maker/Branch-lead permissions (role or BM/BOM/COM designation)."""
     if frappe.session.user == "Administrator":
         return True
     user_roles = set(frappe.get_roles(frappe.session.user))
-    return bool(user_roles & MAKER_ROLES) or _get_employee_designation_flags()["is_bm"]
+    flags = _get_employee_designation_flags()
+    return bool(user_roles & MAKER_ROLES) or flags["is_bm"] or flags["is_checker"]
 
 
 def get_user_allowed_sol_ids():
@@ -866,7 +873,8 @@ def _validate_checker_pending_row(employee, row_name, remarks, action_word):
         frappe.throw(_("FinUser item row not found."))
 
     if row.status != "Pending Checker Approval":
-        frappe.throw(_("Only pending items can be {0}ed.").format(action_word))
+        past_word = "approved" if action_word == "approve" else f"{action_word}ed"
+        frappe.throw(_("Only pending items can be {0}.").format(past_word))
 
     if frappe.session.user == row.maker_id:
         frappe.throw(_("Maker and Checker cannot be the same user."))
@@ -946,8 +954,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
         frappe.throw(_("Only active deputations can be reversed."))
 
     allowed_sols = get_user_allowed_sol_ids()
-    if allowed_sols is not None and row.depute_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the deputed (target) branch Checker or Admin can reverse this deputation."), frappe.PermissionError)
+    if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
+        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/BOM/COM or Admin can reverse this deputation."), frappe.PermissionError)
 
     row.is_reversed = 1
     row.reversal_date = frappe.utils.now_datetime()
@@ -991,8 +999,8 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
         frappe.throw(_("Only active deputations can be extended."))
 
     allowed_sols = get_user_allowed_sol_ids()
-    if allowed_sols is not None and row.depute_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the deputed (target) branch Checker or Admin can extend this deputation."), frappe.PermissionError)
+    if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
+        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/BOM/COM or Admin can extend this deputation."), frappe.PermissionError)
 
     from frappe.utils import getdate, today
     old_to = getdate(row.to_date)
@@ -1213,7 +1221,7 @@ def _fetch_checker_deputation_items(status, allowed_sols):
         if status == "Active":
             if not allowed_sols:
                 return []
-            query += " AND item.depute_sol_id IN %(sols)s "
+            query += " AND (item.depute_sol_id IN %(sols)s OR item.current_sol_id IN %(sols)s) "
         else:
             if allowed_sols:
                 query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s OR item.checker_id = %(current_user)s) "
