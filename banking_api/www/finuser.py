@@ -886,6 +886,52 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     return {"status": "success", "message": _("Deputation for {0} reversed and base SOL {1} restored.").format(emp_title, row.current_sol_id)}
 
 
+# extend_deputation_item: Checker extends an active deputation's to_date with mandatory remarks.
+@frappe.whitelist()
+def extend_deputation_item(employee, row_name, new_to_date, remarks):
+    """
+    Extends an active deputation's to_date after Checker authorization and date validation.
+    """
+    check_access()
+
+    if not (can_approve_requests() or can_create_deputation()):
+        frappe.throw(_("Permission Denied: Only authorized Maker, Branch Operations Manager (BOM), or FinUser Checker can extend deputations."), frappe.PermissionError)
+
+    if not new_to_date:
+        frappe.throw(_("New To Date is required."))
+
+    if not remarks or not str(remarks).strip():
+        frappe.throw(_("Extension remarks are required."))
+
+    emp_doc = frappe.get_doc("Employee", employee)
+    row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
+    if not row or row.action_type != "Deputation" or row.status != "Active" or row.is_reversed:
+        frappe.throw(_("Only active deputations can be extended."))
+
+    allowed_sols = get_user_allowed_sol_ids()
+    if allowed_sols is not None and row.depute_sol_id not in allowed_sols:
+        frappe.throw(_("Permission Denied: Only the deputed (target) branch Checker or Admin can extend this deputation."), frappe.PermissionError)
+
+    from frappe.utils import getdate, today
+    old_to = getdate(row.to_date)
+    new_to = getdate(new_to_date)
+    if new_to <= old_to:
+        frappe.throw(_("New To Date ({0}) must be after current To Date ({1}).").format(new_to, old_to))
+    if new_to < getdate(today()):
+        frappe.throw(_("New To Date cannot be in the past."))
+
+    clean_remarks = str(remarks).strip()
+    row.to_date = new_to
+    row.checker_id = frappe.session.user
+    row.checker_datetime = frappe.utils.now_datetime()
+    ext_note = f"Extended ({old_to} -> {new_to}): {clean_remarks}"
+    row.checker_remarks = f"{row.checker_remarks}\n{ext_note}" if row.checker_remarks else ext_note
+
+    emp_doc.save(ignore_permissions=True)
+    emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    return {"status": "success", "message": _("Deputation for {0} extended from {1} to {2}.").format(emp_title, old_to, new_to)}
+
+
 # _get_employee_by_user_id: Helper to find Employee document name from Finacle user ID.
 def _get_employee_by_user_id(user_id):
     """Finds Frappe Employee doc name mapped to user_id."""
