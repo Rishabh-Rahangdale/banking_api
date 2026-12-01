@@ -179,15 +179,30 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .history-badge-btn:hover{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
 #depute-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
 #depute-modal.on{display:flex}
-.dm-box{background:var(--surf);width:min(440px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:hidden}
-.dm-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.dm-box{background:var(--surf);width:min(440px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:visible}
+.dm-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;border-radius:16px 16px 0 0}
 .dm-head h3{margin:0;font-size:15px;color:var(--ink)}
 .dm-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
 .dm-field{display:flex;flex-direction:column;gap:4px}
 .dm-field label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute)}
-.dm-input{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;outline:none}
+.dm-input{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;outline:none;width:100%;box-sizing:border-box}
 .dm-input:focus{border-color:var(--acc)}
-.dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.dm-input:disabled{opacity:.65;cursor:not-allowed}
+.dm-select-wrap{position:relative;display:flex;align-items:center}
+.dm-select-input{padding-right:30px;cursor:pointer}
+.dm-select-arrow{position:absolute;right:11px;pointer-events:none;color:var(--mute);font-size:12px;transition:transform .15s}
+.dm-select-wrap.open .dm-select-arrow{transform:rotate(180deg);color:var(--acc)}
+.dm-dropdown{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:200px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.16);z-index:120}
+.dm-opt{padding:9px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background .12s}
+.dm-opt:last-child{border-bottom:none}
+.dm-opt:hover,.dm-opt.sel{background:var(--accbg)}
+.dm-opt-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dm-opt-title{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-opt-sub{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dm-opt-id{color:var(--acc);font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dm-opt-badge{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--accbg);padding:2px 7px;border-radius:99px;white-space:nowrap;flex-shrink:0}
+.dm-opt-empty{padding:10px 12px;font-size:12px;color:var(--mute);text-align:center}
+.dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;border-radius:0 0 16px 16px}
   
 /* Alert Notification Popup */
 #action-alert-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
@@ -394,6 +409,15 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           <label>To Date *</label>
           <input type="date" id="dm-to-date" class="dm-input" required>
         </div>
+      </div>
+      <div class="dm-field" style="position:relative;">
+        <label for="dm-checker-search">Select Checker (BOM / COM) *</label>
+        <div class="dm-select-wrap" id="dm-checker-wrap">
+          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Loading BOM / COM checkers..." autocomplete="off" disabled>
+          <span class="dm-select-arrow">▾</span>
+        </div>
+        <input type="hidden" id="dm-checker">
+        <div id="dm-checker-dropdown" class="dm-dropdown" role="listbox"></div>
       </div>
       <div class="dm-field">
         <label>Remarks / Purpose *</label>
@@ -1534,9 +1558,54 @@ function parseServerErrorMessage(data, defaultMsg) {
   return errMsg || defaultMsg;
 }
 const deputeModal = $("depute-modal");
+let dmCheckersList = [];
+let dmCheckerSelectedLabel = "";
 
-// openDeputeModal: Opens deputation modal and pre-fills user details and current SOL
-function openDeputeModal(userId, userName, currentSol) {
+function formatCheckerLabel(c) {
+  return `${c.employee_name} (${c.designation || "Checker"} · ${c.emp_id})`;
+}
+
+function setCheckerDropdownOpen(open) {
+  const dd = $("dm-checker-dropdown");
+  const wrap = $("dm-checker-wrap");
+  if (dd) dd.style.display = open ? "block" : "none";
+  if (wrap) wrap.classList.toggle("open", Boolean(open));
+}
+
+function renderCheckerDropdown(query = "") {
+  const dd = $("dm-checker-dropdown");
+  if (!dd) return;
+  const q = String(query || "").trim().toLowerCase();
+  const selectedId = $("dm-checker") ? $("dm-checker").value.trim() : "";
+  const matches = dmCheckersList.filter(c => {
+    if (!q) return true;
+    return [c.employee_name, c.emp_id, c.designation, c.user_id]
+      .some(v => String(v || "").toLowerCase().includes(q));
+  });
+
+  if (!matches.length) {
+    dd.innerHTML = `<div class="dm-opt-empty">No matching BOM / COM checker found</div>`;
+    setCheckerDropdownOpen(true);
+    return;
+  }
+
+  dd.innerHTML = matches.map(c => {
+    const isSel = c.user_id === selectedId;
+    return `
+      <div class="dm-opt${isSel ? " sel" : ""}" data-uid="${escapeHtml(c.user_id)}" role="option" aria-selected="${isSel}">
+        <div class="dm-opt-main">
+          <span class="dm-opt-title">${escapeHtml(c.employee_name)}</span>
+          <span class="dm-opt-sub"><span class="dm-opt-id">${escapeHtml(c.emp_id)}</span> · ${escapeHtml(c.user_id)}</span>
+        </div>
+        <span class="dm-opt-badge">${escapeHtml(c.designation || "Checker")}${isSel ? " ✓" : ""}</span>
+      </div>
+    `;
+  }).join("");
+  setCheckerDropdownOpen(true);
+}
+
+// openDeputeModal: Opens deputation modal and pre-fills user details, current SOL, and branch BOM/COM checkers
+async function openDeputeModal(userId, userName, currentSol) {
   $("dm-user-id").value = userId;
   $("dm-user-display").value = `${userName} (${userId})`;
   const baseSol = String(currentSol || cur || "").trim();
@@ -1553,7 +1622,72 @@ function openDeputeModal(userId, userName, currentSol) {
   $("dm-from-date").value = new Date().toISOString().split("T")[0];
   $("dm-to-date").value = "";
   $("dm-remarks").value = "";
+
+  dmCheckersList = [];
+  dmCheckerSelectedLabel = "";
+  if ($("dm-checker")) $("dm-checker").value = "";
+  const checkerInput = $("dm-checker-search");
+  if (checkerInput) {
+    checkerInput.value = "";
+    checkerInput.placeholder = "Loading BOM / COM checkers...";
+    checkerInput.disabled = true;
+  }
+  setCheckerDropdownOpen(false);
+
   deputeModal.classList.add("on");
+
+  if (checkerInput && baseSol) {
+    try {
+      const res = await fetch(`/api/method/banking_api.www.finuser.get_branch_checkers?sol_id=${encodeURIComponent(baseSol)}`);
+      const data = await res.json();
+      dmCheckersList = (data.message && data.message.checkers) || [];
+      if (!dmCheckersList.length) {
+        checkerInput.placeholder = `No BOM / COM checker found in branch ${baseSol}`;
+      } else {
+        checkerInput.placeholder = "Search or select Checker (BOM / COM)...";
+        checkerInput.disabled = false;
+        if (dmCheckersList.length === 1) {
+          $("dm-checker").value = dmCheckersList[0].user_id;
+          dmCheckerSelectedLabel = formatCheckerLabel(dmCheckersList[0]);
+          checkerInput.value = dmCheckerSelectedLabel;
+        }
+      }
+    } catch (e) {
+      checkerInput.placeholder = "Failed to load checkers";
+    }
+  }
+}
+
+const dmCheckerInput = $("dm-checker-search");
+const dmCheckerDropdown = $("dm-checker-dropdown");
+
+if (dmCheckerInput) {
+  dmCheckerInput.addEventListener("focus", () => {
+    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    renderCheckerDropdown("");
+  });
+  dmCheckerInput.addEventListener("click", () => {
+    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    renderCheckerDropdown("");
+  });
+  dmCheckerInput.addEventListener("input", (e) => {
+    if ($("dm-checker")) $("dm-checker").value = "";
+    dmCheckerSelectedLabel = "";
+    renderCheckerDropdown(e.target.value);
+  });
+}
+
+if (dmCheckerDropdown) {
+  dmCheckerDropdown.addEventListener("click", (e) => {
+    const opt = e.target.closest(".dm-opt");
+    if (!opt) return;
+    const picked = dmCheckersList.find(c => c.user_id === opt.dataset.uid);
+    if (!picked) return;
+    $("dm-checker").value = picked.user_id;
+    dmCheckerSelectedLabel = formatCheckerLabel(picked);
+    dmCheckerInput.value = dmCheckerSelectedLabel;
+    setCheckerDropdownOpen(false);
+  });
 }
 
 // Branch search dropdown handler for deputation modal
@@ -1626,10 +1760,18 @@ document.addEventListener("click", (e) => {
       }
     }
   }
+  if (dmCheckerDropdown && !dmCheckerDropdown.contains(e.target) && e.target !== dmCheckerInput) {
+    setCheckerDropdownOpen(false);
+    if (dmCheckerInput && !$("dm-checker").value) {
+      dmCheckerInput.value = "";
+    }
+  }
 });
 
 // closeDeputeModal: Closes deputation modal dialog
 function closeDeputeModal() {
+  if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
+  setCheckerDropdownOpen(false);
   deputeModal.classList.remove("on");
 }
 
@@ -1645,11 +1787,16 @@ if ($("dm-submit")) {
     const deputeSol = $("dm-depute-sol").value.trim();
     const fromDate = $("dm-from-date").value;
     const toDate = $("dm-to-date").value;
+    const checkerId = $("dm-checker") ? $("dm-checker").value.trim() : "";
     const remarks = $("dm-remarks").value.trim();
 
     // Validation 1: All required fields must be filled
     if (!deputeSol || !fromDate || !toDate) {
       showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
+      return;
+    }
+    if (!checkerId) {
+      showActionAlert("error", "Validation Failed", "Please select a Checker (BOM / COM) to send this request.");
       return;
     }
     // Validation 2: Remarks is mandatory
@@ -1686,6 +1833,7 @@ if ($("dm-submit")) {
           depute_sol_id: deputeSol,
           from_date: fromDate,
           to_date: toDate,
+          checker_id: checkerId,
           remarks: remarks
         })
       });
@@ -2128,7 +2276,7 @@ async function openHistoryModal(userId, userName) {
 
           <!-- Checker Details & Checker Remarks -->
           <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
-            <div>Checker: <b style="color:var(--ink);">${checkerDisplay ? escapeHtml(checkerDisplay) : '<span style="font-style:italic;font-weight:400;color:var(--mute);">Awaiting Checker Approval</span>'}</b></div>
+            <div>${item.status === "Pending Checker Approval" && checkerDisplay ? "Assigned Checker" : "Checker"}: <b style="color:var(--ink);">${checkerDisplay ? (item.status === "Pending Checker Approval" ? `${escapeHtml(checkerDisplay)} <span style="font-style:italic;font-weight:400;color:#b45309;">(Awaiting Approval)</span>` : escapeHtml(checkerDisplay)) : '<span style="font-style:italic;font-weight:400;color:var(--mute);">Awaiting Checker Approval</span>'}</b></div>
             ${item.checker_remarks ? `<div style="padding-left:8px;border-left:2px solid #2563eb;color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(item.checker_remarks)}</div>` : ''}
           </div>
 
