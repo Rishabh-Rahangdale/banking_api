@@ -484,12 +484,28 @@ def _apply_penalty_recovery_split(data):
 		return data
 
 	out = []
+	pending_penalty = 0.0  # penalty to deduct from the next row's Credit Amt and Bal
 	for row in data:
 		particulars = (row.get("PARTICULARS") or "")
 		try:
 			penalty = float(row.get("PENALTY RECOVERED") or 0)
 		except Exception:
 			penalty = 0.0
+
+		# Apply any carried-over penalty deduction to this row's Credit Amt and Bal
+		if pending_penalty > 0:
+			row = dict(row)
+			try:
+				next_cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
+			except Exception:
+				next_cr = 0.0
+			try:
+				next_bal = float(row.get("BALANCE") or 0)
+			except Exception:
+				next_bal = 0.0
+			row["TRANSACTION CREDIT AMOUNT"] = next_cr - pending_penalty
+			row["BALANCE"] = next_bal - pending_penalty
+			pending_penalty = 0.0
 
 		if "Closure proceeds credited to" in particulars and penalty > 0:
 			try:
@@ -515,13 +531,13 @@ def _apply_penalty_recovery_split(data):
 				penalty_row["PARTICULARS"] = f"CLS Amt incl ex Int{penalty:.2f}"
 				penalty_row["TRANSACTION DEBIT AMOUNT"] = penalty
 				penalty_row["TRANSACTION CREDIT AMOUNT"] = 0
-				penalty_row["BALANCE"] = deducted
+				penalty_row["BALANCE"] = bal
 			elif cr > 0:
 				deducted = cr - penalty
 				penalty_row["PARTICULARS"] = f"CLS Amt incl ex Int{penalty:.2f}"
 				penalty_row["TRANSACTION CREDIT AMOUNT"] = penalty
 				penalty_row["TRANSACTION DEBIT AMOUNT"] = 0
-				penalty_row["BALANCE"] = deducted
+				penalty_row["BALANCE"] = bal
 			else:
 				out.append(row)
 				continue
@@ -535,20 +551,21 @@ def _apply_penalty_recovery_split(data):
 			deduction_row["PARTICULARS"] = f"{acct_no} : Closure Proceeds"
 			deduction_row["INSTRUMENT NUMBER"] = ""
 			deduction_row["PENALTY RECOVERED"] = 0
-			deduction_row["BALANCE"] = 0
 			if dr > 0:
 				deduction_row["TRANSACTION DEBIT AMOUNT"] = deducted
 				deduction_row["TRANSACTION CREDIT AMOUNT"] = 0
+				deduction_row["BALANCE"] = bal
 			else:
 				deduction_row["TRANSACTION CREDIT AMOUNT"] = deducted
 				deduction_row["TRANSACTION DEBIT AMOUNT"] = 0
+				deduction_row["BALANCE"] = bal
 
 			closure_row["PENALTY RECOVERED"] = 0
 			# Show deduction row above penalty row, then penalty row.
-			# Original "Closure proceeds credited to..." row is intentionally hidden for now;
-			# keep closure_row available/commented for future use if needed.
+			# The penalty amount is carried forward to deduct from the next row (II Perd interest row).
 			out.append(deduction_row)
 			out.append(penalty_row)
+			pending_penalty = penalty
 			# out.append(closure_row)
 		else:
 			out.append(row)
