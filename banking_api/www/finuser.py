@@ -852,16 +852,26 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     """
     check_access()
 
+    if not can_approve_requests():
+        frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can reverse deputations."), frappe.PermissionError)
+
+    if not remarks or not str(remarks).strip():
+        frappe.throw(_("Reversal remarks are required."))
+
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type != "Deputation" or row.status != "Active":
+    if not row or row.action_type != "Deputation" or row.status != "Active" or row.is_reversed:
         frappe.throw(_("Only active deputations can be reversed."))
+
+    allowed_sols = get_user_allowed_sol_ids()
+    if allowed_sols is not None and row.depute_sol_id not in allowed_sols:
+        frappe.throw(_("Permission Denied: Only the deputed (target) branch Checker or Admin can reverse this deputation."), frappe.PermissionError)
 
     row.is_reversed = 1
     row.reversal_date = frappe.utils.now_datetime()
     row.status = "Reversed"
-    if remarks:
-        row.remarks = (row.remarks or "") + f"\nReversal Remark: {remarks}"
+    clean_remarks = str(remarks).strip()
+    row.remarks = (row.remarks or "") + f"\nReversal Remark ({frappe.session.user}): {clean_remarks}"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
     _update_finacle_sol(
@@ -872,7 +882,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     )
 
     emp_doc.save(ignore_permissions=True)
-    return {"status": "success", "message": _("Deputation reversed and base SOL restored.")}
+    emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    return {"status": "success", "message": _("Deputation for {0} reversed and base SOL {1} restored.").format(emp_title, row.current_sol_id)}
 
 
 # _get_employee_by_user_id: Helper to find Employee document name from Finacle user ID.
@@ -1026,21 +1037,16 @@ def process_deputation_daily_scheduler():
             frappe.log_error(frappe.get_traceback(), f"Auto-revert failed for employee {exp.employee}")
 
 
-# get_pending_approvals: Fetches pending deputation requests for Checker review on same page
-@frappe.whitelist()
-def get_pending_approvals():
-    check_access()
-    if not can_approve_requests():
-        return {"requests": [], "total": 0}
-
-    allowed_sols = get_user_allowed_sol_ids()
-
-    query = """
+def _fetch_checker_deputation_items(status, allowed_sols):
+    """Fetches Deputation rows for Checker drawer filtered by status and allowed SOL IDs."""
+    extra_cond = " AND IFNULL(item.is_reversed, 0) = 0 " if status == "Active" else ""
+    query = f"""
         SELECT 
             item.name as row_name,
             item.parent as employee,
             emp.employee_name,
             emp.user_id,
+            item.status,
             item.current_sol_id,
             item.depute_sol_id,
             cur_br.branch as current_branch_name,
@@ -1050,30 +1056,53 @@ def get_pending_approvals():
             item.remarks,
             item.maker_id,
             item.maker_datetime,
+            item.checker_id,
+            item.checker_datetime,
             item.creation,
             maker_emp.employee_name as maker_name,
-            maker_emp.name as maker_emp_id
+            maker_emp.name as maker_emp_id,
+            checker_emp.employee_name as checker_name,
+            checker_emp.name as checker_emp_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
         LEFT JOIN `tabSahayog Branch` cur_br ON cur_br.sol_id = item.current_sol_id
         LEFT JOIN `tabSahayog Branch` dep_br ON dep_br.sol_id = item.depute_sol_id
         LEFT JOIN `tabEmployee` maker_emp ON (maker_emp.user_id = item.maker_id OR maker_emp.name = item.maker_id)
+        LEFT JOIN `tabEmployee` checker_emp ON (checker_emp.user_id = item.checker_id OR checker_emp.name = item.checker_id)
         WHERE item.action_type = 'Deputation'
-          AND item.status = 'Pending Checker Approval'
+          AND item.status = %(status)s
+          {extra_cond}
     """
+    params = {"status": status}
     if allowed_sols is not None:
         if not allowed_sols:
-            return {"requests": [], "total": 0}
-        query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s) "
-        query += " ORDER BY item.creation DESC "
-        rows = frappe.db.sql(query, {"sols": tuple(allowed_sols)}, as_dict=True)
-    else:
-        query += " ORDER BY item.creation DESC "
-        rows = frappe.db.sql(query, as_dict=True)
+            return []
+        if status == "Active":
+            query += " AND item.depute_sol_id IN %(sols)s "
+        else:
+            query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s) "
+        params["sols"] = tuple(allowed_sols)
+
+    query += " ORDER BY item.creation DESC "
+    return frappe.db.sql(query, params, as_dict=True)
+
+
+# get_pending_approvals: Fetches pending & active deputation requests for Checker review on same page
+@frappe.whitelist()
+def get_pending_approvals():
+    check_access()
+    if not can_approve_requests():
+        return {"requests": [], "total": 0, "active_deputations": [], "active_total": 0}
+
+    allowed_sols = get_user_allowed_sol_ids()
+    pending_rows = _fetch_checker_deputation_items("Pending Checker Approval", allowed_sols)
+    active_rows = _fetch_checker_deputation_items("Active", allowed_sols)
 
     return {
-        "requests": rows,
-        "total": len(rows)
+        "requests": pending_rows,
+        "total": len(pending_rows),
+        "active_deputations": active_rows,
+        "active_total": len(active_rows)
     }
 
 

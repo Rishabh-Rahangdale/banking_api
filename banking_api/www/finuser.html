@@ -224,7 +224,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 {% endif %}
 {% if can_approve_requests %}
 <button id="btn-pending" class="f" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;">
-  Pending Approvals <span id="pending-cnt" class="badge-cnt" style="background:#fde68a;color:#78350f;margin-left:4px;">0</span>
+  Pending <span id="pending-cnt" class="badge-cnt" style="background:#fde68a;color:#78350f;margin-left:2px;">0</span>
+  <span style="opacity:.4;margin:0 2px;">|</span>
+  Active <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
 </button>
 {% endif %}
 <button id="exp" class="f">Export</button>
@@ -301,12 +303,16 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="ov-pending" class="drawer" role="complementary" aria-label="Pending Approvals"><div class="pop">
 <div class="ph">
   <div style="flex:1;min-width:0;">
-    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>Pending Deputation Approvals</h2>
-    <p id="pending-sub">Review and verify deputation requests</p>
+    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>Deputation Checker</h2>
+    <p id="pending-sub">Review pending requests & manage active deputations</p>
   </div>
   <button id="x-pending" aria-label="Close">✕</button>
 </div>
-<div id="pending-list" class="drawer-list" style="margin-top:12px;"></div>
+<div class="tabs" id="pending-tabs" style="padding:10px 16px 6px;border-bottom:1px solid var(--line);">
+  <button class="tab on" data-ptab="pending">Pending Approvals (<span id="ptab-pending-cnt">0</span>)</button>
+  <button class="tab" data-ptab="active">Active Deputations (<span id="ptab-active-cnt">0</span>)</button>
+</div>
+<div id="pending-list" class="drawer-list" style="margin-top:10px;"></div>
 </div></div>
 {% endif %}
 
@@ -1695,12 +1701,25 @@ if ($("dm-submit")) {
 // Pending Approvals Drawer Logic (for Checker / BOM)
 // ==============================================================================
 let PENDING_CACHE = null;
+let ACTIVE_CHECKER_TAB = "pending"; // "pending" | "active"
 
-function updatePendingBadge(count) {
+function updatePendingBadge(pendingCount, activeCount) {
   const badge = $("pending-cnt");
   if (badge) {
-    badge.textContent = count != null ? count : 0;
+    badge.textContent = pendingCount != null ? pendingCount : 0;
     badge.style.display = "inline-block";
+  }
+  const activeBadge = $("active-dep-cnt");
+  if (activeBadge && activeCount != null) {
+    activeBadge.textContent = activeCount;
+    activeBadge.style.display = "inline-block";
+  }
+}
+
+function setCheckerTab(tab) {
+  ACTIVE_CHECKER_TAB = tab === "active" ? "active" : "pending";
+  if ($("pending-tabs")) {
+    $("pending-tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.ptab === ACTIVE_CHECKER_TAB));
   }
 }
 
@@ -1708,21 +1727,35 @@ async function fetchPendingApprovals() {
   try {
     const res = await fetch("/api/method/banking_api.www.finuser.get_pending_approvals");
     const data = await res.json();
-    PENDING_CACHE = data.message || { requests: [], total: 0 };
-    updatePendingBadge(PENDING_CACHE.total);
+    PENDING_CACHE = data.message || { requests: [], total: 0, active_deputations: [], active_total: 0 };
+    updatePendingBadge(PENDING_CACHE.total, PENDING_CACHE.active_total || 0);
+    if ($("ptab-pending-cnt")) $("ptab-pending-cnt").textContent = PENDING_CACHE.total || 0;
+    if ($("ptab-active-cnt")) $("ptab-active-cnt").textContent = PENDING_CACHE.active_total || 0;
     return PENDING_CACHE;
   } catch (err) {
-    return { requests: [], total: 0 };
+    return { requests: [], total: 0, active_deputations: [], active_total: 0 };
   }
+}
+
+if ($("pending-tabs")) {
+  $("pending-tabs").addEventListener("click", e => {
+    const btn = e.target.closest("[data-ptab]");
+    if (!btn) return;
+    setCheckerTab(btn.dataset.ptab);
+    renderPendingList();
+  });
 }
 
 function renderPendingList() {
   const container = $("pending-list");
   if (!container) return;
-  const list = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+  const isActiveTab = ACTIVE_CHECKER_TAB === "active";
+  const list = isActiveTab
+    ? ((PENDING_CACHE && PENDING_CACHE.active_deputations) || [])
+    : ((PENDING_CACHE && PENDING_CACHE.requests) || []);
 
   if (!list.length) {
-    container.innerHTML = '<div class="none">No pending deputation requests found.</div>';
+    container.innerHTML = `<div class="none">${isActiveTab ? "No active deputations found." : "No pending deputation requests found."}</div>`;
     return;
   }
 
@@ -1733,31 +1766,36 @@ function renderPendingList() {
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
           <span style="font-size:12px;color:var(--mute);margin-left:4px;">(${escapeHtml(item.employee)})</span>
         </div>
-        <span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">Pending Approval</span>
+        ${isActiveTab
+          ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
+          : '<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">Pending Approval</span>'}
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
-        <div>Current SOL: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : item.current_sol_id)}</b></div>
+        <div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : item.current_sol_id)}</b></div>
         <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : item.depute_sol_id)}</b></div>
         <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
           <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
         </div>
       </div>
-      ${item.remarks ? `<div style="font-size:12px;color:var(--mute);">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
+      ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
+      ${isActiveTab && item.checker_id ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : item.checker_id)}</b></div>` : ''}
       <div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">
-        <button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
-        <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>
+        ${isActiveTab
+          ? `<button class="btn-cancel" style="padding:5px 14px;font-size:12px;background:#fef3c7;color:#b45309;border-color:#f59e0b;font-weight:600;" onclick="reversePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reverse Deputation</button>`
+          : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
+             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>`}
       </div>
     </div>
   `).join("");
 }
 
 // ==============================================================================
-// Checker Action Modal Logic (Approve / Reject Dialog)
+// Checker Action Modal Logic (Approve / Reject / Reverse Dialog)
 // ==============================================================================
 const checkerActionModal = $("checker-action-modal");
-let pendingCheckerAction = null; // { action: 'approve'|'reject', employee, rowName, item }
+let pendingCheckerAction = null; // { action: 'approve'|'reject'|'reverse', employee, rowName, item }
 
 function closeCheckerActionModal() {
   if (checkerActionModal) checkerActionModal.style.display = "none";
@@ -1773,38 +1811,91 @@ if (checkerActionModal) {
   });
 }
 
+const CHECKER_ACTION_CONFIG = {
+  approve: {
+    title: "Approve Deputation Request",
+    color: "#15803d",
+    label: "Approval Remarks *",
+    placeholder: "Enter approval remarks (e.g. Verified & Approved)...",
+    btnText: "Confirm & Approve",
+    busyText: "Approving...",
+    btnBg: "var(--acc)",
+    endpoint: "/api/method/banking_api.www.finuser.approve_finuser_item",
+    successTitle: "Approval Successful",
+    failTitle: "Approval Failed",
+    valMsg: "Approval remarks are mandatory.",
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID will be updated immediately upon confirmation.</div>'
+  },
+  reject: {
+    title: "Reject Deputation Request",
+    color: "#b91c1c",
+    label: "Rejection Remarks *",
+    placeholder: "Enter rejection reason (mandatory)...",
+    btnText: "Confirm & Reject",
+    busyText: "Rejecting...",
+    btnBg: "#b91c1c",
+    endpoint: "/api/method/banking_api.www.finuser.reject_finuser_item",
+    successTitle: "Request Rejected",
+    failTitle: "Rejection Failed",
+    valMsg: "Rejection remarks are mandatory.",
+    note: ""
+  },
+  reverse: {
+    title: "Reverse Active Deputation",
+    color: "#b45309",
+    label: "Reversal Remarks *",
+    placeholder: "Enter reason for early reversal (mandatory)...",
+    btnText: "Confirm & Reverse",
+    busyText: "Reversing...",
+    btnBg: "#d97706",
+    endpoint: "/api/method/banking_api.www.finuser.reverse_deputation_item",
+    successTitle: "Deputation Reversed",
+    failTitle: "Reversal Failed",
+    valMsg: "Reversal remarks are mandatory.",
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#b45309;font-weight:600;">Finacle SOL ID will be restored to base branch immediately upon confirmation.</div>'
+  }
+};
+
 function openCheckerActionModal(action, employee, rowName) {
   if (!checkerActionModal) return;
-  const list = (PENDING_CACHE && PENDING_CACHE.requests) || [];
-  const item = list.find(x => x.row_name === rowName && x.employee === employee) || {};
-  
+  const cfg = CHECKER_ACTION_CONFIG[action];
+  if (!cfg) return;
+
+  const allItems = [
+    ...((PENDING_CACHE && PENDING_CACHE.requests) || []),
+    ...((PENDING_CACHE && PENDING_CACHE.active_deputations) || [])
+  ];
+  const item = allItems.find(x => x.row_name === rowName && x.employee === employee) || {};
+
   pendingCheckerAction = { action, employee, rowName, item };
-  const isApprove = action === "approve";
-  
+
   const title = $("cam-title");
   const remarksLabel = $("cam-remarks-label");
   const remarksInput = $("cam-remarks");
   const confirmBtn = $("cam-confirm-btn");
   const summary = $("cam-summary");
 
-  title.textContent = isApprove ? "Approve Deputation Request" : "Reject Deputation Request";
-  title.style.color = isApprove ? "#15803d" : "#b91c1c";
-  remarksLabel.textContent = isApprove ? "Approval Remarks *" : "Rejection Remarks *";
-  remarksInput.placeholder = isApprove ? "Enter approval remarks (e.g. Verified & Approved)..." : "Enter rejection reason (mandatory)...";
+  title.textContent = cfg.title;
+  title.style.color = cfg.color;
+  remarksLabel.textContent = cfg.label;
+  remarksInput.placeholder = cfg.placeholder;
   remarksInput.value = "";
-  
-  confirmBtn.textContent = isApprove ? "Confirm & Approve" : "Confirm & Reject";
-  confirmBtn.style.background = isApprove ? "var(--acc)" : "#b91c1c";
+
+  confirmBtn.textContent = cfg.btnText;
+  confirmBtn.style.background = cfg.btnBg;
 
   const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
   const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
   const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
+  const routeLine = action === "reverse"
+    ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
+    : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>`;
 
   summary.innerHTML = `
     <div><b>User:</b> ${escapeHtml(empName)}</div>
-    <div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>
+    ${routeLine}
     <div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>
-    ${isApprove ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID will be updated immediately upon confirmation.</div>' : ''}
+    ${cfg.note}
   `;
 
   checkerActionModal.style.display = "flex";
@@ -1815,23 +1906,20 @@ if ($("cam-confirm-btn")) {
   $("cam-confirm-btn").onclick = async () => {
     if (!pendingCheckerAction) return;
     const { action, employee, rowName } = pendingCheckerAction;
+    const cfg = CHECKER_ACTION_CONFIG[action];
     const remarks = ($("cam-remarks").value || "").trim();
-    
+
     if (!remarks) {
-      showActionAlert("error", "Validation Failed", (action === "approve" ? "Approval remarks are mandatory." : "Rejection remarks are mandatory."));
+      showActionAlert("error", "Validation Failed", cfg.valMsg);
       return;
     }
 
     const btn = $("cam-confirm-btn");
     btn.disabled = true;
-    btn.textContent = action === "approve" ? "Approving..." : "Rejecting...";
+    btn.textContent = cfg.busyText;
 
     try {
-      const endpoint = action === "approve" 
-        ? "/api/method/banking_api.www.finuser.approve_finuser_item"
-        : "/api/method/banking_api.www.finuser.reject_finuser_item";
-
-      const res = await fetch(endpoint, {
+      const res = await fetch(cfg.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
         body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks })
@@ -1841,18 +1929,18 @@ if ($("cam-confirm-btn")) {
 
       if (res.ok && result.status === "success") {
         closeCheckerActionModal();
-        showActionAlert("success", (action === "approve" ? "Approval Successful" : "Request Rejected"), result.message || "Operation completed successfully.");
+        showActionAlert("success", cfg.successTitle, result.message || "Operation completed successfully.");
         await fetchPendingApprovals();
         renderPendingList();
       } else {
-        const errMsg = parseServerErrorMessage(data, `${action === "approve" ? "Approval" : "Rejection"} failed.`);
-        showActionAlert("error", (action === "approve" ? "Approval Failed" : "Rejection Failed"), errMsg);
+        const errMsg = parseServerErrorMessage(data, cfg.failTitle);
+        showActionAlert("error", cfg.failTitle, errMsg);
       }
     } catch (e) {
       showActionAlert("error", "Network / Server Error", e.message || "Something went wrong.");
     } finally {
       btn.disabled = false;
-      btn.textContent = action === "approve" ? "Confirm & Approve" : "Confirm & Reject";
+      btn.textContent = cfg.btnText;
     }
   };
 }
@@ -1863,6 +1951,10 @@ function approvePendingItem(employee, rowName) {
 
 async function rejectPendingItem(employee, rowName) {
   openCheckerActionModal("reject", employee, rowName);
+}
+
+function reversePendingItem(employee, rowName) {
+  openCheckerActionModal("reverse", employee, rowName);
 }
 
 function closePendingDrawer() {
@@ -1883,6 +1975,9 @@ if ($("btn-pending")) {
     ovPending.classList.add("on");
     document.body.classList.add("dr");
     await fetchPendingApprovals();
+    if ((PENDING_CACHE.total || 0) === 0 && (PENDING_CACHE.active_total || 0) > 0) {
+      setCheckerTab("active");
+    }
     renderPendingList();
   };
 }
