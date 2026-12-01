@@ -450,6 +450,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     </div>
     <div class="dm-body">
       <div id="cam-summary" style="font-size:12.5px;color:var(--ink);background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);line-height:1.5;"></div>
+      <div class="dm-field" id="cam-extend-wrap" style="display:none;">
+        <label for="cam-new-to-date">New To Date *</label>
+        <input type="date" id="cam-new-to-date" class="dm-input">
+      </div>
       <div class="dm-field">
         <label id="cam-remarks-label">Approval Remarks *</label>
         <textarea id="cam-remarks" class="dm-input" rows="3" placeholder="Enter remarks (mandatory)..." required></textarea>
@@ -1789,7 +1793,8 @@ function renderPendingList() {
       ${isActiveTab && item.checker_id ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : item.checker_id)}</b></div>` : ''}
       <div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">
         ${isActiveTab
-          ? `<button class="btn-cancel" style="padding:5px 14px;font-size:12px;background:#fef3c7;color:#b45309;border-color:#f59e0b;font-weight:600;" onclick="reversePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reverse Deputation</button>`
+          ? `<button class="btn-cancel" style="padding:5px 14px;font-size:12px;background:#fef3c7;color:#b45309;border-color:#f59e0b;font-weight:600;" onclick="reversePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reverse Deputation</button>
+             <button class="btn-update" style="padding:5px 14px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Extend</button>`
           : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
              <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>`}
       </div>
@@ -1798,15 +1803,17 @@ function renderPendingList() {
 }
 
 // ==============================================================================
-// Checker Action Modal Logic (Approve / Reject / Reverse Dialog)
+// Checker Action Modal Logic (Approve / Reject / Reverse / Extend Dialog)
 // ==============================================================================
 const checkerActionModal = $("checker-action-modal");
-let pendingCheckerAction = null; // { action: 'approve'|'reject'|'reverse', employee, rowName, item }
+let pendingCheckerAction = null; // { action: 'approve'|'reject'|'reverse'|'extend', employee, rowName, item }
 
 function closeCheckerActionModal() {
   if (checkerActionModal) checkerActionModal.style.display = "none";
   pendingCheckerAction = null;
   if ($("cam-remarks")) $("cam-remarks").value = "";
+  if ($("cam-new-to-date")) $("cam-new-to-date").value = "";
+  if ($("cam-extend-wrap")) $("cam-extend-wrap").style.display = "none";
 }
 
 if ($("cam-close")) $("cam-close").onclick = closeCheckerActionModal;
@@ -1859,6 +1866,20 @@ const CHECKER_ACTION_CONFIG = {
     failTitle: "Reversal Failed",
     valMsg: "Reversal remarks are mandatory.",
     note: '<div style="margin-top:6px;font-size:11.5px;color:#b45309;font-weight:600;">Finacle SOL ID will be restored to base branch immediately upon confirmation.</div>'
+  },
+  extend: {
+    title: "Extend Active Deputation",
+    color: "#1d4ed8",
+    label: "Extension Remarks *",
+    placeholder: "Enter reason for extending deputation (mandatory)...",
+    btnText: "Confirm & Extend",
+    busyText: "Extending...",
+    btnBg: "#2563eb",
+    endpoint: "/api/method/banking_api.www.finuser.extend_deputation_item",
+    successTitle: "Deputation Extended",
+    failTitle: "Extension Failed",
+    valMsg: "Extension remarks are mandatory.",
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#1d4ed8;font-weight:600;">Deputation validity (To Date) will be updated immediately.</div>'
   }
 };
 
@@ -1880,12 +1901,30 @@ function openCheckerActionModal(action, employee, rowName) {
   const remarksInput = $("cam-remarks");
   const confirmBtn = $("cam-confirm-btn");
   const summary = $("cam-summary");
+  const extendWrap = $("cam-extend-wrap");
+  const newToInput = $("cam-new-to-date");
 
   title.textContent = cfg.title;
   title.style.color = cfg.color;
   remarksLabel.textContent = cfg.label;
   remarksInput.placeholder = cfg.placeholder;
   remarksInput.value = "";
+
+  if (extendWrap && newToInput) {
+    if (action === "extend") {
+      extendWrap.style.display = "block";
+      const baseDate = item.to_date ? new Date(String(item.to_date).slice(0, 10) + "T00:00:00") : new Date();
+      const todayDate = new Date();
+      todayDate.setHours(0, 0, 0, 0);
+      const minRef = baseDate > todayDate ? baseDate : todayDate;
+      minRef.setDate(minRef.getDate() + 1);
+      newToInput.min = minRef.toISOString().slice(0, 10);
+      newToInput.value = "";
+    } else {
+      extendWrap.style.display = "none";
+      newToInput.value = "";
+    }
+  }
 
   confirmBtn.textContent = cfg.btnText;
   confirmBtn.style.background = cfg.btnBg;
@@ -1905,15 +1944,30 @@ function openCheckerActionModal(action, employee, rowName) {
   `;
 
   checkerActionModal.style.display = "flex";
-  setTimeout(() => { if (remarksInput) remarksInput.focus(); }, 50);
+  setTimeout(() => {
+    if (action === "extend" && newToInput) newToInput.focus();
+    else if (remarksInput) remarksInput.focus();
+  }, 50);
 }
 
 if ($("cam-confirm-btn")) {
   $("cam-confirm-btn").onclick = async () => {
     if (!pendingCheckerAction) return;
-    const { action, employee, rowName } = pendingCheckerAction;
+    const { action, employee, rowName, item } = pendingCheckerAction;
     const cfg = CHECKER_ACTION_CONFIG[action];
     const remarks = ($("cam-remarks").value || "").trim();
+    const newToDate = $("cam-new-to-date") ? $("cam-new-to-date").value : "";
+
+    if (action === "extend") {
+      if (!newToDate) {
+        showActionAlert("error", "Validation Failed", "Please select a New To Date.");
+        return;
+      }
+      if (item.to_date && newToDate <= String(item.to_date).slice(0, 10)) {
+        showActionAlert("error", "Validation Failed", "New To Date must be after current To Date.");
+        return;
+      }
+    }
 
     if (!remarks) {
       showActionAlert("error", "Validation Failed", cfg.valMsg);
@@ -1925,10 +1979,13 @@ if ($("cam-confirm-btn")) {
     btn.textContent = cfg.busyText;
 
     try {
+      const payload = { employee: employee, row_name: rowName, remarks: remarks };
+      if (action === "extend") payload.new_to_date = newToDate;
+
       const res = await fetch(cfg.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
-        body: JSON.stringify({ employee: employee, row_name: rowName, remarks: remarks })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       const result = data.message || {};
@@ -1961,6 +2018,10 @@ async function rejectPendingItem(employee, rowName) {
 
 function reversePendingItem(employee, rowName) {
   openCheckerActionModal("reverse", employee, rowName);
+}
+
+function extendPendingItem(employee, rowName) {
+  openCheckerActionModal("extend", employee, rowName);
 }
 
 function closePendingDrawer() {
