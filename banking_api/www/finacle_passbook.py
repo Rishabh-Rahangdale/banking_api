@@ -561,10 +561,9 @@ def _apply_penalty_recovery_split(data):
 				deduction_row["BALANCE"] = bal
 
 			closure_row["PENALTY RECOVERED"] = 0
-			# Show deduction row above penalty row, then penalty row.
+			# Show only the deduction row; penalty row is hidden.
 			# The penalty amount is carried forward to deduct from the next row (II Perd interest row).
 			out.append(deduction_row)
-			out.append(penalty_row)
 			pending_penalty = penalty
 			# out.append(closure_row)
 		else:
