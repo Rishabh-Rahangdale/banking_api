@@ -94,7 +94,8 @@ all_txns AS (
         h.tran_rmks,
         h.pstd_date,
         h.rcre_time,
-        h.acct_balance
+        h.acct_balance,
+        h.tran_sub_type
     FROM tbaadm.htd h
     JOIN params p ON h.acid = p.acid
     WHERE h.pstd_flg = 'Y'
@@ -116,7 +117,8 @@ all_txns AS (
         d.tran_rmks,
         d.pstd_date,
         d.rcre_time,
-        d.acct_balance
+        d.acct_balance,
+        d.tran_sub_type
     FROM tbaadm.dtd d
     JOIN params p ON d.acid = p.acid
     WHERE d.pstd_flg = 'Y'
@@ -146,6 +148,7 @@ SELECT
     TO_CHAR(h.tran_date, 'DD-MM-YYYY')                           AS "GL DATE",
     h.tran_particular                                             AS "PARTICULARS",
     TRIM(h.instrmnt_num)                                          AS "INSTRUMENT NUMBER",
+    h.tran_sub_type                                               AS "TRAN SUB TYPE",
     CASE WHEN h.part_tran_type = 'D' THEN h.tran_amt ELSE 0 END   AS "TRANSACTION DEBIT AMOUNT",
     CASE WHEN h.part_tran_type = 'C' THEN h.tran_amt ELSE 0 END   AS "TRANSACTION CREDIT AMOUNT",  
     -- ⭐ PENALTY RECOVERED (CREDIT AMOUNT ke theek baad, sirf Closure proceeds aur matching lchg_time par)
