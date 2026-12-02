@@ -508,16 +508,11 @@ def _apply_penalty_recovery_split(data):
 
 	total_penalty = sum(penalties)
 	deducted_total = 0.0
-	ip_found = False
+	ip_indexes = []
+
 	for idx, row in enumerate(rows):
 		sub_type = str(row.get("TRAN SUB TYPE") or "").strip().upper()
 		if sub_type != "IP" or total_penalty <= 0:
-			if ip_found and deducted_total:
-				try:
-					bal = float(row.get("BALANCE") or 0)
-				except Exception:
-					bal = 0.0
-				row["BALANCE"] = bal - deducted_total
 			continue
 
 		try:
@@ -546,7 +541,49 @@ def _apply_penalty_recovery_split(data):
 		if deduct > 0:
 			total_penalty -= deduct
 			deducted_total += deduct
-			ip_found = True
+			ip_indexes.append(idx)
+
+	if deducted_total and ip_indexes:
+		first_ip = min(ip_indexes)
+		# follow upward: adjust amount and balance on rows above the IP row
+		for i in range(0, first_ip):
+			try:
+				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
+			except Exception:
+				dr = 0.0
+			try:
+				cr = float(rows[i].get("TRANSACTION CREDIT AMOUNT") or 0)
+			except Exception:
+				cr = 0.0
+			try:
+				bal = float(rows[i].get("BALANCE") or 0)
+			except Exception:
+				bal = 0.0
+			if cr > 0:
+				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
+			if dr > 0:
+				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
+			rows[i]["BALANCE"] = bal - deducted_total
+		# also cascade to rows below to keep running balance consistent
+		last_ip = max(ip_indexes)
+		for i in range(last_ip + 1, len(rows)):
+			try:
+				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
+			except Exception:
+				dr = 0.0
+			try:
+				cr = float(rows[i].get("TRANSACTION CREDIT AMOUNT") or 0)
+			except Exception:
+				cr = 0.0
+			try:
+				bal = float(rows[i].get("BALANCE") or 0)
+			except Exception:
+				bal = 0.0
+			if cr > 0:
+				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
+			if dr > 0:
+				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
+			rows[i]["BALANCE"] = bal - deducted_total
 
 	return rows
 
