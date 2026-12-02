@@ -373,7 +373,7 @@
 	.ledger-table .col-txndt { width: 95px; }
 	.ledger-table .col-valdt { width: 95px; }
 	.ledger-table .col-inst { width: 85px; }
-	.ledger-table .col-sub { width: 70px; text-align: center; }
+	.ledger-table .col-sub { display: none; }
 	.ledger-table .col-part { width: auto; }
 	.ledger-table .col-ccy { width: 40px; text-align: center; }
 	.ledger-table .col-dr { width: 95px; text-align: right; }
@@ -689,7 +689,7 @@
 			tr.appendChild(td('', row['GL DATE'] || ''));
 			tr.appendChild(td('', row['GL DATE'] || ''));
 			tr.appendChild(td('', row['INSTRUMENT NUMBER'] || ''));
-			tr.appendChild(td('ccy', row['TRAN SUB TYPE'] || ''));
+			tr.appendChild(td('col-sub', row['TRAN SUB TYPE'] || ''));
 			tr.appendChild(td('', row['PARTICULARS'] || ''));
 			tr.appendChild(td('ccy', 'INR'));
 			tr.appendChild(td('num', dr ? formatAmount(dr) : ''));
@@ -717,6 +717,7 @@
 				var widths = ['70%', '70%', '55%', '45%', '90%', '35%', '65%', '65%', '75%'];
 				for (var c = 0; c < 9; c++) {
 					var td = document.createElement('td');
+					if (c === 3) td.className = 'col-sub';
 					var sk = document.createElement('div');
 					sk.className = 'skeleton-cell';
 					sk.style.width = widths[c] || '70%';
