@@ -411,9 +411,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         </div>
       </div>
       <div class="dm-field" style="position:relative;">
-        <label for="dm-checker-search">Select Checker (BOM / COM) *</label>
+        <label for="dm-checker-search">Select Checker (COM / ROM / ZOM) *</label>
         <div class="dm-select-wrap" id="dm-checker-wrap">
-          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Loading BOM / COM checkers..." autocomplete="off" disabled>
+          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Loading COM / ROM / ZOM checkers..." autocomplete="off" disabled>
           <span class="dm-select-arrow">▾</span>
         </div>
         <input type="hidden" id="dm-checker">
@@ -1596,7 +1596,7 @@ function renderCheckerDropdown(query = "") {
   });
 
   if (!matches.length) {
-    dd.innerHTML = `<div class="dm-opt-empty">No matching BOM / COM checker found</div>`;
+    dd.innerHTML = `<div class="dm-opt-empty">No matching COM / ROM / ZOM checker found</div>`;
     setCheckerDropdownOpen(true);
     return;
   }
@@ -1641,7 +1641,7 @@ async function openDeputeModal(userId, userName, currentSol) {
   const checkerInput = $("dm-checker-search");
   if (checkerInput) {
     checkerInput.value = "";
-    checkerInput.placeholder = "Loading BOM / COM checkers...";
+    checkerInput.placeholder = "Loading COM / ROM / ZOM checkers...";
     checkerInput.disabled = true;
   }
   setCheckerDropdownOpen(false);
@@ -1654,9 +1654,9 @@ async function openDeputeModal(userId, userName, currentSol) {
       const data = await res.json();
       dmCheckersList = (data.message && data.message.checkers) || [];
       if (!dmCheckersList.length) {
-        checkerInput.placeholder = `No BOM / COM checker found in branch ${baseSol}`;
+        checkerInput.placeholder = `No COM / ROM / ZOM checker found in branch ${baseSol}`;
       } else {
-        checkerInput.placeholder = "Search or select Checker (BOM / COM)...";
+        checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM)...";
         checkerInput.disabled = false;
         if (dmCheckersList.length === 1) {
           $("dm-checker").value = dmCheckersList[0].user_id;
@@ -1808,7 +1808,7 @@ if ($("dm-submit")) {
       return;
     }
     if (!checkerId) {
-      showActionAlert("error", "Validation Failed", "Please select a Checker (BOM / COM) to send this request.");
+      showActionAlert("error", "Validation Failed", "Please select a Checker (COM / ROM / ZOM) to send this request.");
       return;
     }
     // Validation 2: Remarks is mandatory
