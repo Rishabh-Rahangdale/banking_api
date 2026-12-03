@@ -924,10 +924,13 @@ def create_role_workclass_request(
     old_wc = str(old_work_class or "").strip()
     new_wc = str(new_work_class or "").strip()
 
-    role_changed = bool(new_role and new_role != old_role)
-    wc_changed = bool(new_wc and new_wc != old_wc)
+    role_changed = bool(new_role and new_role.upper() != old_role.upper())
+    wc_changed = bool(new_wc and new_wc.upper() != old_wc.upper())
     if not role_changed and not wc_changed:
         frappe.throw(_("Please change at least Role ID or Work Class before submitting."))
+
+    if role_changed and ("MAKER" not in new_role.upper() and "CHECKER" not in new_role.upper()):
+        frappe.throw(_("Only Maker or Checker roles can be selected for Role Update."))
 
     if role_changed and wc_changed:
         action_type = "Role & Work Class Update"
