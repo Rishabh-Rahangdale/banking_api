@@ -1688,7 +1688,10 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
   if ($("dm-new-role")) {
     const resolvedUpper = resolvedRole.toUpperCase();
-    const rolePool = allRoles.filter(r => String(r || "").trim().toUpperCase() !== resolvedUpper);
+    const rolePool = allRoles.filter(r => {
+      const up = String(r || "").trim().toUpperCase();
+      return up && up !== resolvedUpper && (up.includes("MAKER") || up.includes("CHECKER"));
+    });
     $("dm-new-role").innerHTML = `<option value="">-- Select New Role --</option>` + rolePool.map(r =>
       `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`
     ).join("");
