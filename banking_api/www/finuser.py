@@ -1043,9 +1043,11 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     clean_remarks = str(remarks).strip()
     row.to_date = new_to
-    row.checker_id = frappe.session.user
-    row.checker_datetime = frappe.utils.now_datetime()
-    ext_note = f"Extended ({old_to} -> {new_to}): {clean_remarks}"
+    if not row.checker_id:
+        row.checker_id = frappe.session.user
+        row.checker_datetime = frappe.utils.now_datetime()
+    ext_ts = frappe.utils.now_datetime().strftime("%d-%b-%Y %I:%M %p")
+    ext_note = f"Extended ({old_to} -> {new_to}) by {frappe.session.user} on {ext_ts}: {clean_remarks}"
     row.checker_remarks = f"{row.checker_remarks}\n{ext_note}" if row.checker_remarks else ext_note
 
     emp_doc.save(ignore_permissions=True)
@@ -1437,6 +1439,103 @@ def get_user_history(user_id=None, employee=None):
         ORDER BY item.creation DESC
     """
     rows = frappe.db.sql(query, {"emp": emp_row.name}, as_dict=True)
+
+    # Collect actor IDs referenced inside reversal/extension notes to resolve Employee Name + ID in one query
+    actor_ids = set()
+    rev_pattern = re.compile(r"^Reversal Remark \(([^)]+)\):\s*(.*)$")
+    ext_pattern = re.compile(r"^Extended \(([^)]+) -> ([^)]+)\)(?: by ([^:]+?))?(?: on ([^:]+?))?:\s*(.*)$")
+
+    for r in rows:
+        for line in (r.get("remarks") or "").splitlines():
+            m = rev_pattern.match(line.strip())
+            if m:
+                actor_ids.add(m.group(1).strip())
+        for line in (r.get("checker_remarks") or "").splitlines():
+            m = ext_pattern.match(line.strip())
+            if m and m.group(3):
+                actor_ids.add(m.group(3).strip())
+
+    actor_map = {}
+    if actor_ids:
+        actor_emps = frappe.db.sql("""
+            SELECT name, employee_name, user_id
+            FROM `tabEmployee`
+            WHERE user_id IN %(ids)s OR name IN %(ids)s
+        """, {"ids": tuple(actor_ids)}, as_dict=True)
+        for ae in actor_emps:
+            label = f"{ae.employee_name} ({ae.name})" if ae.employee_name else ae.name
+            if ae.user_id:
+                actor_map[ae.user_id] = label
+            actor_map[ae.name] = label
+
+    for r in rows:
+        # Parse Maker remarks vs Reversal / Auto-expiry info
+        maker_lines = []
+        reversal_info = None
+        for line in (r.get("remarks") or "").splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            m = rev_pattern.match(s)
+            if m:
+                rev_user = m.group(1).strip()
+                reversal_info = {
+                    "mode": "Manual",
+                    "by": actor_map.get(rev_user, rev_user),
+                    "remarks": m.group(2).strip(),
+                }
+            elif s.startswith("Auto-expired and reverted by scheduler"):
+                reversal_info = {
+                    "mode": "Auto",
+                    "by": "System Auto-Scheduler (Expiry)",
+                    "remarks": s,
+                }
+            else:
+                maker_lines.append(s)
+
+        if (r.get("is_reversed") or r.get("status") in ("Expired", "Reversed")) and not reversal_info:
+            if r.get("status") == "Expired":
+                reversal_info = {
+                    "mode": "Auto",
+                    "by": "System Auto-Scheduler (Expiry)",
+                    "remarks": "Auto-expired and reverted by scheduler.",
+                }
+            else:
+                reversal_info = {
+                    "mode": "Manual",
+                    "by": "N/A",
+                    "remarks": "",
+                }
+
+        # Parse Checker remarks vs Extension audit entries
+        checker_lines = []
+        extensions = []
+        fallback_checker = (
+            f"{r.checker_name} ({r.checker_emp_id or r.checker_id})"
+            if r.get("checker_name")
+            else (r.get("checker_id") or "N/A")
+        )
+        for line in (r.get("checker_remarks") or "").splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            m = ext_pattern.match(s)
+            if m:
+                ext_user = m.group(3).strip() if m.group(3) else ""
+                extensions.append({
+                    "old_to": m.group(1).strip(),
+                    "new_to": m.group(2).strip(),
+                    "by": actor_map.get(ext_user, ext_user) if ext_user else fallback_checker,
+                    "on": m.group(4).strip() if m.group(4) else "",
+                    "remarks": m.group(5).strip(),
+                })
+            else:
+                checker_lines.append(s)
+
+        r["maker_remarks_clean"] = "\n".join(maker_lines)
+        r["checker_remarks_clean"] = "\n".join(checker_lines)
+        r["reversal_info"] = reversal_info
+        r["extensions"] = extensions
 
     return {
         "history": rows,
