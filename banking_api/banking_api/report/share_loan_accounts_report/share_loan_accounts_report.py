@@ -5,9 +5,9 @@ from frappe.utils import flt
 
 def execute(filters=None):
     filters = filters or {}
-    if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+    if frappe.session.user != "Administrator" and ("Share Admin" not in frappe.get_roles() and "Share Loan Admin User" not in frappe.get_roles()):
         frappe.throw(
-            _("Only users with the 'Share User' role can access this report."), frappe.PermissionError)
+            _("Only users with the 'Share Admin' role can access this report."), frappe.PermissionError)
 
     columns = get_columns()
     data = get_data(filters)
@@ -86,7 +86,8 @@ def get_data(filters):
                   "sla.parentfield = 'loan_accounts'"]
     values = {}
 
-    if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+    # if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+    if frappe.session.user != "Administrator" and ("Share Admin" not in frappe.get_roles() and "Share Loan Admin User" not in frappe.get_roles()):
         emp_sol = frappe.db.get_value(
             "Employee", {"user_id": frappe.session.user}, "sahayog_branch")
         emp_sol = str(emp_sol or "").strip()

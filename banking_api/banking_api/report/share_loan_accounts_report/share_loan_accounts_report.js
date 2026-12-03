@@ -155,7 +155,7 @@ function open_report_row_actions(ev, row_key) {
 			`<a class="dropdown-item" href="#" data-action="print"><i class="fa fa-print mr-2"></i>${__("Print Certificate")}</a>`
 		);
 	}
-	if (["Eligible", "Failed"].includes(row_info.refund_status) && (frappe.user.has_role("Share Admin") || frappe.user.has_role("System Manager") || frappe.session.user == "Administrator")) {
+	if (["Eligible", "Failed"].includes(row_info.refund_status) && (frappe.user.has_role("Share Admin") || frappe.user.has_role("Share Loan Admin User") || frappe.user.has_role("System Manager") || frappe.session.user == "Administrator")) {
 		items.push(
 			`<a class="dropdown-item text-success" href="#" data-action="pay"><i class="fa fa-credit-card mr-2"></i>${__("Pay Now")}</a>`
 		);

@@ -317,6 +317,9 @@ def sync_share_loan_accounts(cif_id=None):
     skipped_count = 0
 
     try:
+        if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+            frappe.throw(
+                _("Only users with the 'Share Admin' role can perform this action."), frappe.PermissionError)
         conn = db_connection()
         cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
@@ -647,6 +650,9 @@ def pay_now_share_application(entry_name):
 
     settings = frappe.get_single("Share Application Settings")
     lock_name = f"share_application_pay_now::{entry_name}"
+    if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+        frappe.throw(
+            _("Only users with the 'Share Admin' role can perform this action."), frappe.PermissionError)
 
     if not entry_name:
 

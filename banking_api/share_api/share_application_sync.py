@@ -194,7 +194,8 @@ def sync_share_application_by_cif(cif_id):
 
 def _validate_share_user_sol_access(sol_id):
     """Restrict Share User API actions to their own Employee sahayog_branch (SOL ID)."""
-    if frappe.session.user == "Administrator" or "Share Admin" in frappe.get_roles():
+    # if frappe.session.user == "Administrator" or "Share Admin" in frappe.get_roles():
+    if frappe.session.user != "Administrator" and ("Share Admin" not in frappe.get_roles() or "Share Loan Admin User" not in frappe.get_roles()):
         return
     if "Share User" not in frappe.get_roles():
         frappe.throw(
