@@ -12,7 +12,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letter_head": null,
- "modified": "2026-11-27 17:30:00.083696",
+ "modified": "2026-12-03 11:34:43.864923",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Share Loan Accounts Report",
@@ -27,6 +27,9 @@
   },
   {
    "role": "Share Admin"
+  },
+  {
+   "role": "Share Loan Admin User"
   }
  ],
  "snapshot_report": 0,
