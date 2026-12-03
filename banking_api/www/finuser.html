@@ -423,9 +423,14 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           <label>Current Role</label>
           <input type="text" id="dm-old-role" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
         </div>
-        <div class="dm-field">
-          <label for="dm-new-role">New Role *</label>
-          <select id="dm-new-role" class="dm-input"></select>
+        <div class="dm-field" style="position:relative;">
+          <label for="dm-new-role-search">New Role *</label>
+          <div class="dm-select-wrap" id="dm-new-role-wrap">
+            <input type="text" id="dm-new-role-search" class="dm-input dm-select-input" placeholder="Search or select New Role..." autocomplete="off">
+            <span class="dm-select-arrow">▾</span>
+          </div>
+          <input type="hidden" id="dm-new-role">
+          <div id="dm-new-role-dropdown" class="dm-dropdown" role="listbox"></div>
         </div>
       </div>
       <div class="dm-field" style="position:relative;">
@@ -1593,7 +1598,49 @@ function parseServerErrorMessage(data, defaultMsg) {
 const deputeModal = $("depute-modal");
 let dmCheckersList = [];
 let dmCheckerSelectedLabel = "";
+let dmNewRolesList = [];
 let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
+
+function setCustomDropdownOpen(ddId, wrapId, open) {
+  const dd = $(ddId);
+  const wrap = $(wrapId);
+  if (dd) dd.style.display = open ? "block" : "none";
+  if (wrap) wrap.classList.toggle("open", Boolean(open));
+}
+
+function setCheckerDropdownOpen(open) {
+  setCustomDropdownOpen("dm-checker-dropdown", "dm-checker-wrap", open);
+}
+
+function setNewRoleDropdownOpen(open) {
+  setCustomDropdownOpen("dm-new-role-dropdown", "dm-new-role-wrap", open);
+}
+
+function renderNewRoleDropdown(query = "") {
+  const dd = $("dm-new-role-dropdown");
+  if (!dd) return;
+  const q = String(query || "").trim().toLowerCase();
+  const selectedRole = $("dm-new-role") ? $("dm-new-role").value.trim() : "";
+  const matches = dmNewRolesList.filter(r => !q || r.toLowerCase().includes(q));
+
+  if (!matches.length) {
+    dd.innerHTML = `<div class="dm-opt-empty">No matching Maker / Checker role found</div>`;
+    setNewRoleDropdownOpen(true);
+    return;
+  }
+
+  dd.innerHTML = matches.map(r => {
+    const isSel = r === selectedRole;
+    const roleKind = r.toUpperCase().includes("CHECKER") ? "Checker" : "Maker";
+    return `
+      <div class="dm-opt${isSel ? " sel" : ""}" data-role="${escapeHtml(r)}" role="option" aria-selected="${isSel}">
+        <span class="dm-opt-title">${escapeHtml(r)}</span>
+        <span class="dm-opt-badge">${roleKind}${isSel ? " ✓" : ""}</span>
+      </div>
+    `;
+  }).join("");
+  setNewRoleDropdownOpen(true);
+}
 
 function setDeputeModalMode(mode) {
   dmActiveMode = ["deputation", "role", "both"].includes(mode) ? mode : "deputation";
@@ -1623,13 +1670,6 @@ if ($("dm-mode-tabs")) {
 
 function formatCheckerLabel(c) {
   return `${c.employee_name} (${c.designation || "Checker"} · ${c.emp_id})`;
-}
-
-function setCheckerDropdownOpen(open) {
-  const dd = $("dm-checker-dropdown");
-  const wrap = $("dm-checker-wrap");
-  if (dd) dd.style.display = open ? "block" : "none";
-  if (wrap) wrap.classList.toggle("open", Boolean(open));
 }
 
 function renderCheckerDropdown(query = "") {
@@ -1683,20 +1723,22 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   $("dm-to-date").value = "";
   $("dm-remarks").value = "";
 
-  // Populate current & new role options
+  // Populate current & new role options (only Maker / Checker roles, excluding current role)
   const resolvedRole = String(currentRole || (ALL_USERS.find(x => x.user_id === userId) || {}).role_id || "").trim();
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
-  if ($("dm-new-role")) {
-    const resolvedUpper = resolvedRole.toUpperCase();
-    const rolePool = allRoles.filter(r => {
-      const up = String(r || "").trim().toUpperCase();
-      return up && up !== resolvedUpper && (up.includes("MAKER") || up.includes("CHECKER"));
-    });
-    $("dm-new-role").innerHTML = `<option value="">-- Select New Role --</option>` + rolePool.map(r =>
-      `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`
-    ).join("");
-    $("dm-new-role").value = "";
+  const resolvedUpper = resolvedRole.toUpperCase();
+  dmNewRolesList = allRoles.filter(r => {
+    const up = String(r || "").trim().toUpperCase();
+    return up && up !== resolvedUpper && (up.includes("MAKER") || up.includes("CHECKER"));
+  });
+  if ($("dm-new-role")) $("dm-new-role").value = "";
+  const newRoleInput = $("dm-new-role-search");
+  if (newRoleInput) {
+    newRoleInput.value = "";
+    newRoleInput.placeholder = dmNewRolesList.length ? "Search or select New Role..." : "No Maker / Checker roles available";
+    newRoleInput.disabled = !dmNewRolesList.length;
   }
+  setNewRoleDropdownOpen(false);
   setDeputeModalMode(mode);
 
   dmCheckersList = [];
@@ -1732,6 +1774,34 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
       checkerInput.placeholder = "Failed to load checkers";
     }
   }
+}
+
+const dmNewRoleInput = $("dm-new-role-search");
+const dmNewRoleDropdown = $("dm-new-role-dropdown");
+
+if (dmNewRoleInput) {
+  dmNewRoleInput.addEventListener("focus", () => {
+    if (!dmNewRolesList.length || dmNewRoleInput.disabled) return;
+    renderNewRoleDropdown("");
+  });
+  dmNewRoleInput.addEventListener("click", () => {
+    if (!dmNewRolesList.length || dmNewRoleInput.disabled) return;
+    renderNewRoleDropdown("");
+  });
+  dmNewRoleInput.addEventListener("input", (e) => {
+    if ($("dm-new-role")) $("dm-new-role").value = "";
+    renderNewRoleDropdown(e.target.value);
+  });
+}
+
+if (dmNewRoleDropdown) {
+  dmNewRoleDropdown.addEventListener("click", (e) => {
+    const opt = e.target.closest(".dm-opt");
+    if (!opt || !opt.dataset.role) return;
+    $("dm-new-role").value = opt.dataset.role;
+    dmNewRoleInput.value = opt.dataset.role;
+    setNewRoleDropdownOpen(false);
+  });
 }
 
 const dmCheckerInput = $("dm-checker-search");
@@ -1836,6 +1906,12 @@ document.addEventListener("click", (e) => {
       }
     }
   }
+  if (dmNewRoleDropdown && !dmNewRoleDropdown.contains(e.target) && e.target !== dmNewRoleInput) {
+    setNewRoleDropdownOpen(false);
+    if (dmNewRoleInput && !$("dm-new-role").value) {
+      dmNewRoleInput.value = "";
+    }
+  }
   if (dmCheckerDropdown && !dmCheckerDropdown.contains(e.target) && e.target !== dmCheckerInput) {
     setCheckerDropdownOpen(false);
     if (dmCheckerInput && !$("dm-checker").value) {
@@ -1847,6 +1923,7 @@ document.addEventListener("click", (e) => {
 // closeDeputeModal: Closes deputation modal dialog
 function closeDeputeModal() {
   if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
+  setNewRoleDropdownOpen(false);
   setCheckerDropdownOpen(false);
   deputeModal.classList.remove("on");
 }
