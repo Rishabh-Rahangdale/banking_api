@@ -263,11 +263,14 @@ def get_context(context):
         branches = frappe.db.sql(branch_query, as_dict=True)
 
     # 2. Execute query on Finacle DR including NULL date users as active
+    from collections import Counter, defaultdict
+
     fin_counts = {}
     total_query_records = 0
     all_rows = []
     roles_master = set()
     work_classes_master = set()
+    role_wc_counts = defaultdict(Counter)
     try:
         conn = get_finacle_dr_connection()
         cur = conn.cursor()
@@ -288,12 +291,19 @@ def get_context(context):
             wc_val = str(r[4] or "").strip()
             if wc_val:
                 work_classes_master.add(wc_val)
+            if role_val and wc_val:
+                role_wc_counts[role_val][wc_val] += 1
         conn.close()
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Finacle DR Exact Query Execution Failed")
 
     context.all_roles = sorted(roles_master)
     context.all_work_classes = sorted(work_classes_master)
+    context.role_workclass_map = {
+        role: counts.most_common(1)[0][0]
+        for role, counts in role_wc_counts.items()
+        if counts
+    }
 
     for b in branches:
         sol = str(b["code"]).strip()
@@ -902,6 +912,59 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
 ROLE_WORKCLASS_ACTIONS = ("Role & Work Class Update", "Role Update", "Work Class Update")
 
 
+def _resolve_work_class_for_role(role_id):
+    """Dynamically resolves standard Finacle user_work_class for a Role ID from Finacle DB."""
+    up = str(role_id or "").strip().upper()
+    if not up:
+        return ""
+    conn = None
+    try:
+        conn = get_finacle_dr_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT TRIM(upr.user_work_class)
+            FROM finfadm.urm_user_role_tbl u
+            JOIN finfadm.upr_coreserver upr ON u.user_id = upr.user_id
+            WHERE UPPER(TRIM(u.role_id)) = %s
+              AND COALESCE(TRIM(upr.user_work_class), '') != ''
+            GROUP BY TRIM(upr.user_work_class)
+            ORDER BY COUNT(*) DESC
+            LIMIT 1;
+        """, (up,))
+        row = cur.fetchone()
+        conn.close()
+        return str(row[0]).strip() if (row and row[0]) else ""
+    except Exception:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        return ""
+
+
+def _get_finacle_current_work_class(user_id):
+    """Fetches current user_work_class for a Finacle user from urm_upr_coreserver."""
+    if not user_id:
+        return ""
+    conn = None
+    try:
+        conn = get_finacle_dr_connection()
+        cur = conn.cursor()
+        fin_uid = _resolve_finacle_user_id(cur, user_id)
+        cur.execute("SELECT TRIM(user_work_class) FROM finfadm.urm_upr_coreserver WHERE user_id = %s LIMIT 1;", (fin_uid,))
+        row = cur.fetchone()
+        conn.close()
+        return str(row[0]).strip() if (row and row[0]) else ""
+    except Exception:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        return ""
+
+
 @frappe.whitelist()
 def create_role_workclass_request(
     user_id,
@@ -925,12 +988,17 @@ def create_role_workclass_request(
     new_wc = str(new_work_class or "").strip()
 
     role_changed = bool(new_role and new_role.upper() != old_role.upper())
+    if role_changed and ("MAKER" not in new_role.upper() and "CHECKER" not in new_role.upper()):
+        frappe.throw(_("Only Maker or Checker roles can be selected for Role Update."))
+
+    if role_changed and not new_wc:
+        if not old_wc:
+            old_wc = _get_finacle_current_work_class(user_id)
+        new_wc = _resolve_work_class_for_role(new_role) or old_wc
+
     wc_changed = bool(new_wc and new_wc.upper() != old_wc.upper())
     if not role_changed and not wc_changed:
         frappe.throw(_("Please change at least Role ID or Work Class before submitting."))
-
-    if role_changed and ("MAKER" not in new_role.upper() and "CHECKER" not in new_role.upper()):
-        frappe.throw(_("Only Maker or Checker roles can be selected for Role Update."))
 
     if role_changed and wc_changed:
         action_type = "Role & Work Class Update"
@@ -1046,6 +1114,13 @@ def approve_finuser_item(employee, row_name, remarks):
         finacle_user_id = emp_doc.user_id or emp_doc.name
         new_role = row.new_role_id if (row.new_role_id and row.new_role_id != row.old_role_id) else None
         new_wc = row.new_work_class if (row.new_work_class and row.new_work_class != row.old_work_class) else None
+        if new_role and not new_wc:
+            if not row.old_work_class:
+                row.old_work_class = _get_finacle_current_work_class(finacle_user_id)
+            resolved_wc = _resolve_work_class_for_role(new_role)
+            if resolved_wc and resolved_wc != (row.old_work_class or ""):
+                new_wc = resolved_wc
+                row.new_work_class = resolved_wc
         _update_finacle_role_workclass(
             user_id=finacle_user_id,
             old_role=row.old_role_id,
