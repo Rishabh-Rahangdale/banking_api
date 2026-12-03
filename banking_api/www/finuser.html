@@ -432,6 +432,14 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           <input type="hidden" id="dm-new-role">
           <div id="dm-new-role-dropdown" class="dm-dropdown" role="listbox"></div>
         </div>
+        <div class="dm-field">
+          <label>Current Work Class</label>
+          <input type="text" id="dm-old-wc" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+        </div>
+        <div class="dm-field">
+          <label>New Work Class (Auto)</label>
+          <input type="text" id="dm-new-wc" class="dm-input" readonly style="background:var(--bg);font-weight:600;color:var(--acc);" placeholder="Auto from Role">
+        </div>
       </div>
       <div class="dm-field" style="position:relative;">
         <label for="dm-checker-search">Select Checker (COM / ROM / ZOM) *</label>
@@ -519,6 +527,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   "all_sahayog_branches": {{ (all_sahayog_branches or []) | tojson }},
   "all_users": {{ (all_users or []) | tojson }},
   "all_roles": {{ (all_roles or []) | tojson }},
+  "role_workclass_map": {{ (role_workclass_map or {}) | tojson }},
   "total_records": {{ total_query_records or 1054 }},
   "can_disable_user": {{ (can_disable_user or false) | tojson }},
   "can_create_deputation": {{ (can_create_deputation or false) | tojson }},
@@ -1454,6 +1463,7 @@ let activeUser = null;
 const allRoles = (_INIT_DATA.all_roles && _INIT_DATA.all_roles.length)
   ? _INIT_DATA.all_roles
   : [...new Set(ALL_USERS.map(u => u.role_id).filter(Boolean))].sort();
+const ROLE_WORKCLASS_MAP = _INIT_DATA.role_workclass_map || {};
 
 function openUserModal(uid, roleId, tr) {
   const u = ALL_USERS.find(x => x.user_id === uid && x.role_id === roleId) || ALL_USERS.find(x => x.user_id === uid);
@@ -1724,8 +1734,12 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   $("dm-remarks").value = "";
 
   // Populate current & new role options (only Maker / Checker roles, excluding current role)
-  const resolvedRole = String(currentRole || (ALL_USERS.find(x => x.user_id === userId) || {}).role_id || "").trim();
+  const userObj = ALL_USERS.find(x => x.user_id === userId) || {};
+  const resolvedRole = String(currentRole || userObj.role_id || "").trim();
+  const resolvedWc = String(userObj.work_class || "").trim();
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
+  if ($("dm-old-wc")) $("dm-old-wc").value = resolvedWc || "N/A";
+  if ($("dm-new-wc")) $("dm-new-wc").value = "";
   const resolvedUpper = resolvedRole.toUpperCase();
   dmNewRolesList = allRoles.filter(r => {
     const up = String(r || "").trim().toUpperCase();
@@ -1790,6 +1804,7 @@ if (dmNewRoleInput) {
   });
   dmNewRoleInput.addEventListener("input", (e) => {
     if ($("dm-new-role")) $("dm-new-role").value = "";
+    if ($("dm-new-wc")) $("dm-new-wc").value = "";
     renderNewRoleDropdown(e.target.value);
   });
 }
@@ -1798,8 +1813,12 @@ if (dmNewRoleDropdown) {
   dmNewRoleDropdown.addEventListener("click", (e) => {
     const opt = e.target.closest(".dm-opt");
     if (!opt || !opt.dataset.role) return;
-    $("dm-new-role").value = opt.dataset.role;
-    dmNewRoleInput.value = opt.dataset.role;
+    const pickedRole = opt.dataset.role;
+    $("dm-new-role").value = pickedRole;
+    dmNewRoleInput.value = pickedRole;
+    if ($("dm-new-wc")) {
+      $("dm-new-wc").value = ROLE_WORKCLASS_MAP[pickedRole] || ($("dm-old-wc") ? $("dm-old-wc").value : "");
+    }
     setNewRoleDropdownOpen(false);
   });
 }
@@ -1942,6 +1961,8 @@ if ($("dm-submit")) {
     const toDate = $("dm-to-date").value;
     const oldRole = ($("dm-old-role") && $("dm-old-role").value !== "N/A") ? $("dm-old-role").value.trim() : "";
     const newRole = $("dm-new-role") ? $("dm-new-role").value.trim() : "";
+    const oldWc = ($("dm-old-wc") && $("dm-old-wc").value !== "N/A") ? $("dm-old-wc").value.trim() : "";
+    const newWc = ($("dm-new-wc") && $("dm-new-wc").value !== "N/A") ? $("dm-new-wc").value.trim() : "";
     const checkerId = $("dm-checker") ? $("dm-checker").value.trim() : "";
     const remarks = $("dm-remarks").value.trim();
     const doDep = dmActiveMode === "deputation" || dmActiveMode === "both";
@@ -2010,7 +2031,8 @@ if ($("dm-submit")) {
       if (doRole) {
         const { res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
           user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
-          new_role_id: newRole, checker_id: checkerId, remarks
+          new_role_id: newRole, old_work_class: oldWc, new_work_class: newWc,
+          checker_id: checkerId, remarks
         });
         if (!res.ok || result.status !== "success") {
           const prefix = msgs.length ? `${msgs[0]} | Role request failed: ` : "";
