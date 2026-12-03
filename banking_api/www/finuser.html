@@ -202,6 +202,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .dm-opt-id{color:var(--acc);font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .dm-opt-badge{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--accbg);padding:2px 7px;border-radius:99px;white-space:nowrap;flex-shrink:0}
 .dm-opt-empty{padding:10px 12px;font-size:12px;color:var(--mute);text-align:center}
+.dm-mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.dm-mode-btn{border:none;background:transparent;color:var(--mute);padding:6px 8px;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
+.dm-mode-btn.on{background:var(--surf);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;border-radius:0 0 16px 16px}
   
 /* Alert Notification Popup */
@@ -374,14 +377,19 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   </div>
 </div>
 
-<!-- Deputation Dialog Modal -->
+<!-- Deputation / Role Request Dialog Modal -->
 <div id="depute-modal" role="dialog" aria-modal="true">
   <div class="dm-box">
     <div class="dm-head">
-      <h3>Finacle User Deputation</h3>
+      <h3 id="dm-modal-title">Finacle User Request</h3>
       <button class="um-close" id="dm-close" aria-label="Close">✕</button>
     </div>
     <div class="dm-body">
+      <div class="dm-mode-tabs" id="dm-mode-tabs">
+        <button type="button" class="dm-mode-btn on" data-mode="deputation">Deputation</button>
+        <button type="button" class="dm-mode-btn" data-mode="role">Role Update</button>
+        <button type="button" class="dm-mode-btn" data-mode="both">Both</button>
+      </div>
       <div class="dm-field">
         <label>Finacle User / Name</label>
         <input type="text" id="dm-user-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
@@ -393,21 +401,31 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           <input type="text" id="dm-current-sol-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
           <input type="hidden" id="dm-current-sol">
         </div>
-        <div class="dm-field" style="position:relative;">
+        <div class="dm-field" id="dm-depute-sol-wrap" style="position:relative;">
           <label>Depute Branch / SOL ID *</label>
-          <input type="text" id="dm-depute-search" class="dm-input" placeholder="Search branch or SOL ID..." autocomplete="off" required>
+          <input type="text" id="dm-depute-search" class="dm-input" placeholder="Search branch or SOL ID..." autocomplete="off">
           <input type="hidden" id="dm-depute-sol">
           <div id="dm-branch-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:190px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);z-index:110;margin-top:2px;"></div>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div id="dm-dates-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div class="dm-field">
           <label>From Date *</label>
-          <input type="date" id="dm-from-date" class="dm-input" required>
+          <input type="date" id="dm-from-date" class="dm-input">
         </div>
         <div class="dm-field">
           <label>To Date *</label>
-          <input type="date" id="dm-to-date" class="dm-input" required>
+          <input type="date" id="dm-to-date" class="dm-input">
+        </div>
+      </div>
+      <div id="dm-role-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="dm-field">
+          <label>Current Role</label>
+          <input type="text" id="dm-old-role" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+        </div>
+        <div class="dm-field">
+          <label for="dm-new-role">New Role *</label>
+          <select id="dm-new-role" class="dm-input"></select>
         </div>
       </div>
       <div class="dm-field" style="position:relative;">
@@ -421,7 +439,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       </div>
       <div class="dm-field">
         <label>Remarks / Purpose *</label>
-        <textarea id="dm-remarks" class="dm-input" rows="2" placeholder="Reason for deputation (mandatory)..." required></textarea>
+        <textarea id="dm-remarks" class="dm-input" rows="2" placeholder="Reason for request (mandatory)..." required></textarea>
       </div>
     </div>
     <div class="dm-foot">
@@ -495,6 +513,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   "branches": {{ (branches or []) | tojson }},
   "all_sahayog_branches": {{ (all_sahayog_branches or []) | tojson }},
   "all_users": {{ (all_users or []) | tojson }},
+  "all_roles": {{ (all_roles or []) | tojson }},
   "total_records": {{ total_query_records or 1054 }},
   "can_disable_user": {{ (can_disable_user or false) | tojson }},
   "can_create_deputation": {{ (can_create_deputation or false) | tojson }},
@@ -960,7 +979,7 @@ function render() {
           <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
           <div style="display:flex;gap:4px;align-items:center;">
             <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
-            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}')">Depute</button>` : ''}
+            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Depute</button><button class="history-badge-btn" style="border-color:var(--acc);color:var(--acc);font-weight:700;" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'role')">Role</button>` : ''}
           </div>
         </div>
       </div>
@@ -1427,7 +1446,9 @@ async function executeDisable(item) {
 const userModal = $("user-modal");
 let activeUser = null;
 
-const allRoles = [...new Set(ALL_USERS.map(u => u.role_id).filter(Boolean))].sort();
+const allRoles = (_INIT_DATA.all_roles && _INIT_DATA.all_roles.length)
+  ? _INIT_DATA.all_roles
+  : [...new Set(ALL_USERS.map(u => u.role_id).filter(Boolean))].sort();
 
 function openUserModal(uid, roleId, tr) {
   const u = ALL_USERS.find(x => x.user_id === uid && x.role_id === roleId) || ALL_USERS.find(x => x.user_id === uid);
@@ -1572,6 +1593,33 @@ function parseServerErrorMessage(data, defaultMsg) {
 const deputeModal = $("depute-modal");
 let dmCheckersList = [];
 let dmCheckerSelectedLabel = "";
+let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
+
+function setDeputeModalMode(mode) {
+  dmActiveMode = ["deputation", "role", "both"].includes(mode) ? mode : "deputation";
+  const isDep = dmActiveMode === "deputation" || dmActiveMode === "both";
+  const isRole = dmActiveMode === "role" || dmActiveMode === "both";
+  if ($("dm-depute-sol-wrap")) $("dm-depute-sol-wrap").style.display = isDep ? "flex" : "none";
+  if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
+  if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "grid" : "none";
+  if ($("dm-modal-title")) {
+    $("dm-modal-title").textContent = dmActiveMode === "role"
+      ? "Finacle Role Update Request"
+      : (dmActiveMode === "both" ? "Deputation & Role Update" : "Finacle User Deputation");
+  }
+  if ($("dm-mode-tabs")) {
+    $("dm-mode-tabs").querySelectorAll(".dm-mode-btn").forEach(btn => {
+      btn.classList.toggle("on", btn.dataset.mode === dmActiveMode);
+    });
+  }
+}
+
+if ($("dm-mode-tabs")) {
+  $("dm-mode-tabs").addEventListener("click", e => {
+    const btn = e.target.closest(".dm-mode-btn");
+    if (btn) setDeputeModalMode(btn.dataset.mode);
+  });
+}
 
 function formatCheckerLabel(c) {
   return `${c.employee_name} (${c.designation || "Checker"} · ${c.emp_id})`;
@@ -1616,8 +1664,8 @@ function renderCheckerDropdown(query = "") {
   setCheckerDropdownOpen(true);
 }
 
-// openDeputeModal: Opens deputation modal and pre-fills user details, current SOL, and branch BOM/COM checkers
-async function openDeputeModal(userId, userName, currentSol) {
+// openDeputeModal: Opens request modal (Deputation / Role / Both) and pre-fills user, SOL, current role, and checkers
+async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation") {
   $("dm-user-id").value = userId;
   $("dm-user-display").value = `${userName} (${userId})`;
   const baseSol = String(currentSol || cur || "").trim();
@@ -1634,6 +1682,17 @@ async function openDeputeModal(userId, userName, currentSol) {
   $("dm-from-date").value = new Date().toISOString().split("T")[0];
   $("dm-to-date").value = "";
   $("dm-remarks").value = "";
+
+  // Populate current & new role options
+  const resolvedRole = String(currentRole || (ALL_USERS.find(x => x.user_id === userId) || {}).role_id || "").trim();
+  if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
+  if ($("dm-new-role")) {
+    const rolePool = resolvedRole && !allRoles.includes(resolvedRole) ? [resolvedRole, ...allRoles] : allRoles;
+    $("dm-new-role").innerHTML = `<option value="">-- Select New Role --</option>` + rolePool.map(r =>
+      `<option value="${escapeHtml(r)}"${r === resolvedRole ? " selected" : ""}>${escapeHtml(r)}</option>`
+    ).join("");
+  }
+  setDeputeModalMode(mode);
 
   dmCheckersList = [];
   dmCheckerSelectedLabel = "";
@@ -1791,7 +1850,7 @@ function closeDeputeModal() {
 if ($("dm-close")) $("dm-close").onclick = closeDeputeModal;
 if ($("dm-cancel")) $("dm-cancel").onclick = closeDeputeModal;
 
-// dm-submit click: Validates input fields and submits deputation request to checker
+// dm-submit click: Validates input fields and submits Deputation, Role Update, or Both to checker
 if ($("dm-submit")) {
   $("dm-submit").onclick = async () => {
     const userId = $("dm-user-id").value;
@@ -1799,31 +1858,43 @@ if ($("dm-submit")) {
     const deputeSol = $("dm-depute-sol").value.trim();
     const fromDate = $("dm-from-date").value;
     const toDate = $("dm-to-date").value;
+    const oldRole = ($("dm-old-role") && $("dm-old-role").value !== "N/A") ? $("dm-old-role").value.trim() : "";
+    const newRole = $("dm-new-role") ? $("dm-new-role").value.trim() : "";
     const checkerId = $("dm-checker") ? $("dm-checker").value.trim() : "";
     const remarks = $("dm-remarks").value.trim();
+    const doDep = dmActiveMode === "deputation" || dmActiveMode === "both";
+    const doRole = dmActiveMode === "role" || dmActiveMode === "both";
 
-    // Validation 1: All required fields must be filled
-    if (!deputeSol || !fromDate || !toDate) {
-      showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
-      return;
+    if (doDep) {
+      if (!deputeSol || !fromDate || !toDate) {
+        showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
+        return;
+      }
+      if (deputeSol === currentSol) {
+        showActionAlert("error", "Validation Failed", "Depute SOL ID cannot be identical to Current SOL ID.");
+        return;
+      }
+      if (toDate < fromDate) {
+        showActionAlert("error", "Validation Failed", "To Date cannot be before From Date.");
+        return;
+      }
+    }
+    if (doRole) {
+      if (!newRole) {
+        showActionAlert("error", "Validation Failed", "Please select a New Role.");
+        return;
+      }
+      if (newRole === oldRole) {
+        showActionAlert("error", "Validation Failed", "New Role must be different from Current Role.");
+        return;
+      }
     }
     if (!checkerId) {
       showActionAlert("error", "Validation Failed", "Please select a Checker (COM / ROM / ZOM) to send this request.");
       return;
     }
-    // Validation 2: Remarks is mandatory
     if (!remarks) {
       showActionAlert("error", "Validation Failed", "Remarks / Purpose is mandatory.");
-      return;
-    }
-    // Validation 3: Depute SOL cannot be same as Current SOL
-    if (deputeSol === currentSol) {
-      showActionAlert("error", "Validation Failed", "Depute SOL ID cannot be identical to Current SOL ID.");
-      return;
-    }
-    // Validation 4: To Date cannot be earlier than From Date
-    if (toDate < fromDate) {
-      showActionAlert("error", "Validation Failed", "To Date cannot be before From Date.");
       return;
     }
 
@@ -1831,33 +1902,43 @@ if ($("dm-submit")) {
     btn.disabled = true;
     btn.textContent = "Submitting...";
 
-    try {
-      // API call to create deputation request in Employee finuser_items child table
-      const res = await fetch("/api/method/banking_api.www.finuser.create_deputation_request", {
+    const postReq = async (url, payload) => {
+      const res = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Frappe-CSRF-Token": CSRF_TOKEN
-        },
-        body: JSON.stringify({
-          user_id: userId,
-          current_sol_id: currentSol,
-          depute_sol_id: deputeSol,
-          from_date: fromDate,
-          to_date: toDate,
-          checker_id: checkerId,
-          remarks: remarks
-        })
+        headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
-      const result = data.message || {};
-      if (res.ok && result.status === "success") {
-        closeDeputeModal();
-        showActionAlert("success", "Deputation Request Submitted", result.message || "Deputation request submitted to Checker successfully.");
-      } else {
-        const errMsg = parseServerErrorMessage(data, "Failed to submit deputation request.");
-        showActionAlert("error", "Submission Failed", errMsg);
+      return { res, data, result: data.message || {} };
+    };
+
+    try {
+      const msgs = [];
+      if (doDep) {
+        const { res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_deputation_request", {
+          user_id: userId, current_sol_id: currentSol, depute_sol_id: deputeSol,
+          from_date: fromDate, to_date: toDate, checker_id: checkerId, remarks
+        });
+        if (!res.ok || result.status !== "success") {
+          showActionAlert("error", "Submission Failed", parseServerErrorMessage(data, "Failed to submit deputation request."));
+          return;
+        }
+        msgs.push(result.message || "Deputation request submitted.");
       }
+      if (doRole) {
+        const { res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
+          user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
+          new_role_id: newRole, checker_id: checkerId, remarks
+        });
+        if (!res.ok || result.status !== "success") {
+          const prefix = msgs.length ? `${msgs[0]} | Role request failed: ` : "";
+          showActionAlert("error", "Submission Failed", prefix + parseServerErrorMessage(data, "Failed to submit role update request."));
+          return;
+        }
+        msgs.push(result.message || "Role update request submitted.");
+      }
+      closeDeputeModal();
+      showActionAlert("success", "Request Submitted", msgs.join(" "));
     } catch (err) {
       showActionAlert("error", "Network / Submission Error", err.message || "Something went wrong.");
     } finally {
@@ -1925,28 +2006,39 @@ function renderPendingList() {
     : ((PENDING_CACHE && PENDING_CACHE.requests) || []);
 
   if (!list.length) {
-    container.innerHTML = `<div class="none">${isActiveTab ? "No active deputations found." : "No pending deputation requests found."}</div>`;
+    container.innerHTML = `<div class="none">${isActiveTab ? "No active deputations found." : "No pending approval requests found."}</div>`;
     return;
   }
 
-  container.innerHTML = list.map(item => `
+  container.innerHTML = list.map(item => {
+    const actionType = item.action_type || "Deputation";
+    const isDeputation = actionType === "Deputation";
+    const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+    const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+    const bodyDetails = isDeputation
+      ? `<div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(curBranch)}</b></div>
+         <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(depBranch)}</b></div>
+         <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+           <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
+           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+         </div>`
+      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>
+         ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}
+         ${item.new_work_class && item.new_work_class !== item.old_work_class ? `<div>Work Class: <b>${escapeHtml(item.old_work_class || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_work_class)}</b></div>` : ""}`;
+
+    return `
     <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
           <span style="font-size:12px;color:var(--mute);margin-left:4px;">(${escapeHtml(item.employee)})</span>
         </div>
         ${isActiveTab
           ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
-          : '<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">Pending Approval</span>'}
+          : `<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">${escapeHtml(actionType)} · Pending</span>`}
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
-        <div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : item.current_sol_id)}</b></div>
-        <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : item.depute_sol_id)}</b></div>
-        <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
-          <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
-          <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-        </div>
+        ${bodyDetails}
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
@@ -1958,8 +2050,8 @@ function renderPendingList() {
           : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
              <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>`}
       </div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
 }
 
 // ==============================================================================
@@ -2089,18 +2181,36 @@ function openCheckerActionModal(action, employee, rowName) {
   confirmBtn.textContent = cfg.btnText;
   confirmBtn.style.background = cfg.btnBg;
 
+  const actionType = item.action_type || "Deputation";
+  const isDeputation = actionType === "Deputation";
+  if ((action === "approve" || action === "reject") && !isDeputation) {
+    title.textContent = action === "approve" ? `Approve ${actionType}` : `Reject ${actionType}`;
+  }
+
   const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
   const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
   const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
-  const routeLine = action === "reverse"
-    ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
-    : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>`;
+  const routeLine = isDeputation
+    ? (action === "reverse"
+        ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
+        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>`)
+    : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>`
+      + (item.new_role_id && item.new_role_id !== item.old_role_id
+        ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>` : '')
+      + (item.new_work_class && item.new_work_class !== item.old_work_class
+        ? `<div><b>Work Class:</b> ${escapeHtml(item.old_work_class || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_work_class)}</span></div>` : '');
+  const durationLine = isDeputation
+    ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
+    : '';
+  const noteHtml = (action === "approve" && !isDeputation)
+    ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
+    : cfg.note;
 
   summary.innerHTML = `
     <div><b>User:</b> ${escapeHtml(empName)}</div>
     ${routeLine}
-    <div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>
-    ${cfg.note}
+    ${durationLine}
+    ${noteHtml}
   `;
 
   checkerActionModal.style.display = "flex";
@@ -2261,32 +2371,42 @@ async function openHistoryModal(userId, userName) {
       const statusLabel = item.is_reversed
         ? (isAutoRev ? "Auto-Reversed (Expired)" : "Reversed")
         : item.status;
-      if (item.status === "Active") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
+      if (item.status === "Active" || item.status === "Approved") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
       else if (item.status === "Pending Checker Approval") { statusColor = "#b45309"; statusBg = "#fef3c7"; }
       else if (item.status === "Rejected") { statusColor = "#b91c1c"; statusBg = "#fee2e2"; }
       else if (item.status === "Expired" || item.is_reversed) { statusColor = "#b45309"; statusBg = "#fef3c7"; }
 
+      const actionType = item.action_type || "Deputation";
+      const isDeputation = actionType === "Deputation";
       const makerDisplay = item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : (item.maker_id || "N/A");
       const checkerDisplay = item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : (item.checker_id || "");
       const makerRemarks = item.maker_remarks_clean !== undefined ? item.maker_remarks_clean : (item.remarks || "");
       const checkerRemarks = item.checker_remarks_clean !== undefined ? item.checker_remarks_clean : (item.checker_remarks || "");
       const extensions = Array.isArray(item.extensions) ? item.extensions : [];
+      const curBranchTxt = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+      const depBranchTxt = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+      const detailsBox = isDeputation
+        ? `<div>From SOL: <b>${escapeHtml(curBranchTxt)}</b></div>
+           <div>To SOL: <b style="color:var(--acc);">${escapeHtml(depBranchTxt)}</b></div>
+           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+             <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+             <div>Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>
+           </div>`
+        : `<div>Branch / SOL: <b>${escapeHtml(curBranchTxt)}</b></div>
+           ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}
+           ${item.new_work_class && item.new_work_class !== item.old_work_class ? `<div>Work Class: <b>${escapeHtml(item.old_work_class || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_work_class)}</b></div>` : ""}
+           <div style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>`;
 
       return `
         <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(item.action_type || 'Deputation')}</span>
+            <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(actionType)}</span>
             <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${statusBg};color:${statusColor};">
               ${escapeHtml(statusLabel)}
             </span>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--surf);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
-            <div>From SOL: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A'))}</b></div>
-            <div>To SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A'))}</b></div>
-            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
-              <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-              <div>Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>
-            </div>
+            ${detailsBox}
           </div>
           <!-- Maker Details & Maker Remarks -->
           <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
