@@ -1209,7 +1209,7 @@ function renderResignedList() {
     `;
   }).join("");
 }
-
+// it is the function of format date in the format of "dd-MMM-yyyy"
 function formatDate(dStr) {
   if (!dStr) return "N/A";
   const d = new Date(dStr);
@@ -1219,6 +1219,18 @@ function formatDate(dStr) {
   const mmm = months[d.getMonth()];
   const yyyy = d.getFullYear();
   return `${day}-${mmm}-${yyyy}`;
+}
+//  it is the function for show revresed and extended date and time in the format of "dd-MMM-yyyy, hh:mm AM/PM"
+function formatDateTime(dStr) {
+  if (!dStr) return "N/A";
+  const d = new Date(String(dStr).replace(" ", "T"));
+  if (isNaN(d.getTime())) return formatDate(dStr);
+  const datePart = formatDate(d);
+  let hrs = d.getHours();
+  const mins = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hrs >= 12 ? "PM" : "AM";
+  hrs = hrs % 12 || 12;
+  return `${datePart}, ${String(hrs).padStart(2, '0')}:${mins} ${ampm}`;
 }
 
 function escapeHtml(str) {
@@ -2244,43 +2256,79 @@ async function openHistoryModal(userId, userName) {
     $("hm-content").innerHTML = history.map(item => {
       let statusColor = "#64748b";
       let statusBg = "#f1f5f9";
+      const revInfo = item.reversal_info || null;
+      const isAutoRev = (revInfo && revInfo.mode === "Auto") || item.status === "Expired";
+      const statusLabel = item.is_reversed
+        ? (isAutoRev ? "Auto-Reversed (Expired)" : "Reversed")
+        : item.status;
       if (item.status === "Active") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
       else if (item.status === "Pending Checker Approval") { statusColor = "#b45309"; statusBg = "#fef3c7"; }
       else if (item.status === "Rejected") { statusColor = "#b91c1c"; statusBg = "#fee2e2"; }
-      else if (item.status === "Expired" || item.is_reversed) { statusColor = "#475569"; statusBg = "#e2e8f0"; }
+      else if (item.status === "Expired" || item.is_reversed) { statusColor = "#b45309"; statusBg = "#fef3c7"; }
 
       const makerDisplay = item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : (item.maker_id || "N/A");
       const checkerDisplay = item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : (item.checker_id || "");
+      const makerRemarks = item.maker_remarks_clean !== undefined ? item.maker_remarks_clean : (item.remarks || "");
+      const checkerRemarks = item.checker_remarks_clean !== undefined ? item.checker_remarks_clean : (item.checker_remarks || "");
+      const extensions = Array.isArray(item.extensions) ? item.extensions : [];
 
       return `
         <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(item.action_type || 'Deputation')}</span>
             <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${statusBg};color:${statusColor};">
-              ${escapeHtml(item.is_reversed ? 'Reversed' : item.status)}
+              ${escapeHtml(statusLabel)}
             </span>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--surf);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
             <div>From SOL: <b>${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A'))}</b></div>
             <div>To SOL: <b style="color:var(--acc);">${escapeHtml(item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A'))}</b></div>
-            <div style="display:flex;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
               <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-              <div>Created: <b>${escapeHtml(formatDate(item.maker_datetime || item.creation))}</b></div>
+              <div>Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>
             </div>
           </div>
           <!-- Maker Details & Maker Remarks -->
           <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
             <div>Maker: <b style="color:var(--ink);">${escapeHtml(makerDisplay)}</b></div>
-            ${item.remarks ? `<div style="padding-left:8px;border-left:2px solid var(--acc);color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(item.remarks)}</div>` : ''}
+            ${makerRemarks ? `<div style="padding-left:8px;border-left:2px solid var(--acc);color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(makerRemarks)}</div>` : ''}
           </div>
 
           <!-- Checker Details & Checker Remarks -->
           <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
-            <div>${item.status === "Pending Checker Approval" && checkerDisplay ? "Assigned Checker" : "Checker"}: <b style="color:var(--ink);">${checkerDisplay ? (item.status === "Pending Checker Approval" ? `${escapeHtml(checkerDisplay)} <span style="font-style:italic;font-weight:400;color:#b45309;">(Awaiting Approval)</span>` : escapeHtml(checkerDisplay)) : '<span style="font-style:italic;font-weight:400;color:var(--mute);">Awaiting Checker Approval</span>'}</b></div>
-            ${item.checker_remarks ? `<div style="padding-left:8px;border-left:2px solid #2563eb;color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(item.checker_remarks)}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <div>${item.status === "Pending Checker Approval" && checkerDisplay ? "Assigned Checker" : "Checker"}: <b style="color:var(--ink);">${checkerDisplay ? (item.status === "Pending Checker Approval" ? `${escapeHtml(checkerDisplay)} <span style="font-style:italic;font-weight:400;color:#b45309;">(Awaiting Approval)</span>` : escapeHtml(checkerDisplay)) : '<span style="font-style:italic;font-weight:400;color:var(--mute);">Awaiting Checker Approval</span>'}</b></div>
+              ${item.checker_datetime && item.status !== "Pending Checker Approval" ? `<div>Actioned: <b style="color:var(--ink);">${escapeHtml(formatDateTime(item.checker_datetime))}</b></div>` : ''}
+            </div>
+            ${checkerRemarks ? `<div style="padding-left:8px;border-left:2px solid #2563eb;color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(checkerRemarks)}</div>` : ''}
           </div>
 
-          ${item.is_reversed ? `<div style="font-size:11px;color:#b45309;padding-top:2px;">Reversed on ${escapeHtml(formatDate(item.reversal_date))}</div>` : ''}
+          ${extensions.length ? `
+          <!-- Extension History -->
+          <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:5px;">
+            <div style="font-weight:700;color:#2563eb;font-size:11px;text-transform:uppercase;">Extensions (${extensions.length})</div>
+            ${extensions.map(ext => `
+              <div style="background:var(--surf);border:1px solid var(--line);border-left:3px solid #2563eb;border-radius:6px;padding:6px 9px;display:flex;flex-direction:column;gap:2px;">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--ink);">
+                  <span>Extended: <b>${escapeHtml(formatDate(ext.old_to))} → ${escapeHtml(formatDate(ext.new_to))}</b></span>
+                  ${ext.on ? `<span style="font-size:11px;color:var(--mute);">${escapeHtml(ext.on)}</span>` : ''}
+                </div>
+                <div>Extended By: <b style="color:var(--ink);">${escapeHtml(ext.by || 'N/A')}</b></div>
+                ${ext.remarks ? `<div style="color:var(--ink);"><b>Remarks:</b> ${escapeHtml(ext.remarks)}</div>` : ''}
+              </div>
+            `).join("")}
+          </div>` : ''}
+
+          ${(item.is_reversed || revInfo) ? `
+          <!-- Reversal / Auto-Expiry Details -->
+          <div style="background:${isAutoRev ? '#fffbeb' : '#f8fafc'};border:1px solid ${isAutoRev ? '#fde68a' : 'var(--line)'};border-left:3px solid #b45309;border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;gap:3px;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span style="font-weight:700;color:#b45309;">${isAutoRev ? 'Auto-Reversed (Expired)' : 'Manual Reversal'}</span>
+              ${item.reversal_date ? `<span>On: <b style="color:var(--ink);">${escapeHtml(formatDateTime(item.reversal_date))}</b></span>` : ''}
+            </div>
+            <div>Reversed By: <b style="color:var(--ink);">${escapeHtml((revInfo && revInfo.by) || 'N/A')}</b></div>
+            ${(revInfo && revInfo.remarks) ? `<div style="color:var(--ink);"><b>Remarks:</b> ${escapeHtml(revInfo.remarks)}</div>` : ''}
+          </div>` : ''}
         </div>
       `;
     }).join("");
