@@ -482,7 +482,7 @@ def _fetch_account_summary(cursor, account_id, ledger_data):
 
 
 def _apply_penalty_recovery_split(data):
-	"""Deduct penalty from IP (Sub Type) row instead of creating separate penalty rows."""
+	"""Deduct penalty from IP (Sub Type) row; if no IP row, use previous closure split behavior."""
 	if not data:
 		return data
 
@@ -504,7 +504,83 @@ def _apply_penalty_recovery_split(data):
 	if not penalties:
 		return rows
 
-	rows = [r for r in rows if not r.pop("_hide_penalty_closure", None)]
+	has_ip = any(str(r.get("TRAN SUB TYPE") or "").strip().upper() == "IP" for r in rows)
+
+	if has_ip:
+		rows = [r for r in rows if not r.pop("_hide_penalty_closure", None)]
+	else:
+		# Fallback: previous behavior when no IP row is available
+		out = []
+		pending_penalty = 0.0
+		for row in rows:
+			particulars = (row.get("PARTICULARS") or "")
+			row.pop("_hide_penalty_closure", None)
+			try:
+				penalty = float(row.get("PENALTY RECOVERED") or 0)
+			except Exception:
+				penalty = 0.0
+
+			if pending_penalty > 0:
+				row = dict(row)
+				try:
+					next_cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
+				except Exception:
+					next_cr = 0.0
+				try:
+					next_bal = float(row.get("BALANCE") or 0)
+				except Exception:
+					next_bal = 0.0
+				row["TRANSACTION CREDIT AMOUNT"] = next_cr - pending_penalty
+				row["BALANCE"] = next_bal - pending_penalty
+				pending_penalty = 0.0
+
+			if "Closure proceeds credited to" in particulars and penalty > 0:
+				try:
+					dr = float(row.get("TRANSACTION DEBIT AMOUNT") or 0)
+				except Exception:
+					dr = 0.0
+				try:
+					cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
+				except Exception:
+					cr = 0.0
+				try:
+					bal = float(row.get("BALANCE") or 0)
+				except Exception:
+					bal = 0.0
+
+				acct_no = str(row.get("ACCOUNT NUMBER") or "").strip()
+				if acct_no.startswith('="') and acct_no.endswith('"'):
+					acct_no = acct_no[2:-1]
+				acct_no = acct_no.strip()
+
+				closure_row = dict(row)
+				deduction_row = dict(row)
+				deduction_row["PARTICULARS"] = f"{acct_no} : Closure Proceeds"
+				deduction_row["INSTRUMENT NUMBER"] = ""
+				deduction_row["PENALTY RECOVERED"] = 0
+				closure_row["PENALTY RECOVERED"] = 0
+
+				if dr > 0:
+					deducted = dr - penalty
+					deduction_row["TRANSACTION DEBIT AMOUNT"] = deducted
+					deduction_row["TRANSACTION CREDIT AMOUNT"] = 0
+					deduction_row["BALANCE"] = bal
+				elif cr > 0:
+					deducted = cr - penalty
+					deduction_row["TRANSACTION CREDIT AMOUNT"] = deducted
+					deduction_row["TRANSACTION DEBIT AMOUNT"] = 0
+					deduction_row["BALANCE"] = bal
+				else:
+					out.append(row)
+					continue
+
+				out.append(deduction_row)
+				pending_penalty = penalty
+				# out.append(closure_row)
+			else:
+				out.append(row)
+
+		return out
 
 	total_penalty = sum(penalties)
 	deducted_total = 0.0
