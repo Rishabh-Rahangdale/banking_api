@@ -94,7 +94,8 @@ all_txns AS (
         h.tran_rmks,
         h.pstd_date,
         h.rcre_time,
-        h.acct_balance
+        h.acct_balance,
+        h.tran_sub_type
     FROM tbaadm.htd h
     JOIN params p ON h.acid = p.acid
     WHERE h.pstd_flg = 'Y'
@@ -116,7 +117,8 @@ all_txns AS (
         d.tran_rmks,
         d.pstd_date,
         d.rcre_time,
-        d.acct_balance
+        d.acct_balance,
+        d.tran_sub_type
     FROM tbaadm.dtd d
     JOIN params p ON d.acid = p.acid
     WHERE d.pstd_flg = 'Y'
@@ -146,6 +148,7 @@ SELECT
     TO_CHAR(h.tran_date, 'DD-MM-YYYY')                           AS "GL DATE",
     h.tran_particular                                             AS "PARTICULARS",
     TRIM(h.instrmnt_num)                                          AS "INSTRUMENT NUMBER",
+    h.tran_sub_type                                               AS "TRAN SUB TYPE",
     CASE WHEN h.part_tran_type = 'D' THEN h.tran_amt ELSE 0 END   AS "TRANSACTION DEBIT AMOUNT",
     CASE WHEN h.part_tran_type = 'C' THEN h.tran_amt ELSE 0 END   AS "TRANSACTION CREDIT AMOUNT",  
     -- ⭐ PENALTY RECOVERED (CREDIT AMOUNT ke theek baad, sirf Closure proceeds aur matching lchg_time par)
@@ -479,97 +482,110 @@ def _fetch_account_summary(cursor, account_id, ledger_data):
 
 
 def _apply_penalty_recovery_split(data):
-	"""Split closure-proceeds row into penalty recovery + deducted closure amount when penalty > 0."""
+	"""Deduct penalty from IP (Sub Type) row instead of creating separate penalty rows."""
 	if not data:
 		return data
 
-	out = []
-	pending_penalty = 0.0  # penalty to deduct from the next row's Credit Amt and Bal
-	for row in data:
+	rows = [dict(r) for r in data]
+	penalties = []
+
+	for row in rows:
 		particulars = (row.get("PARTICULARS") or "")
 		try:
 			penalty = float(row.get("PENALTY RECOVERED") or 0)
 		except Exception:
 			penalty = 0.0
 
-		# Apply any carried-over penalty deduction to this row's Credit Amt and Bal
-		if pending_penalty > 0:
-			row = dict(row)
-			try:
-				next_cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
-			except Exception:
-				next_cr = 0.0
-			try:
-				next_bal = float(row.get("BALANCE") or 0)
-			except Exception:
-				next_bal = 0.0
-			row["TRANSACTION CREDIT AMOUNT"] = next_cr - pending_penalty
-			row["BALANCE"] = next_bal - pending_penalty
-			pending_penalty = 0.0
-
 		if "Closure proceeds credited to" in particulars and penalty > 0:
+			penalties.append(penalty)
+			row["PENALTY RECOVERED"] = 0
+			row["_hide_penalty_closure"] = 1
+
+	if not penalties:
+		return rows
+
+	rows = [r for r in rows if not r.pop("_hide_penalty_closure", None)]
+
+	total_penalty = sum(penalties)
+	deducted_total = 0.0
+	ip_indexes = []
+
+	for idx, row in enumerate(rows):
+		sub_type = str(row.get("TRAN SUB TYPE") or "").strip().upper()
+		if sub_type != "IP" or total_penalty <= 0:
+			continue
+
+		try:
+			dr = float(row.get("TRANSACTION DEBIT AMOUNT") or 0)
+		except Exception:
+			dr = 0.0
+		try:
+			cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
+		except Exception:
+			cr = 0.0
+		try:
+			bal = float(row.get("BALANCE") or 0)
+		except Exception:
+			bal = 0.0
+
+		deduct = 0.0
+		if cr > 0:
+			deduct = min(total_penalty, cr)
+			row["TRANSACTION CREDIT AMOUNT"] = cr - deduct
+			row["BALANCE"] = bal - deduct
+		elif dr > 0:
+			deduct = min(total_penalty, dr)
+			row["TRANSACTION DEBIT AMOUNT"] = dr - deduct
+			row["BALANCE"] = bal - deduct
+
+		if deduct > 0:
+			total_penalty -= deduct
+			deducted_total += deduct
+			ip_indexes.append(idx)
+
+	if deducted_total and ip_indexes:
+		first_ip = min(ip_indexes)
+		# follow upward: adjust amount and balance on rows above the IP row
+		for i in range(0, first_ip):
 			try:
-				dr = float(row.get("TRANSACTION DEBIT AMOUNT") or 0)
+				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
 			except Exception:
 				dr = 0.0
 			try:
-				cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
+				cr = float(rows[i].get("TRANSACTION CREDIT AMOUNT") or 0)
 			except Exception:
 				cr = 0.0
 			try:
-				bal = float(row.get("BALANCE") or 0)
+				bal = float(rows[i].get("BALANCE") or 0)
 			except Exception:
 				bal = 0.0
-
-			closure_row = dict(row)
-			penalty_row = dict(row)
-			penalty_row["INSTRUMENT NUMBER"] = ""
-			penalty_row["PENALTY RECOVERED"] = 0
-
+			if cr > 0:
+				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
 			if dr > 0:
-				deducted = dr - penalty
-				penalty_row["PARTICULARS"] = f"CLS Amt incl ex Int{penalty:.2f}"
-				penalty_row["TRANSACTION DEBIT AMOUNT"] = penalty
-				penalty_row["TRANSACTION CREDIT AMOUNT"] = 0
-				penalty_row["BALANCE"] = bal
-			elif cr > 0:
-				deducted = cr - penalty
-				penalty_row["PARTICULARS"] = f"CLS Amt incl ex Int{penalty:.2f}"
-				penalty_row["TRANSACTION CREDIT AMOUNT"] = penalty
-				penalty_row["TRANSACTION DEBIT AMOUNT"] = 0
-				penalty_row["BALANCE"] = bal
-			else:
-				out.append(row)
-				continue
-
-			acct_no = str(row.get("ACCOUNT NUMBER") or "").strip()
-			if acct_no.startswith('="') and acct_no.endswith('"'):
-				acct_no = acct_no[2:-1]
-			acct_no = acct_no.strip()
-
-			deduction_row = dict(row)
-			deduction_row["PARTICULARS"] = f"{acct_no} : Closure Proceeds"
-			deduction_row["INSTRUMENT NUMBER"] = ""
-			deduction_row["PENALTY RECOVERED"] = 0
+				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
+			rows[i]["BALANCE"] = bal - deducted_total
+		# also cascade to rows below to keep running balance consistent
+		last_ip = max(ip_indexes)
+		for i in range(last_ip + 1, len(rows)):
+			try:
+				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
+			except Exception:
+				dr = 0.0
+			try:
+				cr = float(rows[i].get("TRANSACTION CREDIT AMOUNT") or 0)
+			except Exception:
+				cr = 0.0
+			try:
+				bal = float(rows[i].get("BALANCE") or 0)
+			except Exception:
+				bal = 0.0
+			if cr > 0:
+				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
 			if dr > 0:
-				deduction_row["TRANSACTION DEBIT AMOUNT"] = deducted
-				deduction_row["TRANSACTION CREDIT AMOUNT"] = 0
-				deduction_row["BALANCE"] = bal
-			else:
-				deduction_row["TRANSACTION CREDIT AMOUNT"] = deducted
-				deduction_row["TRANSACTION DEBIT AMOUNT"] = 0
-				deduction_row["BALANCE"] = bal
+				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
+			rows[i]["BALANCE"] = bal - deducted_total
 
-			closure_row["PENALTY RECOVERED"] = 0
-			# Show only the deduction row; penalty row is hidden.
-			# The penalty amount is carried forward to deduct from the next row (II Perd interest row).
-			out.append(deduction_row)
-			pending_penalty = penalty
-			# out.append(closure_row)
-		else:
-			out.append(row)
-
-	return out
+	return rows
 
 
 def _fetch_account_ledger_data(account_id):
