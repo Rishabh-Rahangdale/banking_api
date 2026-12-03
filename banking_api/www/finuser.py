@@ -41,7 +41,6 @@ ALLOWED_ROLES = {
     "System Manager",
     "Administrator",
     "Branch Manager",
-    "Branch Operations Manager",
     "FinUser Maker",
     "FinUser Checker"
 }
@@ -61,7 +60,6 @@ MAKER_ROLES = {
 }
 
 CHECKER_ROLES = {
-    "Branch Operations Manager",
     "FinUser Checker",
     "System Manager",
     "Administrator"
@@ -78,19 +76,30 @@ BM_DESIGNATIONS = {
 }
 
 CHECKER_DESIGNATIONS = {
-    "BRANCH OPERATION MANAGER",
-    "BRANCHOPERATIONMANAGER",
-    "BRANCH OPERATIONS MANAGER",
-    "BOM",
     "CLUSTER OPERATION MANAGER",
     "CLUSTER OPERATIONS MANAGER",
     "SENIOR CLUSTER OPERATION MANAGER",
-    "SENIOR CLUSTER OPERATIONS MANAGER",
     "SR.CLUSTER OPERATION MANAGER",
     "SR. CLUSTER OPERATION MANAGER",
     "SR.CLUSTER OPERATIONS MANAGER",
     "SR. CLUSTER OPERATIONS MANAGER",
     "COM",
+    "REGIONAL OPERATION MANAGER",
+    "REGIONAL OPERATIONS MANAGER",
+    "SENIOR REGIONAL OPERATION MANAGER",
+    "SR.REGIONAL OPERATION MANAGER",
+    "SR. REGIONAL OPERATION MANAGER",
+    "SR.REGIONAL OPERATIONS MANAGER",
+    "SR. REGIONAL OPERATIONS MANAGER",
+    "ROM",
+    "ZONAL OPERATION MANAGER",
+    "ZONAL OPERATIONS MANAGER",
+    "SENIOR ZONAL OPERATION MANAGER",
+    "SR.ZONAL OPERATION MANAGER",
+    "SR. ZONAL OPERATION MANAGER",
+    "SR.ZONAL OPERATIONS MANAGER",
+    "SR. ZONAL OPERATIONS MANAGER",
+    "ZOM",
 }
 
 RESIGNED_ACCESS_ROLES = {"CBS Support Executive", "System Manager", "Administrator"}
@@ -750,14 +759,18 @@ def disable_finacle_user(user_id, emp_id=None):
         }
 
 
-# get_branch_checkers: Lists active BOM / COM / delegated Checker employees for a branch SOL ID.
+# get_branch_checkers: Lists active COM / ROM / ZOM (or FinUser Checker) employees for user's own branch SOL ID.
 @frappe.whitelist()
 def get_branch_checkers(sol_id):
-    """Returns active BOM / COM / Checker users mapped to the given branch SOL ID."""
+    """Returns active COM / ROM / ZOM Checker users mapped strictly to the requested branch SOL ID."""
     check_access()
     clean_sol = str(sol_id or "").strip()
     if not clean_sol:
         return {"checkers": []}
+
+    allowed_sols = get_user_allowed_sol_ids()
+    if allowed_sols is not None and clean_sol not in allowed_sols:
+        frappe.throw(_("Permission Denied: You can only view Checkers of your own branch."), frappe.PermissionError)
 
     rows = frappe.db.sql("""
         SELECT DISTINCT
@@ -780,7 +793,7 @@ def get_branch_checkers(sol_id):
               OR EXISTS (
                   SELECT 1 FROM `tabHas Role` hr
                   WHERE hr.parent = emp.user_id
-                    AND hr.role IN ('Branch Operations Manager', 'FinUser Checker')
+                    AND hr.role = 'FinUser Checker'
               )
           )
         ORDER BY emp.employee_name ASC
@@ -813,14 +826,14 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
 
     clean_checker = str(checker_id or "").strip()
     if not clean_checker:
-        frappe.throw(_("Please select a Checker (BOM / COM) to send this request."))
+        frappe.throw(_("Please select a Checker (COM / ROM / ZOM) to send this request."))
 
     if clean_checker == frappe.session.user:
         frappe.throw(_("Maker and Checker cannot be the same user."))
 
     valid_checkers = {c.user_id for c in get_branch_checkers(current_sol_id).get("checkers", [])}
-    if valid_checkers and clean_checker not in valid_checkers:
-        frappe.throw(_("Selected Checker is not an active BOM/COM for branch {0}.").format(current_sol_id))
+    if not valid_checkers or clean_checker not in valid_checkers:
+        frappe.throw(_("Selected Checker is not an active COM / ROM / ZOM for branch {0}.").format(current_sol_id))
 
     if not remarks or not str(remarks).strip():
         frappe.throw(_("Remarks / Purpose is mandatory."))
@@ -871,7 +884,7 @@ def _validate_checker_pending_row(employee, row_name, remarks, action_word):
     check_access()
 
     if not can_approve_requests():
-        frappe.throw(_("Permission Denied: Only Branch Operations Manager (BOM) or authorized FinUser Checker can {0} requests.").format(action_word), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only COM / ROM / ZOM or authorized FinUser Checker can {0} requests.").format(action_word), frappe.PermissionError)
 
     if not remarks or not str(remarks).strip():
         frappe.throw(_("Remarks are required to {0}.").format(action_word))
@@ -966,7 +979,7 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     check_access()
 
     if not (can_approve_requests() or can_create_deputation()):
-        frappe.throw(_("Permission Denied: Only authorized Maker, Branch Operations Manager (BOM), or FinUser Checker can reverse deputations."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only authorized BM, COM, ROM, ZOM, Maker, or FinUser Checker can reverse deputations."), frappe.PermissionError)
 
     if not remarks or not str(remarks).strip():
         frappe.throw(_("Reversal remarks are required."))
@@ -978,7 +991,7 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/BOM/COM or Admin can reverse this deputation."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/COM/ROM/ZOM or Admin can reverse this deputation."), frappe.PermissionError)
 
     row.is_reversed = 1
     row.reversal_date = frappe.utils.now_datetime()
@@ -1016,7 +1029,7 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
     check_access()
 
     if not (can_approve_requests() or can_create_deputation()):
-        frappe.throw(_("Permission Denied: Only authorized Maker, Branch Operations Manager (BOM), or FinUser Checker can extend deputations."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only authorized BM, COM, ROM, ZOM, Maker, or FinUser Checker can extend deputations."), frappe.PermissionError)
 
     if not new_to_date:
         frappe.throw(_("New To Date is required."))
@@ -1031,7 +1044,7 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/BOM/COM or Admin can extend this deputation."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/COM/ROM/ZOM or Admin can extend this deputation."), frappe.PermissionError)
 
     from frappe.utils import getdate, today
     old_to = getdate(row.to_date)
