@@ -373,7 +373,7 @@
 	.ledger-table .col-txndt { width: 95px; }
 	.ledger-table .col-valdt { width: 95px; }
 	.ledger-table .col-inst { width: 85px; }
-	.ledger-table .col-sub { display: none; }
+	.ledger-table .col-sub { width: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; font-size: 0; }
 	.ledger-table .col-part { width: auto; }
 	.ledger-table .col-ccy { width: 40px; text-align: center; }
 	.ledger-table .col-dr { width: 95px; text-align: right; }
@@ -552,6 +552,17 @@
 			<div id="ledger-loading-bar" class="loading-bar"></div>
 			<div class="ledger-table-wrap">
 				<table class="ledger-table">
+					<colgroup>
+						<col class="col-txndt">
+						<col class="col-valdt">
+						<col class="col-inst">
+						<col class="col-sub">
+						<col class="col-part">
+						<col class="col-ccy">
+						<col class="col-dr">
+						<col class="col-cr">
+						<col class="col-bal">
+					</colgroup>
 					<thead>
 						<tr>
 							<th class="col-txndt">Transaction Date</th>
