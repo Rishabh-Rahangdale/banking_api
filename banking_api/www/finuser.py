@@ -266,6 +266,8 @@ def get_context(context):
     fin_counts = {}
     total_query_records = 0
     all_rows = []
+    roles_master = set()
+    work_classes_master = set()
     try:
         conn = get_finacle_dr_connection()
         cur = conn.cursor()
@@ -280,9 +282,18 @@ def get_context(context):
             sol = str(r[2] or "").strip()
             if sol:
                 fin_counts[sol] = fin_counts.get(sol, 0) + 1
+            role_val = str(r[3] or "").strip()
+            if role_val:
+                roles_master.add(role_val)
+            wc_val = str(r[4] or "").strip()
+            if wc_val:
+                work_classes_master.add(wc_val)
         conn.close()
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Finacle DR Exact Query Execution Failed")
+
+    context.all_roles = sorted(roles_master)
+    context.all_work_classes = sorted(work_classes_master)
 
     for b in branches:
         sol = str(b["code"]).strip()
@@ -806,23 +817,17 @@ def get_branch_checkers(sol_id):
     return {"checkers": rows}
 
 
-# create_deputation_request: BM creates temporary deputation request in Employee finuser_items child table.
-@frappe.whitelist()
-def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date, to_date, remarks=None, checker_id=None):
-    """
-    Creates a new Deputation item under Employee.finuser_items child table.
-    """
+def _validate_maker_submission(current_sol_id, checker_id, remarks):
+    """Validates Maker access, branch scope, assigned Checker (COM/ROM/ZOM), and mandatory remarks."""
     check_access()
 
     if not can_create_deputation():
-        frappe.throw(_("Permission Denied: Only Branch Manager or authorized FinUser Maker can initiate deputation."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only Branch Manager or authorized FinUser Maker can initiate requests."), frappe.PermissionError)
 
+    clean_sol = str(current_sol_id or "").strip()
     allowed_sols = get_user_allowed_sol_ids()
-    if allowed_sols is not None and str(current_sol_id).strip() not in allowed_sols:
-        frappe.throw(_("Permission Denied: You can only depute users from your authorized branch ({0}).").format(", ".join(allowed_sols)), frappe.PermissionError)
-
-    if not user_id or not current_sol_id or not depute_sol_id or not from_date or not to_date:
-        frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
+    if allowed_sols is not None and clean_sol not in allowed_sols:
+        frappe.throw(_("Permission Denied: You can only submit requests for users in your authorized branch ({0}).").format(", ".join(allowed_sols)), frappe.PermissionError)
 
     clean_checker = str(checker_id or "").strip()
     if not clean_checker:
@@ -831,14 +836,29 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
     if clean_checker == frappe.session.user:
         frappe.throw(_("Maker and Checker cannot be the same user."))
 
-    valid_checkers = {c.user_id for c in get_branch_checkers(current_sol_id).get("checkers", [])}
+    valid_checkers = {c.user_id for c in get_branch_checkers(clean_sol).get("checkers", [])}
     if not valid_checkers or clean_checker not in valid_checkers:
-        frappe.throw(_("Selected Checker is not an active COM / ROM / ZOM for branch {0}.").format(current_sol_id))
+        frappe.throw(_("Selected Checker is not an active COM / ROM / ZOM for branch {0}.").format(clean_sol))
 
-    if not remarks or not str(remarks).strip():
+    clean_remarks = str(remarks or "").strip()
+    if not clean_remarks:
         frappe.throw(_("Remarks / Purpose is mandatory."))
 
-    if current_sol_id == depute_sol_id:
+    return clean_sol, clean_checker, clean_remarks
+
+
+# create_deputation_request: BM creates temporary deputation request in Employee finuser_items child table.
+@frappe.whitelist()
+def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date, to_date, remarks=None, checker_id=None):
+    """
+    Creates a new Deputation item under Employee.finuser_items child table.
+    """
+    if not user_id or not current_sol_id or not depute_sol_id or not from_date or not to_date:
+        frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
+
+    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks)
+
+    if current_sol_id == str(depute_sol_id).strip():
         frappe.throw(_("Depute SOL ID cannot be identical to Current SOL ID."))
 
     if str(to_date) < str(from_date):
@@ -853,10 +873,10 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
         "action_type": "Deputation",
         "status": "Pending Checker Approval",
         "current_sol_id": current_sol_id,
-        "depute_sol_id": depute_sol_id,
+        "depute_sol_id": str(depute_sol_id).strip(),
         "from_date": from_date,
         "to_date": to_date,
-        "remarks": remarks,
+        "remarks": clean_remarks,
         "maker_id": frappe.session.user,
         "maker_datetime": frappe.utils.now_datetime(),
         "checker_id": clean_checker,
@@ -867,7 +887,7 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
         recipients=[clean_checker],
         subject=_("Deputation Approval Pending: {0}").format(emp_title),
         message=_("New deputation request for {0} (SOL {1} → {2}, {3} to {4}) submitted by {5}. Remarks: {6}").format(
-            emp_title, current_sol_id, depute_sol_id, from_date, to_date, frappe.session.user, remarks
+            emp_title, current_sol_id, depute_sol_id, from_date, to_date, frappe.session.user, clean_remarks
         ),
         reference_name=emp_doc.name,
     )
@@ -876,6 +896,97 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
         "status": "success",
         "employee": emp_doc.name,
         "message": _("Deputation request for {0} submitted to Checker ({1}) for approval.").format(emp_title, clean_checker)
+    }
+
+
+ROLE_WORKCLASS_ACTIONS = ("Role & Work Class Update", "Role Update", "Work Class Update")
+
+
+@frappe.whitelist()
+def create_role_workclass_request(
+    user_id,
+    current_sol_id,
+    old_role_id=None,
+    new_role_id=None,
+    old_work_class=None,
+    new_work_class=None,
+    remarks=None,
+    checker_id=None,
+):
+    """Creates a Maker-Checker Role ID and/or Work Class update request in Employee.finuser_items."""
+    if not user_id or not current_sol_id:
+        frappe.throw(_("User ID and Current SOL ID are required."))
+
+    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks)
+
+    old_role = str(old_role_id or "").strip()
+    new_role = str(new_role_id or "").strip()
+    old_wc = str(old_work_class or "").strip()
+    new_wc = str(new_work_class or "").strip()
+
+    role_changed = bool(new_role and new_role != old_role)
+    wc_changed = bool(new_wc and new_wc != old_wc)
+    if not role_changed and not wc_changed:
+        frappe.throw(_("Please change at least Role ID or Work Class before submitting."))
+
+    if role_changed and wc_changed:
+        action_type = "Role & Work Class Update"
+    elif role_changed:
+        action_type = "Role Update"
+    else:
+        action_type = "Work Class Update"
+
+    emp_name = _get_employee_by_user_id(user_id)
+    if not emp_name:
+        frappe.throw(_("No active Employee record found linked to Finacle User {0}.").format(user_id))
+
+    emp_doc = frappe.get_doc("Employee", emp_name)
+    duplicate = next(
+        (
+            r for r in emp_doc.finuser_items
+            if r.action_type in ROLE_WORKCLASS_ACTIONS and r.status == "Pending Checker Approval"
+        ),
+        None,
+    )
+    if duplicate:
+        frappe.throw(_("A Role / Work Class update request is already pending Checker approval for this user."))
+
+    emp_doc.append("finuser_items", {
+        "action_type": action_type,
+        "status": "Pending Checker Approval",
+        "current_sol_id": current_sol_id,
+        "old_role_id": old_role,
+        "new_role_id": new_role if role_changed else old_role,
+        "old_work_class": old_wc,
+        "new_work_class": new_wc if wc_changed else old_wc,
+        "remarks": clean_remarks,
+        "maker_id": frappe.session.user,
+        "maker_datetime": frappe.utils.now_datetime(),
+        "checker_id": clean_checker,
+    })
+    emp_doc.save(ignore_permissions=True)
+    emp_title = emp_doc.employee_name or user_id
+
+    change_parts = []
+    if role_changed:
+        change_parts.append(f"Role: {old_role or 'N/A'} -> {new_role}")
+    if wc_changed:
+        change_parts.append(f"Work Class: {old_wc or 'N/A'} -> {new_wc}")
+    change_summary = ", ".join(change_parts)
+
+    _notify_deputation_users(
+        recipients=[clean_checker],
+        subject=_("{0} Pending: {1}").format(action_type, emp_title),
+        message=_("New {0} request for {1} (SOL {2}: {3}) submitted by {4}. Remarks: {5}").format(
+            action_type, emp_title, current_sol_id, change_summary, frappe.session.user, clean_remarks
+        ),
+        reference_name=emp_doc.name,
+    )
+
+    return {
+        "status": "success",
+        "employee": emp_doc.name,
+        "message": _("{0} request for {1} submitted to Checker ({2}) for approval.").format(action_type, emp_title, clean_checker),
     }
 
 
@@ -928,23 +1039,35 @@ def approve_finuser_item(employee, row_name, remarks):
             current_sol=row.current_sol_id,
             action="Deputation"
         )
+    elif row.action_type in ROLE_WORKCLASS_ACTIONS:
+        finacle_user_id = emp_doc.user_id or emp_doc.name
+        new_role = row.new_role_id if (row.new_role_id and row.new_role_id != row.old_role_id) else None
+        new_wc = row.new_work_class if (row.new_work_class and row.new_work_class != row.old_work_class) else None
+        _update_finacle_role_workclass(
+            user_id=finacle_user_id,
+            old_role=row.old_role_id,
+            new_role=new_role,
+            new_work_class=new_wc,
+        )
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
     if row.action_type == "Deputation":
         msg = _("Deputation request for {0} approved successfully! SOL updated to {1} in Finacle.").format(emp_title, row.depute_sol_id)
+    elif row.action_type in ROLE_WORKCLASS_ACTIONS:
+        msg = _("{0} for {1} approved successfully! Finacle updated.").format(row.action_type, emp_title)
     else:
         msg = _("Request for {0} approved successfully.").format(emp_title)
     _notify_deputation_users(
         recipients=[row.maker_id],
-        subject=_("Deputation Approved: {0}").format(emp_title),
+        subject=_("{0} Approved: {1}").format(row.action_type or "Request", emp_title),
         message=_("{0} Approved by {1}. Remarks: {2}").format(msg, frappe.session.user, remarks),
         reference_name=emp_doc.name,
     )
     return {"status": "success", "message": msg}
 
 
-# reject_finuser_item: BOM rejects pending deputation with mandatory remarks, ensuring maker!=checker.
+# reject_finuser_item: Checker rejects pending request with mandatory remarks, ensuring maker!=checker.
 @frappe.whitelist()
 def reject_finuser_item(employee, row_name, remarks):
     """
@@ -959,15 +1082,16 @@ def reject_finuser_item(employee, row_name, remarks):
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    action_label = row.action_type or "Request"
     _notify_deputation_users(
         recipients=[row.maker_id],
-        subject=_("Deputation Rejected: {0}").format(emp_title),
-        message=_("Deputation request for {0} (SOL {1} → {2}) was rejected by {3}. Remarks: {4}").format(
-            emp_title, row.current_sol_id, row.depute_sol_id, frappe.session.user, remarks
+        subject=_("{0} Rejected: {1}").format(action_label, emp_title),
+        message=_("{0} request for {1} (SOL {2}) was rejected by {3}. Remarks: {4}").format(
+            action_label, emp_title, row.current_sol_id or "N/A", frappe.session.user, remarks
         ),
         reference_name=emp_doc.name,
     )
-    return {"status": "success", "message": _("Deputation request for {0} rejected successfully.").format(emp_title)}
+    return {"status": "success", "message": _("{0} request for {1} rejected successfully.").format(action_label, emp_title)}
 
 
 # reverse_deputation_item: Manually reverts active deputation early and restores base SOL ID in Finacle.
@@ -1104,46 +1228,50 @@ def _get_employee_by_user_id(user_id):
     return None
 
 
-# _update_finacle_sol: Executes DBA query UPDATE tbaadm.upr SET sol_id = %s WHERE user_id = %s AND sol_id = %s in Finacle.
+def _get_finacle_write_connection():
+    """Returns writable Finacle PostgreSQL DB connection using Database Configuration."""
+    from banking_api.banking_api.doctype.database_configuration.database_configuration import get_db_connection
+    db_config = (
+        frappe.db.get_value("Database Configuration", {"database": "Finacle Migration"}, "name")
+        or frappe.db.get_value("Database Configuration", {"name": "Finacle Migration"}, "name")
+        or frappe.db.get_value("Database Configuration", {"database_name": ["in", ["Finacle", "postgres", "finfadm", "finmig"]]}, "name")
+        or frappe.db.get_value("Database Configuration", {}, "name")
+    )
+    if not db_config:
+        return None
+    return get_db_connection(name=db_config, timeout=15)
+
+
+def _resolve_finacle_user_id(cur, user_id):
+    """Resolves exact Finacle user_id (e.g. SAH00150) from finfadm.urm_upr_coreserver."""
+    fin_uid = str(user_id or "").strip()
+    if "@" in fin_uid:
+        fin_uid = fin_uid.split("@")[0]
+    digits = re.sub(r"^[^\d]*0*", "", fin_uid)
+    cur.execute(
+        "SELECT user_id FROM finfadm.urm_upr_coreserver WHERE user_id = %s OR user_id LIKE %s OR user_id LIKE %s LIMIT 1;",
+        (fin_uid, f"%{digits}", f"SAH%{digits}"),
+    )
+    row = cur.fetchone()
+    return row[0] if (row and row[0]) else fin_uid
+
+
+# _update_finacle_sol: Executes DBA query UPDATE finfadm.urm_upr_coreserver SET sol_id = %s WHERE user_id = %s AND sol_id = %s in Finacle.
 def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
     """
-    Executes SOL update query in Finacle DB as per DBA recommendation:
-    UPDATE tbaadm.upr SET sol_id = %s WHERE user_id = %s AND sol_id = %s;
+    Executes SOL update query in Finacle DB.
     """
     if not user_id or not target_sol:
         return
 
-    from banking_api.banking_api.doctype.database_configuration.database_configuration import get_db_connection
-    # dabase_name = "Finacle Migration"
-    db_config = frappe.db.get_value(
-        "Database Configuration",
-        {"database_name": ["in", ["Finacle", "postgres", "finfadm"]]},
-        "name"
-    ) or frappe.db.get_value("Database Configuration", {}, "name")
-
-    if not db_config:
+    conn = _get_finacle_write_connection()
+    if not conn:
         frappe.log_error(f"No Database Configuration found. Skipped {action} for {user_id}", f"Finacle {action} DB Config Missing")
         return
 
-    conn = None
     try:
-        conn = get_db_connection(name=db_config, timeout=15)
         cur = conn.cursor()
-
-        # Resolve finacle user_id (e.g. SAH00150 if given '150@sahayog.com' or '150')
-        fin_uid = str(user_id).strip()
-        if "@" in fin_uid:
-            fin_uid = fin_uid.split("@")[0]
-        digits = re.sub(r"^[^\d]*0*", "", fin_uid)
-        
-        # Find exact user_id from finfadm.urm_upr_coreserver
-        cur.execute(
-            "SELECT user_id FROM finfadm.urm_upr_coreserver WHERE user_id = %s OR user_id LIKE %s OR user_id LIKE %s LIMIT 1;",
-            (fin_uid, f"%{digits}", f"SAH%{digits}")
-        )
-        row = cur.fetchone()
-        if row and row[0]:
-            fin_uid = row[0]
+        fin_uid = _resolve_finacle_user_id(cur, user_id)
 
         # deputation / SOL update query on physical base table finfadm.urm_upr_coreserver
         if current_sol:
@@ -1164,6 +1292,60 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
                 pass
         frappe.log_error(frappe.get_traceback(), f"Finacle {action} failed for {user_id}")
         frappe.throw(_("Failed to update SOL in Finacle: {0}").format(str(e)))
+
+
+def _update_finacle_role_workclass(user_id, old_role=None, new_role=None, new_work_class=None):
+    """Updates role_id and/or user_work_class in Finacle tables inside a single transaction."""
+    if not user_id or (not new_role and not new_work_class):
+        return
+
+    conn = _get_finacle_write_connection()
+    if not conn:
+        frappe.throw(_("Finacle Database Configuration not found."))
+
+    try:
+        cur = conn.cursor()
+        fin_uid = _resolve_finacle_user_id(cur, user_id)
+
+        if new_role:
+            if old_role:
+                cur.execute(
+                    "UPDATE finfadm.urm_user_role_tbl SET role_id = %s WHERE user_id = %s AND role_id = %s;",
+                    (new_role, fin_uid, old_role),
+                )
+            else:
+                cur.execute(
+                    "UPDATE finfadm.urm_user_role_tbl SET role_id = %s WHERE user_id = %s;",
+                    (new_role, fin_uid),
+                )
+
+        set_clauses = []
+        params = []
+        if new_role:
+            set_clauses.append("role_id = %s")
+            params.append(new_role)
+        if new_work_class:
+            set_clauses.append("user_work_class = %s")
+            params.append(new_work_class)
+
+        if set_clauses:
+            params.append(fin_uid)
+            cur.execute(
+                f"UPDATE finfadm.urm_upr_coreserver SET {', '.join(set_clauses)} WHERE user_id = %s;",
+                tuple(params),
+            )
+
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        if conn:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
+        frappe.log_error(frappe.get_traceback(), f"Finacle Role/WorkClass update failed for {user_id}")
+        frappe.throw(_("Failed to update Role / Work Class in Finacle: {0}").format(str(e)))
 
 
 def _notify_deputation_users(recipients, subject, message, reference_name=None):
@@ -1324,17 +1506,26 @@ def process_deputation_daily_scheduler():
 
 
 def _fetch_checker_deputation_items(status, allowed_sols):
-    """Fetches Deputation rows for Checker drawer filtered by status and allowed SOL IDs."""
+    """Fetches FinUser Item rows for Checker drawer filtered by status and allowed SOL IDs."""
     extra_cond = " AND IFNULL(item.is_reversed, 0) = 0 " if status == "Active" else ""
+    if status == "Pending Checker Approval":
+        action_cond = " item.action_type IN ('Deputation', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
+    else:
+        action_cond = " item.action_type = 'Deputation' "
     query = f"""
         SELECT 
             item.name as row_name,
             item.parent as employee,
             emp.employee_name,
             emp.user_id,
+            item.action_type,
             item.status,
             item.current_sol_id,
             item.depute_sol_id,
+            item.old_role_id,
+            item.new_role_id,
+            item.old_work_class,
+            item.new_work_class,
             cur_br.branch as current_branch_name,
             dep_br.branch as depute_branch_name,
             item.from_date,
@@ -1355,7 +1546,7 @@ def _fetch_checker_deputation_items(status, allowed_sols):
         LEFT JOIN `tabSahayog Branch` dep_br ON dep_br.sol_id = item.depute_sol_id
         LEFT JOIN `tabEmployee` maker_emp ON (maker_emp.user_id = item.maker_id OR maker_emp.name = item.maker_id)
         LEFT JOIN `tabEmployee` checker_emp ON (checker_emp.user_id = item.checker_id OR checker_emp.name = item.checker_id)
-        WHERE item.action_type = 'Deputation'
+        WHERE {action_cond}
           AND item.status = %(status)s
           {extra_cond}
     """
@@ -1425,6 +1616,10 @@ def get_user_history(user_id=None, employee=None):
             item.action_type,
             item.current_sol_id,
             item.depute_sol_id,
+            item.old_role_id,
+            item.new_role_id,
+            item.old_work_class,
+            item.new_work_class,
             cur_br.branch as current_branch_name,
             dep_br.branch as depute_branch_name,
             item.from_date,
