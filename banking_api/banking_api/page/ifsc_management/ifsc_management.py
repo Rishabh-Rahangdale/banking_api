@@ -1,16 +1,16 @@
 
 import frappe
 import psycopg2
-import re
 
 from frappe import _
 from datetime import date, datetime
 from decimal import Decimal
+from psycopg2.extensions import new_type, register_type
 
 
-# ---------------------------------------------------------
+# =========================================================
 # ACCESS VALIDATION
-# ---------------------------------------------------------
+# =========================================================
 
 def check_ifsc_management_access():
     """Allow only authorized users."""
@@ -31,9 +31,9 @@ def check_ifsc_management_access():
         )
 
 
-# ---------------------------------------------------------
+# =========================================================
 # DATABASE CONNECTION
-# ---------------------------------------------------------
+# =========================================================
 
 def db_connection():
     """Connect to external PostgreSQL (Finacle) using Finacle Settings."""
@@ -51,6 +51,34 @@ def db_connection():
             database=creds.database_name
         )
 
+        # Return PostgreSQL DATE values as strings.
+
+        DATE_AS_STRING = new_type(
+            (1082,),
+            "DATE_AS_STRING",
+            lambda value, cursor: value
+        )
+
+        # Return PostgreSQL TIMESTAMP values as strings.
+
+        TIMESTAMP_AS_STRING = new_type(
+            (1114,),
+            "TIMESTAMP_AS_STRING",
+            lambda value, cursor: value
+        )
+
+        # Return PostgreSQL TIMESTAMPTZ values as strings.
+
+        TIMESTAMPTZ_AS_STRING = new_type(
+            (1184,),
+            "TIMESTAMPTZ_AS_STRING",
+            lambda value, cursor: value
+        )
+
+        register_type(DATE_AS_STRING, conn)
+        register_type(TIMESTAMP_AS_STRING, conn)
+        register_type(TIMESTAMPTZ_AS_STRING, conn)
+
         return conn
 
     except Exception as e:
@@ -65,46 +93,41 @@ def db_connection():
         )
 
 
-# ---------------------------------------------------------
+# =========================================================
 # INPUT VALIDATIONS
-# ---------------------------------------------------------
+# =========================================================
 
 def validate_ifsc(ifsc_code):
-    """Validate IFSC format."""
+    """IFSC Code is mandatory. No format validation."""
 
-    if not ifsc_code:
+    if ifsc_code is None or not str(ifsc_code).strip():
+
         frappe.throw("IFSC Code is mandatory.")
 
-    ifsc_code = str(ifsc_code).strip().upper()
-
-    pattern = r"^[A-Z]{4}0[A-Z0-9]{6}$"
-
-    if not re.fullmatch(pattern, ifsc_code):
-        frappe.throw(
-            "Invalid IFSC Code. Expected 4 letters, "
-            "followed by 0 and 6 alphanumeric characters."
-        )
-
-    return ifsc_code
+    return str(ifsc_code).strip()
 
 
 def validate_numeric(value, label):
     """Allow numeric values only."""
 
     if value is None or not str(value).strip():
+
         frappe.throw(f"{label} is mandatory.")
 
-    if not str(value).strip().isdigit():
+    value = str(value).strip()
+
+    if not value.isdigit():
+
         frappe.throw(
             f"{label} must contain numeric values only."
         )
 
-    return str(value).strip()
+    return value
 
 
-# ---------------------------------------------------------
+# =========================================================
 # DATABASE VALUE SERIALIZATION
-# ---------------------------------------------------------
+# =========================================================
 
 def serialize_value(value):
     """Convert PostgreSQL values into JSON-compatible values."""
@@ -121,9 +144,9 @@ def serialize_value(value):
     return value
 
 
-# ---------------------------------------------------------
+# =========================================================
 # EXECUTE SELECT QUERY
-# ---------------------------------------------------------
+# =========================================================
 
 def execute_database_query(query, params):
     """Execute parameterized PostgreSQL SELECT query."""
@@ -132,6 +155,7 @@ def execute_database_query(query, params):
     cursor = None
 
     try:
+
         connection = db_connection()
         cursor = connection.cursor()
 
@@ -169,22 +193,22 @@ def execute_database_query(query, params):
             connection.close()
 
 
-# ---------------------------------------------------------
+# =========================================================
 # FETCH CACHE KEY
-# ---------------------------------------------------------
+# =========================================================
 
 def get_fetch_cache_key(ifsc_code):
 
     return (
         f"ifsc_management_fetched:"
         f"{frappe.session.user}:"
-        f"{ifsc_code.upper()}"
+        f"{ifsc_code.strip().upper()}"
     )
 
 
-# ---------------------------------------------------------
+# =========================================================
 # FETCH IFSC DATA
-# ---------------------------------------------------------
+# =========================================================
 
 @frappe.whitelist()
 def fetch_ifsc_data(
@@ -197,7 +221,10 @@ def fetch_ifsc_data(
 
     check_ifsc_management_access()
 
+    # -----------------------------------------------------
     # BCT QUERY
+    # -----------------------------------------------------
+
     if query_type == "bct":
 
         bank_code = validate_numeric(
@@ -222,7 +249,10 @@ def fetch_ifsc_data(
             "branch_code": branch_code
         }
 
+    # -----------------------------------------------------
     # NDT QUERY
+    # -----------------------------------------------------
+
     elif query_type == "ndt":
 
         ifsc_code = validate_ifsc(ifsc_code)
@@ -251,7 +281,10 @@ def fetch_ifsc_data(
             "branch_code": branch_code
         }
 
+    # -----------------------------------------------------
     # BRBIC QUERY
+    # -----------------------------------------------------
+
     elif query_type == "brbic":
 
         ifsc_code = validate_ifsc(ifsc_code)
@@ -270,14 +303,15 @@ def fetch_ifsc_data(
 
         frappe.throw("Invalid query selection.")
 
-    # Execute SELECT query
+    # Execute SELECT query.
+
     result = execute_database_query(
         query,
         params
     )
 
     # Store fetched BRBIC record permission for current user.
-    # This allows deletion only after fetching the record.
+
     if query_type == "brbic" and result["data"]:
 
         frappe.cache.set_value(
@@ -289,9 +323,9 @@ def fetch_ifsc_data(
     return result
 
 
-# ---------------------------------------------------------
+# =========================================================
 # DELETE IFSC RECORD
-# ---------------------------------------------------------
+# =========================================================
 
 @frappe.whitelist()
 def delete_ifsc_record(ifsc_code):
@@ -299,9 +333,12 @@ def delete_ifsc_record(ifsc_code):
 
     check_ifsc_management_access()
 
+    # IFSC mandatory only. No pattern validation.
+
     ifsc_code = validate_ifsc(ifsc_code)
 
-    # Verify that the current user fetched this IFSC.
+    # Verify that current user fetched this IFSC.
+
     cache_key = get_fetch_cache_key(ifsc_code)
 
     if not frappe.cache.get_value(cache_key):
@@ -382,6 +419,7 @@ def delete_ifsc_record(ifsc_code):
             )
 
         # Commit PostgreSQL transaction.
+
         connection.commit()
 
     except Exception:
