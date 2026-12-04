@@ -498,25 +498,35 @@ def _apply_penalty_recovery_split(data):
 
 		if "Closure proceeds credited to" in particulars and penalty > 0:
 			penalties.append(penalty)
+			row["_closure_penalty"] = penalty
 			row["PENALTY RECOVERED"] = 0
 			row["_hide_penalty_closure"] = 1
 
 	if not penalties:
 		return rows
 
-	has_ip = any(str(r.get("TRAN SUB TYPE") or "").strip().upper() == "IP" for r in rows)
+	def _is_ip_row(r):
+		return str(r.get("TRAN SUB TYPE") or "").strip().upper() == "IP"
 
-	if has_ip:
+	def _is_interest_row(r):
+		st = str(r.get("TRAN SUB TYPE") or "").strip().upper()
+		part = str(r.get("PARTICULARS") or "").lower()
+		return st in {"IP", "II", "INT"} or "interest" in part
+
+	has_ip = any(_is_ip_row(r) for r in rows)
+	has_interest = any(_is_interest_row(r) for r in rows)
+
+	if has_ip or has_interest:
 		rows = [r for r in rows if not r.pop("_hide_penalty_closure", None)]
 	else:
-		# Fallback: previous behavior when no IP row is available
+		# Fallback: previous behavior when no IP/interest row is available
 		out = []
 		pending_penalty = 0.0
 		for row in rows:
 			particulars = (row.get("PARTICULARS") or "")
 			row.pop("_hide_penalty_closure", None)
 			try:
-				penalty = float(row.get("PENALTY RECOVERED") or 0)
+				penalty = float(row.pop("_closure_penalty", row.get("PENALTY RECOVERED")) or 0)
 			except Exception:
 				penalty = 0.0
 
@@ -588,7 +598,9 @@ def _apply_penalty_recovery_split(data):
 
 	for idx, row in enumerate(rows):
 		sub_type = str(row.get("TRAN SUB TYPE") or "").strip().upper()
-		if sub_type != "IP" or total_penalty <= 0:
+		particulars_lower = str(row.get("PARTICULARS") or "").lower()
+		is_target = (sub_type == "IP") if has_ip else (sub_type in {"IP", "II", "INT"} or "interest" in particulars_lower)
+		if not is_target or total_penalty <= 0:
 			continue
 
 		try:
