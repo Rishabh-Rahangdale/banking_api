@@ -547,9 +547,10 @@ function getCookie(name) {
   return v ? v[2] : null;
 }
 const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
-const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_CHECKER", "BOM_CHECKER"]);
+const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_MAKER_HO", "BO_CHECKER", "BOM_CHECKER"]);
 const ROLE_PAIR_MAP = {
   "BO_MAKER": ["BOM_CHECKER"],
+  "BO_MAKER_HO": ["BOM_CHECKER"],
   "BOM_CHECKER": ["BO_MAKER"],
   "BO_CHECKER": ["BOM_CHECKER", "BO_MAKER"],
 };
@@ -979,6 +980,7 @@ function render() {
   
   $("list").innerHTML = rows.length ? rows.map(u => {
     const initials = (u.name || u.user_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
+    const isBoBom = ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
     return `
       <div class="u">
         <div class="av">${initials}</div>
@@ -989,10 +991,10 @@ function render() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
           <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
-          <div style="display:flex;gap:4px;align-items:center;">
+          ${isBoBom ? `<div style="display:flex;gap:4px;align-items:center;">
             <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
-            ${CAN_CREATE_DEPUTATION && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase()) ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
-          </div>
+            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
+          </div>` : ''}
         </div>
       </div>
     `;
@@ -1483,6 +1485,10 @@ function openUserModal(uid, roleId, tr) {
     $("um-role-sel").innerHTML = allRoles.map(r =>
       `<option value="${escapeHtml(r)}"${r === u.role_id ? " selected" : ""}>${escapeHtml(r)}</option>`
     ).join("");
+  }
+
+  if ($("um-history-btn")) {
+    $("um-history-btn").style.display = ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase()) ? "" : "none";
   }
 
   const btn = $("um-update");
