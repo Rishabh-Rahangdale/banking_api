@@ -41,19 +41,11 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
             <style>
 
-                /* =========================================
-                   MAIN PAGE LAYOUT
-                ========================================= */
-
-                .page-head {
-                    display: none;
-                }
-
                 .ifsc-wrapper {
                     width: 100%;
                     max-width: 1600px;
                     margin: 0 auto;
-                    padding: 30px 20px 24px;
+                    padding: 14px 20px 24px;
                     display: flex;
                     flex-direction: column;
                     gap: 16px;
@@ -66,9 +58,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     box-sizing: border-box;
                 }
 
-                /* =========================================
-                   HEADER
-                ========================================= */
+                /* HEADER */
 
                 .ifsc-header {
                     min-height: 76px;
@@ -134,9 +124,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     border-radius: 50%;
                 }
 
-                /* =========================================
-                   SECTIONS
-                ========================================= */
+                /* SECTIONS */
 
                 .ifsc-section {
                     background: var(--card-bg);
@@ -179,9 +167,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     margin-right: 8px;
                 }
 
-                /* =========================================
-                   OPERATION CARDS
-                ========================================= */
+                /* QUERY CARDS */
 
                 .ifsc-query-grid {
                     display: grid;
@@ -258,9 +244,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     font-size: 11px;
                 }
 
-                /* =========================================
-                   INPUT FORM
-                ========================================= */
+                /* INPUT FORM */
 
                 .ifsc-form-grid {
                     display: grid;
@@ -316,9 +300,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     margin-top: 6px;
                 }
 
-                /* =========================================
-                   FORM ACTIONS
-                ========================================= */
+                /* ACTION BUTTONS */
 
                 .ifsc-actions {
                     display: flex;
@@ -374,9 +356,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     background: var(--subtle-accent);
                 }
 
-                /* =========================================
-                   LOADING SPINNER
-                ========================================= */
+                /* SPINNER */
 
                 .ifsc-spinner {
                     width: 14px;
@@ -393,9 +373,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     }
                 }
 
-                /* =========================================
-                   ALERTS
-                ========================================= */
+                /* ALERTS */
 
                 .ifsc-alert {
                     padding: 11px 15px;
@@ -417,9 +395,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     border: 1px solid var(--border-color);
                 }
 
-                /* =========================================
-                   RESULTS SECTION
-                ========================================= */
+                /* RESULTS */
 
                 .ifsc-results-section {
                     display: flex;
@@ -453,9 +429,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     font-weight: 700;
                 }
 
-                /* =========================================
-                   RESULTS TABLE
-                ========================================= */
+                /* RESULT TABLE */
 
                 .ifsc-table-wrapper {
                     width: 100%;
@@ -522,9 +496,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     cursor: not-allowed;
                 }
 
-                /* =========================================
-                   EMPTY STATE
-                ========================================= */
+                /* EMPTY STATE */
 
                 .ifsc-empty {
                     min-height: 180px;
@@ -561,9 +533,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     margin-top: 10px;
                 }
 
-                /* =========================================
-                   RESPONSIVE TABLET
-                ========================================= */
+                /* RESPONSIVE */
 
                 @media (max-width: 900px) {
 
@@ -580,10 +550,6 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     }
 
                 }
-
-                /* =========================================
-                   RESPONSIVE MOBILE
-                ========================================= */
 
                 @media (max-width: 600px) {
 
@@ -647,9 +613,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
             </style>
 
 
-            <!-- =========================================
-                 MAIN APPLICATION
-            ========================================== -->
+            <!-- MAIN APPLICATION -->
 
             <div id="ifsc-management-app" v-scope>
 
@@ -713,7 +677,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     </div>
 
 
-                    <!-- STEP 1: QUERY SELECTION -->
+                    <!-- STEP 1: SELECT OPERATION -->
 
                     <div class="ifsc-section">
 
@@ -797,6 +761,8 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                                     ✓
                                 </span>
 
+                                <div class="ifsc-query-icon">🔍</div>
+
                                 <div>
                                     <h4>BRBIC Details</h4>
                                     <p>Fetch IFSC records and manage deletion.</p>
@@ -809,7 +775,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                     </div>
 
 
-                    <!-- STEP 2: INPUT FORM -->
+                    <!-- STEP 2: SEARCH DETAILS -->
 
                     <div v-if="query_type"
                         class="ifsc-section">
@@ -875,13 +841,12 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                                 <input
                                     type="text"
                                     class="ifsc-input"
-                                    placeholder="Enter numeric Bank Code"
+                                    placeholder="Enter Bank Code"
                                     v-model="bank_code"
-                                    @input="bank_code = bank_code.replace(/[^0-9]/g, '')"
                                     @keyup.enter="fetchData()">
 
                                 <div class="ifsc-help">
-                                    Only numeric values are accepted.
+                                    Letters and numbers are accepted.
                                 </div>
 
                             </div>
@@ -901,13 +866,12 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                                 <input
                                     type="text"
                                     class="ifsc-input"
-                                    placeholder="Enter numeric Branch Code"
+                                    placeholder="Enter Branch Code"
                                     v-model="branch_code"
-                                    @input="branch_code = branch_code.replace(/[^0-9]/g, '')"
                                     @keyup.enter="fetchData()">
 
                                 <div class="ifsc-help">
-                                    Only numeric values are accepted.
+                                    Letters and numbers are accepted.
                                 </div>
 
                             </div>
@@ -1193,6 +1157,55 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
 
             // =============================================
+            // VALIDATE PROTECTED VALUES
+            // =============================================
+
+            validateProtectedValues() {
+
+                const bankCode = String(
+                    this.bank_code || ''
+                ).trim().toLowerCase();
+
+                const ifscCode = String(
+                    this.ifsc_code || ''
+                ).trim().toLowerCase();
+
+
+                // Protected Bank Code
+                if (
+                    (this.query_type === 'bct' ||
+                        this.query_type === 'ndt') &&
+                    bankCode === 'smsc'
+                ) {
+
+                    this.error_message =
+                        'Fetching is restricted for Bank Code SMSC.';
+
+                    return false;
+
+                }
+
+
+                // Protected IFSC Code
+                if (
+                    (this.query_type === 'ndt' ||
+                        this.query_type === 'brbic') &&
+                    ifscCode === 'icic0000104'
+                ) {
+
+                    this.error_message =
+                        'Fetching is restricted for IFSC Code ICIC0000104.';
+
+                    return false;
+
+                }
+
+                return true;
+
+            },
+
+
+            // =============================================
             // VALIDATE FORM
             // =============================================
 
@@ -1233,6 +1246,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
 
                 // BANK CODE AND BRANCH CODE
+                // ALPHANUMERIC VALUES ARE ACCEPTED
 
                 if (
                     this.query_type === 'bct' ||
@@ -1241,11 +1255,11 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
                     if (
                         !this.bank_code ||
-                        !/^\d+$/.test(this.bank_code)
+                        !this.bank_code.trim()
                     ) {
 
                         this.error_message =
-                            'Bank Code is mandatory and must contain only numeric values.';
+                            'Bank Code is mandatory.';
 
                         return false;
 
@@ -1254,16 +1268,23 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
                     if (
                         !this.branch_code ||
-                        !/^\d+$/.test(this.branch_code)
+                        !this.branch_code.trim()
                     ) {
 
                         this.error_message =
-                            'Branch Code is mandatory and must contain only numeric values.';
+                            'Branch Code is mandatory.';
 
                         return false;
 
                     }
 
+                }
+
+
+                // Check protected values before API call
+
+                if (!this.validateProtectedValues()) {
+                    return false;
                 }
 
                 return true;
@@ -1288,10 +1309,15 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                 const currentRequest = ++this.request_id;
 
                 const requestData = {
+
                     query_type: this.query_type,
+
                     ifsc_code: this.ifsc_code.trim(),
+
                     bank_code: this.bank_code.trim(),
+
                     branch_code: this.branch_code.trim()
+
                 };
 
 

@@ -3,8 +3,6 @@ import frappe
 import psycopg2
 
 from frappe import _
-from datetime import date, datetime
-from decimal import Decimal
 from psycopg2.extensions import new_type, register_type
 
 
@@ -13,21 +11,45 @@ from psycopg2.extensions import new_type, register_type
 # =========================================================
 
 def check_ifsc_management_access():
-    """Allow only authorized users."""
+    """Allow only authorized users to access IFSC management."""
 
     user = frappe.session.user
     roles = frappe.get_roles(user)
 
-    if user == "Administrator":
+    if (
+        user == "Administrator"
+        or "IFSC Code Management" in roles
+        or "System Manager" in roles
+    ):
         return
 
+    frappe.throw(
+        _("You are not authorized to access IFSC Code Management."),
+        frappe.PermissionError
+    )
+
+
+# =========================================================
+# PROTECTED RECORD VALIDATION
+# =========================================================
+
+def validate_protected_record(bank_code=None, bank_identifier=None):
+    """
+    Prevent fetching or deleting protected records.
+
+    Bank Code       : SMSC
+    IFSC Code       : ICIC0000104
+    """
+
+    bank_code_value = str(bank_code or "").strip().casefold()
+    ifsc_value = str(bank_identifier or "").strip().casefold()
+
     if (
-        "IFSC Code Management" not in roles
-        and "System Manager" not in roles
+        bank_code_value == "smsc"
+        or ifsc_value == "icic0000104"
     ):
         frappe.throw(
-            "You are not authorized to access IFSC Code Management.",
-            frappe.PermissionError
+            _("Operation restricted: Bank Code SMSC and IFSC ICIC0000104 are protected.")
         )
 
 
@@ -98,20 +120,22 @@ def check_ifsc_management_access():
 # =========================================================
 
 def db_connection():
-    """Connect to PostgreSQL using the database selected in Sahayog Settings."""
+    """Connect to the PostgreSQL database selected in Sahayog Settings."""
 
     try:
-        # Step 1: Get selected database from Sahayog Settings
+        # Get selected database from Sahayog Settings
         settings = frappe.get_single("Sahayog Settings")
 
-        database_name = settings.ifsc_code_database
+        database_name = str(
+            settings.ifsc_code_database or ""
+        ).strip()
 
         if not database_name:
             frappe.throw(
                 _("Please configure IFSC Code Database in Sahayog Settings.")
             )
 
-        # Step 2: Find matching Database Configuration
+        # Find matching Database Configuration
         config_name = frappe.db.get_value(
             "Database Configuration",
             {"database_name": database_name},
@@ -125,12 +149,15 @@ def db_connection():
                 )
             )
 
-        # Step 3: Fetch matching database credentials
-        creds = frappe.get_doc("Database Configuration", config_name)
+        # Get matching credentials
+        creds = frappe.get_doc(
+            "Database Configuration",
+            config_name
+        )
 
         port = int(creds.port) if creds.port else 5432
 
-        # Step 4: Establish PostgreSQL connection
+        # Connect to PostgreSQL
         conn = psycopg2.connect(
             host=creds.host,
             port=port,
@@ -139,30 +166,30 @@ def db_connection():
             database=creds.database_name
         )
 
-        # Step 5: Return PostgreSQL DATE values as strings
-        DATE_AS_STRING = new_type(
+        # Return PostgreSQL DATE values as strings
+        date_as_string = new_type(
             (1082,),
             "DATE_AS_STRING",
             lambda value, cursor: value
         )
 
         # Return PostgreSQL TIMESTAMP values as strings
-        TIMESTAMP_AS_STRING = new_type(
+        timestamp_as_string = new_type(
             (1114,),
             "TIMESTAMP_AS_STRING",
             lambda value, cursor: value
         )
 
         # Return PostgreSQL TIMESTAMPTZ values as strings
-        TIMESTAMPTZ_AS_STRING = new_type(
+        timestamptz_as_string = new_type(
             (1184,),
             "TIMESTAMPTZ_AS_STRING",
             lambda value, cursor: value
         )
 
-        register_type(DATE_AS_STRING, conn)
-        register_type(TIMESTAMP_AS_STRING, conn)
-        register_type(TIMESTAMPTZ_AS_STRING, conn)
+        register_type(date_as_string, conn)
+        register_type(timestamp_as_string, conn)
+        register_type(timestamptz_as_string, conn)
 
         return conn
 
@@ -179,49 +206,39 @@ def db_connection():
 
 
 # =========================================================
-# INPUT VALIDATIONS
+# INPUT VALIDATION
 # =========================================================
 
 def validate_ifsc(ifsc_code):
     """IFSC Code is mandatory. No format validation."""
 
     if ifsc_code is None or not str(ifsc_code).strip():
-
-        frappe.throw("IFSC Code is mandatory.")
+        frappe.throw(_("IFSC Code is mandatory."))
 
     return str(ifsc_code).strip()
 
 
-def validate_numeric(value, label):
-    """Allow numeric values only."""
+def validate_required_value(value, label):
+    """Validate mandatory values without restricting characters."""
 
     if value is None or not str(value).strip():
+        frappe.throw(_("{0} is mandatory.").format(label))
 
-        frappe.throw(f"{label} is mandatory.")
-
-    value = str(value).strip()
-
-    if not value.isdigit():
-
-        frappe.throw(
-            f"{label} must contain numeric values only."
-        )
-
-    return value
+    return str(value).strip()
 
 
 # =========================================================
-# DATABASE VALUE SERIALIZATION
+# VALUE SERIALIZATION
 # =========================================================
 
 def serialize_value(value):
-    """Convert PostgreSQL values into JSON-compatible values."""
+    """Convert database values into JSON-compatible values."""
 
-    if isinstance(value, (datetime, date)):
+    if value is None:
+        return None
+
+    if hasattr(value, "isoformat"):
         return value.isoformat()
-
-    if isinstance(value, Decimal):
-        return float(value)
 
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
@@ -230,19 +247,32 @@ def serialize_value(value):
 
 
 # =========================================================
+# FETCH CACHE
+# =========================================================
+
+def get_fetch_cache_key(ifsc_code):
+    """Generate a user-specific BRBIC fetch cache key."""
+
+    return (
+        f"ifsc_management_fetched:"
+        f"{frappe.session.user}:"
+        f"{str(ifsc_code).strip().upper()}"
+    )
+
+
+# =========================================================
 # EXECUTE SELECT QUERY
 # =========================================================
 
 def execute_database_query(query, params):
-    """Execute parameterized PostgreSQL SELECT query."""
+    """Execute a parameterized SELECT query and return rows."""
 
-    connection = None
+    conn = None
     cursor = None
 
     try:
-
-        connection = db_connection()
-        cursor = connection.cursor()
+        conn = db_connection()
+        cursor = conn.cursor()
 
         cursor.execute(query, params)
 
@@ -257,10 +287,10 @@ def execute_database_query(query, params):
 
         for row in rows:
 
-            record = {
-                column: serialize_value(value)
-                for column, value in zip(columns, row)
-            }
+            record = {}
+
+            for index, column in enumerate(columns):
+                record[column] = serialize_value(row[index])
 
             data.append(record)
 
@@ -274,21 +304,8 @@ def execute_database_query(query, params):
         if cursor:
             cursor.close()
 
-        if connection:
-            connection.close()
-
-
-# =========================================================
-# FETCH CACHE KEY
-# =========================================================
-
-def get_fetch_cache_key(ifsc_code):
-
-    return (
-        f"ifsc_management_fetched:"
-        f"{frappe.session.user}:"
-        f"{ifsc_code.strip().upper()}"
-    )
+        if conn:
+            conn.close()
 
 
 # =========================================================
@@ -302,9 +319,11 @@ def fetch_ifsc_data(
     bank_code=None,
     branch_code=None
 ):
-    """Fetch IFSC-related data from PostgreSQL."""
+    """Fetch BCT, NDT or BRBIC records from selected PostgreSQL DB."""
 
     check_ifsc_management_access()
+
+    query_type = str(query_type or "").strip().casefold()
 
     # -----------------------------------------------------
     # BCT QUERY
@@ -312,14 +331,19 @@ def fetch_ifsc_data(
 
     if query_type == "bct":
 
-        bank_code = validate_numeric(
+        bank_code = validate_required_value(
             bank_code,
             "Bank Code"
         )
 
-        branch_code = validate_numeric(
+        branch_code = validate_required_value(
             branch_code,
             "Branch Code"
+        )
+
+        # Check protected Bank Code BEFORE executing SELECT
+        validate_protected_record(
+            bank_code=bank_code
         )
 
         query = """
@@ -334,6 +358,8 @@ def fetch_ifsc_data(
             "branch_code": branch_code
         }
 
+        return execute_database_query(query, params)
+
     # -----------------------------------------------------
     # NDT QUERY
     # -----------------------------------------------------
@@ -342,14 +368,20 @@ def fetch_ifsc_data(
 
         ifsc_code = validate_ifsc(ifsc_code)
 
-        bank_code = validate_numeric(
+        bank_code = validate_required_value(
             bank_code,
             "Bank Code"
         )
 
-        branch_code = validate_numeric(
+        branch_code = validate_required_value(
             branch_code,
             "Branch Code"
+        )
+
+        # Check protected Bank Code and IFSC BEFORE SELECT
+        validate_protected_record(
+            bank_code=bank_code,
+            bank_identifier=ifsc_code
         )
 
         query = """
@@ -366,6 +398,8 @@ def fetch_ifsc_data(
             "branch_code": branch_code
         }
 
+        return execute_database_query(query, params)
+
     # -----------------------------------------------------
     # BRBIC QUERY
     # -----------------------------------------------------
@@ -373,6 +407,11 @@ def fetch_ifsc_data(
     elif query_type == "brbic":
 
         ifsc_code = validate_ifsc(ifsc_code)
+
+        # Check protected IFSC BEFORE executing SELECT
+        validate_protected_record(
+            bank_identifier=ifsc_code
+        )
 
         query = """
             SELECT *
@@ -384,64 +423,56 @@ def fetch_ifsc_data(
             "ifsc_code": ifsc_code
         }
 
+        result = execute_database_query(query, params)
+
+        # Store fetch authorization only when records exist
+        if result["data"]:
+
+            frappe.cache().set_value(
+                get_fetch_cache_key(ifsc_code),
+                True,
+                expires_in_sec=600
+            )
+
+        return result
+
     else:
 
-        frappe.throw("Invalid query selection.")
-
-    # Execute SELECT query.
-
-    result = execute_database_query(
-        query,
-        params
-    )
-
-    # Store fetched BRBIC record permission for current user.
-
-    if query_type == "brbic" and result["data"]:
-
-        frappe.cache.set_value(
-            get_fetch_cache_key(ifsc_code),
-            True,
-            expires_in_sec=600
+        frappe.throw(
+            _("Invalid query type selected.")
         )
-
-    return result
 
 
 # =========================================================
-# DELETE IFSC RECORD
+# DELETE BRBIC RECORD
 # =========================================================
 
 @frappe.whitelist()
 def delete_ifsc_record(ifsc_code):
-    """Delete BRBIC record and create audit log."""
+    """Delete a fetched BRBIC record and create an audit log."""
 
     check_ifsc_management_access()
 
-    # IFSC mandatory only. No pattern validation.
-
     ifsc_code = validate_ifsc(ifsc_code)
 
-    # Verify that current user fetched this IFSC.
-
+    # Verify that this user previously fetched this IFSC
     cache_key = get_fetch_cache_key(ifsc_code)
 
-    if not frappe.cache.get_value(cache_key):
-
+    if not frappe.cache().get_value(cache_key):
         frappe.throw(
-            "Please fetch this IFSC record using BRBIC before deleting it."
+            _("Please fetch this BRBIC record before deleting it.")
         )
 
-    connection = None
+    conn = None
     cursor = None
 
     try:
 
-        connection = db_connection()
-        cursor = connection.cursor()
+        conn = db_connection()
+        cursor = conn.cursor()
 
-        # Fetch actual database values.
-        # Never trust values received from frontend.
+        # Fetch actual values from PostgreSQL.
+        # Do not trust values supplied by the frontend.
 
         cursor.execute(
             """
@@ -457,36 +488,22 @@ def delete_ifsc_record(ifsc_code):
             }
         )
 
-        row = cursor.fetchone()
+        record = cursor.fetchone()
 
-        if not row:
-
+        if not record:
             frappe.throw(
-                "IFSC record does not exist in BRBIC."
+                _("IFSC record does not exist in BRBIC.")
             )
 
-        bank_identifier = row[0]
-        bank_code = row[1]
-        branch_code = row[2]
+        bank_identifier, bank_code, branch_code = record
 
-        # -------------------------------------------------
-        # PROTECTED RECORD VALIDATION
-        # -------------------------------------------------
+        # Existing deletion protection
+        validate_protected_record(
+            bank_code=bank_code,
+            bank_identifier=bank_identifier
+        )
 
-        if (
-            str(bank_code).strip().casefold() == "smsc"
-            or
-            str(bank_identifier).strip().casefold() == "icic0000104"
-        ):
-
-            frappe.throw(
-                "Deletion restricted: This IFSC record is protected."
-            )
-
-        # -------------------------------------------------
-        # DELETE QUERY
-        # -------------------------------------------------
-
+        # Delete the BRBIC record
         cursor.execute(
             """
             DELETE FROM tbaadm.brbic
@@ -497,20 +514,19 @@ def delete_ifsc_record(ifsc_code):
             }
         )
 
-        if cursor.rowcount == 0:
+        deleted_count = cursor.rowcount
 
+        if deleted_count == 0:
             frappe.throw(
-                "No record was deleted."
+                _("No BRBIC record was deleted.")
             )
 
-        # Commit PostgreSQL transaction.
-
-        connection.commit()
+        conn.commit()
 
     except Exception:
 
-        if connection:
-            connection.rollback()
+        if conn:
+            conn.rollback()
 
         raise
 
@@ -519,68 +535,51 @@ def delete_ifsc_record(ifsc_code):
         if cursor:
             cursor.close()
 
-        if connection:
-            connection.close()
+        if conn:
+            conn.close()
 
     # -----------------------------------------------------
-    # CREATE AUDIT LOG
+    # CREATE AUDIT LOG AFTER SUCCESSFUL DELETE
     # -----------------------------------------------------
+
+    audit_logged = True
 
     try:
 
         log = frappe.get_doc({
-
             "doctype": "IFSC Code Managment Log",
-
             "ifsc_code": str(bank_identifier),
-
             "bank_code": str(bank_code),
-
             "branch_code": str(branch_code),
-
             "delete_by_user": frappe.session.user
-
         })
 
         log.flags.ignore_permissions = True
 
         log.insert(ignore_permissions=True)
-
         log.submit()
 
-        frappe.cache.delete_value(cache_key)
-
-        return {
-
-            "success": True,
-
-            "audit_logged": True,
-
-            "message": (
-                f"IFSC Code {ifsc_code} deleted successfully."
-            )
-
-        }
-
     except Exception:
+
+        audit_logged = False
 
         frappe.log_error(
             frappe.get_traceback(),
             "IFSC Deletion Audit Log Failed"
         )
 
-        frappe.cache.delete_value(cache_key)
+    # Clear fetch cache
+    frappe.cache().delete_value(cache_key)
 
-        return {
-
-            "success": True,
-
-            "audit_logged": False,
-
-            "message": (
-                f"IFSC Code {ifsc_code} was deleted successfully, "
-                "but audit log creation failed. "
-                "Please contact the administrator."
+    return {
+        "success": True,
+        "audit_logged": audit_logged,
+        "message": (
+            "IFSC record deleted successfully."
+            if audit_logged
+            else (
+                "IFSC record deleted successfully, "
+                "but audit log creation failed. Please check Error Log."
             )
-
-        }
+        )
+    }
