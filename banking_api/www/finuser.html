@@ -548,6 +548,11 @@ function getCookie(name) {
 }
 const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
 const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_CHECKER", "BOM_CHECKER"]);
+const ROLE_PAIR_MAP = {
+  "BO_MAKER": ["BOM_CHECKER"],
+  "BOM_CHECKER": ["BO_MAKER"],
+  "BO_CHECKER": ["BOM_CHECKER", "BO_MAKER"],
+};
 const USERS_CACHE = {};
 let RESIGNED_CACHE = null;
 let currentTab = "branches"; // 'branches' | 'users'
@@ -1726,20 +1731,17 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   $("dm-to-date").value = "";
   $("dm-remarks").value = "";
 
-  // Populate current & new role options (only Maker / Checker roles, excluding current role)
+  // Populate paired New Role options (BO_MAKER <-> BOM_CHECKER)
   const userObj = ALL_USERS.find(x => x.user_id === userId) || {};
   const resolvedRole = String(currentRole || userObj.role_id || "").trim();
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
   const resolvedUpper = resolvedRole.toUpperCase();
-  dmNewRolesList = allRoles.filter(r => {
-    const up = String(r || "").trim().toUpperCase();
-    return up && up !== resolvedUpper && (up.includes("MAKER") || up.includes("CHECKER"));
-  });
-  if ($("dm-new-role")) $("dm-new-role").value = "";
+  dmNewRolesList = ROLE_PAIR_MAP[resolvedUpper] ? [...ROLE_PAIR_MAP[resolvedUpper]] : [];
+  if ($("dm-new-role")) $("dm-new-role").value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
   const newRoleInput = $("dm-new-role-search");
   if (newRoleInput) {
-    newRoleInput.value = "";
-    newRoleInput.placeholder = dmNewRolesList.length ? "Search or select New Role..." : "No Maker / Checker roles available";
+    newRoleInput.value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+    newRoleInput.placeholder = dmNewRolesList.length ? "Search or select New Role..." : "No paired role available";
     newRoleInput.disabled = !dmNewRolesList.length;
   }
   setNewRoleDropdownOpen(false);
