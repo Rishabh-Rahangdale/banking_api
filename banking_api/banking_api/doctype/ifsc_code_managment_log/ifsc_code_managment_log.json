@@ -11,6 +11,7 @@
   "column_break_ppfc",
   "branch_code",
   "delete_by_user",
+  "deleted_by_user_name",
   "amended_from"
  ],
  "fields": [
@@ -51,13 +52,18 @@
    "fieldname": "delete_by_user",
    "fieldtype": "Data",
    "label": "Delete By User"
+  },
+  {
+   "fieldname": "deleted_by_user_name",
+   "fieldtype": "Data",
+   "label": "User Name"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-04 11:53:35.232011",
+ "modified": "2026-12-05 12:42:05.589670",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "IFSC Code Managment Log",
