@@ -905,11 +905,26 @@ def _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=None
     return clean_sol, clean_checker, clean_remarks
 
 
-# create_deputation_request: BM creates temporary deputation request in Employee finuser_items child table.
+DEPUTATION_ACTIONS = ("Deputation", "Deputation & Role Update")
+
+
+# create_deputation_request: BM creates temporary deputation (or combined Deputation & Role Update) in Employee finuser_items.
 @frappe.whitelist()
-def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date, to_date, remarks=None, checker_id=None):
+def create_deputation_request(
+    user_id,
+    current_sol_id,
+    depute_sol_id,
+    from_date,
+    to_date,
+    remarks=None,
+    checker_id=None,
+    old_role_id=None,
+    new_role_id=None,
+    old_work_class=None,
+    new_work_class=None,
+):
     """
-    Creates a new Deputation item under Employee.finuser_items child table.
+    Creates a new Deputation (or combined Deputation & Role Update) item under Employee.finuser_items child table.
     """
     if not user_id or not current_sol_id or not depute_sol_id or not from_date or not to_date:
         frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
@@ -922,13 +937,27 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
     if str(to_date) < str(from_date):
         frappe.throw(_("To Date cannot be before From Date."))
 
+    old_role = str(old_role_id or "").strip() or _get_finacle_user_role(user_id)
+    new_role = str(new_role_id or "").strip()
+    old_wc = str(old_work_class or "").strip()
+    new_wc = str(new_work_class or "").strip()
+    include_role = bool(new_role and new_role.upper() != old_role.upper())
+
+    if include_role:
+        _validate_bo_bom_role_transition(old_role, new_role)
+        if not new_wc:
+            if not old_wc:
+                old_wc = _get_finacle_current_work_class(user_id)
+            new_wc = _resolve_work_class_for_role(new_role) or old_wc
+
     emp_name = _get_employee_by_user_id(user_id)
     if not emp_name:
         frappe.throw(_("No active Employee record found linked to Finacle User {0}.").format(user_id))
 
     emp_doc = frappe.get_doc("Employee", emp_name)
-    emp_doc.append("finuser_items", {
-        "action_type": "Deputation",
+    action_type = "Deputation & Role Update" if include_role else "Deputation"
+    item_row = {
+        "action_type": action_type,
         "status": "Pending Checker Approval",
         "current_sol_id": current_sol_id,
         "depute_sol_id": str(depute_sol_id).strip(),
@@ -938,14 +967,24 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
         "maker_id": frappe.session.user,
         "maker_datetime": frappe.utils.now_datetime(),
         "checker_id": clean_checker,
-    })
+    }
+    if include_role:
+        item_row.update({
+            "old_role_id": old_role,
+            "new_role_id": new_role,
+            "old_work_class": old_wc,
+            "new_work_class": new_wc,
+        })
+
+    emp_doc.append("finuser_items", item_row)
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or user_id
+    role_note = f", Role: {old_role or 'N/A'} → {new_role}" if include_role else ""
     _notify_deputation_users(
         recipients=[clean_checker],
-        subject=_("Deputation Approval Pending: {0}").format(emp_title),
-        message=_("New deputation request for {0} (SOL {1} → {2}, {3} to {4}) submitted by {5}. Remarks: {6}").format(
-            emp_title, current_sol_id, depute_sol_id, from_date, to_date, frappe.session.user, clean_remarks
+        subject=_("{0} Pending: {1}").format(action_type, emp_title),
+        message=_("New {0} request for {1} (SOL {2} → {3}, {4} to {5}{6}) submitted by {7}. Remarks: {8}").format(
+            action_type, emp_title, current_sol_id, depute_sol_id, from_date, to_date, role_note, frappe.session.user, clean_remarks
         ),
         reference_name=emp_doc.name,
     )
@@ -953,7 +992,7 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
     return {
         "status": "success",
         "employee": emp_doc.name,
-        "message": _("Deputation request for {0} submitted to Checker ({1}) for approval.").format(emp_title, clean_checker)
+        "message": _("{0} request for {1} submitted to Checker ({2}) for approval.").format(action_type, emp_title, clean_checker)
     }
 
 
@@ -1148,18 +1187,17 @@ def approve_finuser_item(employee, row_name, remarks):
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
     row.checker_remarks = remarks
-    row.status = "Active" if row.action_type == "Deputation" else "Approved"
+    row.status = "Active" if row.action_type in DEPUTATION_ACTIONS else "Approved"
 
-    if row.action_type == "Deputation":
-        finacle_user_id = emp_doc.user_id or emp_doc.name
+    finacle_user_id = emp_doc.user_id or emp_doc.name
+    if row.action_type in DEPUTATION_ACTIONS:
         _update_finacle_sol(
             user_id=finacle_user_id,
             target_sol=row.depute_sol_id,
             current_sol=row.current_sol_id,
             action="Deputation"
         )
-    elif row.action_type in ROLE_WORKCLASS_ACTIONS:
-        finacle_user_id = emp_doc.user_id or emp_doc.name
+    if row.action_type in ROLE_WORKCLASS_ACTIONS or row.action_type == "Deputation & Role Update":
         new_role = row.new_role_id if (row.new_role_id and row.new_role_id != row.old_role_id) else None
         new_wc = row.new_work_class if (row.new_work_class and row.new_work_class != row.old_work_class) else None
         if new_role and not new_wc:
@@ -1169,16 +1207,21 @@ def approve_finuser_item(employee, row_name, remarks):
             if resolved_wc and resolved_wc != (row.old_work_class or ""):
                 new_wc = resolved_wc
                 row.new_work_class = resolved_wc
-        _update_finacle_role_workclass(
-            user_id=finacle_user_id,
-            old_role=row.old_role_id,
-            new_role=new_role,
-            new_work_class=new_wc,
-        )
+        if new_role or new_wc:
+            _update_finacle_role_workclass(
+                user_id=finacle_user_id,
+                old_role=row.old_role_id,
+                new_role=new_role,
+                new_work_class=new_wc,
+            )
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
-    if row.action_type == "Deputation":
+    if row.action_type == "Deputation & Role Update":
+        msg = _("Deputation & Role Update for {0} approved successfully! SOL ({1}) and Role ({2}) updated in Finacle.").format(
+            emp_title, row.depute_sol_id, row.new_role_id
+        )
+    elif row.action_type == "Deputation":
         msg = _("Deputation request for {0} approved successfully! SOL updated to {1} in Finacle.").format(emp_title, row.depute_sol_id)
     elif row.action_type in ROLE_WORKCLASS_ACTIONS:
         msg = _("{0} for {1} approved successfully! Finacle updated.").format(row.action_type, emp_title)
@@ -1236,7 +1279,7 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type != "Deputation" or row.status != "Active" or row.is_reversed:
+    if not row or row.action_type not in DEPUTATION_ACTIONS or row.status != "Active" or row.is_reversed:
         frappe.throw(_("Only active deputations can be reversed."))
 
     allowed_sols = get_user_allowed_sol_ids()
@@ -1289,7 +1332,7 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type != "Deputation" or row.status != "Active" or row.is_reversed:
+    if not row or row.action_type not in DEPUTATION_ACTIONS or row.status != "Active" or row.is_reversed:
         frappe.throw(_("Only active deputations can be extended."))
 
     allowed_sols = get_user_allowed_sol_ids()
@@ -1541,7 +1584,7 @@ def process_deputation_daily_scheduler():
                item.depute_sol_id, item.current_sol_id, item.to_date, item.maker_id, item.checker_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
-        WHERE item.action_type = 'Deputation'
+        WHERE item.action_type IN ('Deputation', 'Deputation & Role Update')
           AND item.status = 'Active'
           AND item.to_date = %s
           AND IFNULL(item.is_reversed, 0) = 0
@@ -1565,7 +1608,7 @@ def process_deputation_daily_scheduler():
                item.maker_id, item.checker_id, DATE(IFNULL(item.maker_datetime, item.creation)) as submitted_on
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
-        WHERE item.action_type = 'Deputation'
+        WHERE item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update')
           AND item.status = 'Pending Checker Approval'
           AND DATE(IFNULL(item.maker_datetime, item.creation)) <= %s
     """, (inactivity_cutoff,), as_dict=True)
@@ -1598,7 +1641,7 @@ def process_deputation_daily_scheduler():
                item.current_sol_id, item.depute_sol_id, item.maker_id, item.checker_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
-        WHERE item.action_type = 'Deputation'
+        WHERE item.action_type IN ('Deputation', 'Deputation & Role Update')
           AND item.status = 'Active'
           AND item.to_date < %s
           AND IFNULL(item.is_reversed, 0) = 0
@@ -1635,9 +1678,9 @@ def _fetch_checker_deputation_items(status, allowed_sols):
     """Fetches FinUser Item rows for Checker drawer filtered by status and allowed SOL IDs."""
     extra_cond = " AND IFNULL(item.is_reversed, 0) = 0 " if status == "Active" else ""
     if status == "Pending Checker Approval":
-        action_cond = " item.action_type IN ('Deputation', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
+        action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
     else:
-        action_cond = " item.action_type = 'Deputation' "
+        action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update') "
     query = f"""
         SELECT 
             item.name as row_name,
