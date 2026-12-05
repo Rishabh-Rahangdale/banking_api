@@ -517,7 +517,8 @@ def _apply_penalty_recovery_split(data):
 	has_interest = any(_is_interest_row(r) for r in rows)
 
 	if has_ip or has_interest:
-		rows = [r for r in rows if not r.pop("_hide_penalty_closure", None)]
+		for r in rows:
+			r.pop("_hide_penalty_closure", None)
 	else:
 		# Fallback: previous behavior when no IP/interest row is available
 		out = []
@@ -533,6 +534,10 @@ def _apply_penalty_recovery_split(data):
 			if pending_penalty > 0:
 				row = dict(row)
 				try:
+					next_dr = float(row.get("TRANSACTION DEBIT AMOUNT") or 0)
+				except Exception:
+					next_dr = 0.0
+				try:
 					next_cr = float(row.get("TRANSACTION CREDIT AMOUNT") or 0)
 				except Exception:
 					next_cr = 0.0
@@ -540,8 +545,14 @@ def _apply_penalty_recovery_split(data):
 					next_bal = float(row.get("BALANCE") or 0)
 				except Exception:
 					next_bal = 0.0
-				row["TRANSACTION CREDIT AMOUNT"] = next_cr - pending_penalty
-				row["BALANCE"] = next_bal - pending_penalty
+				if next_cr > 0:
+					row["TRANSACTION CREDIT AMOUNT"] = next_cr - pending_penalty
+					row["BALANCE"] = next_bal - pending_penalty
+				elif next_dr > 0:
+					row["TRANSACTION DEBIT AMOUNT"] = next_dr - pending_penalty
+					row["BALANCE"] = next_bal - pending_penalty
+				else:
+					row["BALANCE"] = next_bal - pending_penalty
 				pending_penalty = 0.0
 
 			if "Closure proceeds credited to" in particulars and penalty > 0:
@@ -586,7 +597,7 @@ def _apply_penalty_recovery_split(data):
 
 				out.append(deduction_row)
 				pending_penalty = penalty
-				# out.append(closure_row)
+				out.append(closure_row)
 			else:
 				out.append(row)
 
@@ -635,6 +646,7 @@ def _apply_penalty_recovery_split(data):
 		first_ip = min(ip_indexes)
 		# follow upward: adjust amount and balance on rows above the IP row
 		for i in range(0, first_ip):
+			is_closure = "Closure proceeds credited to" in str(rows[i].get("PARTICULARS") or "")
 			try:
 				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
 			except Exception:
@@ -651,27 +663,9 @@ def _apply_penalty_recovery_split(data):
 				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
 			if dr > 0:
 				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
-			rows[i]["BALANCE"] = bal - deducted_total
-		# also cascade to rows below to keep running balance consistent
-		last_ip = max(ip_indexes)
-		for i in range(last_ip + 1, len(rows)):
-			try:
-				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
-			except Exception:
-				dr = 0.0
-			try:
-				cr = float(rows[i].get("TRANSACTION CREDIT AMOUNT") or 0)
-			except Exception:
-				cr = 0.0
-			try:
-				bal = float(rows[i].get("BALANCE") or 0)
-			except Exception:
-				bal = 0.0
-			if cr > 0:
-				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
-			if dr > 0:
-				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
-			rows[i]["BALANCE"] = bal - deducted_total
+			if not is_closure:
+				rows[i]["BALANCE"] = bal - deducted_total
+		# rows below IP are left unchanged
 
 	return rows
 
