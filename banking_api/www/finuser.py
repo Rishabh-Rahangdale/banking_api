@@ -827,9 +827,10 @@ def get_branch_checkers(sol_id):
     return {"checkers": rows}
 
 
-BO_BOM_ACTION_ROLES = {"BO_MAKER", "BO_CHECKER", "BOM_CHECKER"}
+BO_BOM_ACTION_ROLES = {"BO_MAKER", "BO_MAKER_HO", "BO_CHECKER", "BOM_CHECKER"}
 BO_BOM_ROLE_TRANSITIONS = {
     "BO_MAKER": {"BOM_CHECKER"},
+    "BO_MAKER_HO": {"BOM_CHECKER"},
     "BOM_CHECKER": {"BO_MAKER"},
     "BO_CHECKER": {"BO_MAKER", "BOM_CHECKER"},
 }
