@@ -447,6 +447,144 @@ def fetch_ifsc_data(
 # DELETE BRBIC RECORD
 # =========================================================
 
+# @frappe.whitelist()
+# def delete_ifsc_record(ifsc_code):
+#     """Delete a fetched BRBIC record and create an audit log."""
+
+#     check_ifsc_management_access()
+
+#     ifsc_code = validate_ifsc(ifsc_code)
+
+#     # Verify that this user previously fetched this IFSC
+#     cache_key = get_fetch_cache_key(ifsc_code)
+
+#     if not frappe.cache().get_value(cache_key):
+#         frappe.throw(
+#             _("Please fetch this BRBIC record before deleting it.")
+#         )
+
+#     conn = None
+#     cursor = None
+
+#     try:
+
+#         conn = db_connection()
+#         cursor = conn.cursor()
+
+#         # Fetch actual values from PostgreSQL.
+#         # Do not trust values supplied by the frontend.
+
+#         cursor.execute(
+#             """
+#             SELECT
+#                 bank_identifier,
+#                 bank_code,
+#                 branch_code
+#             FROM tbaadm.brbic
+#             WHERE bank_identifier = %(ifsc_code)s
+#             """,
+#             {
+#                 "ifsc_code": ifsc_code
+#             }
+#         )
+
+#         record = cursor.fetchone()
+
+#         if not record:
+#             frappe.throw(
+#                 _("IFSC record does not exist in BRBIC.")
+#             )
+
+#         bank_identifier, bank_code, branch_code = record
+
+#         # Existing deletion protection
+#         validate_protected_record(
+#             bank_code=bank_code,
+#             bank_identifier=bank_identifier
+#         )
+
+#         # Delete the BRBIC record
+#         cursor.execute(
+#             """
+#             DELETE FROM tbaadm.brbic
+#             WHERE bank_identifier = %(ifsc_code)s
+#             """,
+#             {
+#                 "ifsc_code": ifsc_code
+#             }
+#         )
+
+#         deleted_count = cursor.rowcount
+
+#         if deleted_count == 0:
+#             frappe.throw(
+#                 _("No BRBIC record was deleted.")
+#             )
+
+#         conn.commit()
+
+#     except Exception:
+
+#         if conn:
+#             conn.rollback()
+
+#         raise
+
+#     finally:
+
+#         if cursor:
+#             cursor.close()
+
+#         if conn:
+#             conn.close()
+
+#     # -----------------------------------------------------
+#     # CREATE AUDIT LOG AFTER SUCCESSFUL DELETE
+#     # -----------------------------------------------------
+
+#     audit_logged = True
+
+#     try:
+
+#         log = frappe.get_doc({
+#             "doctype": "IFSC Code Managment Log",
+#             "ifsc_code": str(bank_identifier),
+#             "bank_code": str(bank_code),
+#             "branch_code": str(branch_code),
+#             "delete_by_user": frappe.session.user
+#         })
+
+#         log.flags.ignore_permissions = True
+
+#         log.insert(ignore_permissions=True)
+#         log.submit()
+
+#     except Exception:
+
+#         audit_logged = False
+
+#         frappe.log_error(
+#             frappe.get_traceback(),
+#             "IFSC Deletion Audit Log Failed"
+#         )
+
+#     # Clear fetch cache
+#     frappe.cache().delete_value(cache_key)
+
+#     return {
+#         "success": True,
+#         "audit_logged": audit_logged,
+#         "message": (
+#             "IFSC record deleted successfully."
+#             if audit_logged
+#             else (
+#                 "IFSC record deleted successfully, "
+#                 "but audit log creation failed. Please check Error Log."
+#             )
+#         )
+#     }
+
+
 @frappe.whitelist()
 def delete_ifsc_record(ifsc_code):
     """Delete a fetched BRBIC record and create an audit log."""
@@ -471,9 +609,7 @@ def delete_ifsc_record(ifsc_code):
         conn = db_connection()
         cursor = conn.cursor()
 
-        # Fetch actual values from PostgreSQL.
-        # Do not trust values supplied by the frontend.
-
+        # Fetch actual values from PostgreSQL
         cursor.execute(
             """
             SELECT
@@ -539,6 +675,18 @@ def delete_ifsc_record(ifsc_code):
             conn.close()
 
     # -----------------------------------------------------
+    # GET LOGGED-IN USER DETAILS
+    # -----------------------------------------------------
+
+    delete_by_user = frappe.session.user
+
+    deleted_by_user_name = frappe.db.get_value(
+        "User",
+        {"name": delete_by_user},
+        "full_name"
+    )
+
+    # -----------------------------------------------------
     # CREATE AUDIT LOG AFTER SUCCESSFUL DELETE
     # -----------------------------------------------------
 
@@ -551,7 +699,8 @@ def delete_ifsc_record(ifsc_code):
             "ifsc_code": str(bank_identifier),
             "bank_code": str(bank_code),
             "branch_code": str(branch_code),
-            "delete_by_user": frappe.session.user
+            "delete_by_user": delete_by_user,
+            "deleted_by_user_name": deleted_by_user_name or delete_by_user
         })
 
         log.flags.ignore_permissions = True
