@@ -646,8 +646,7 @@ def _apply_penalty_recovery_split(data):
 		first_ip = min(ip_indexes)
 		# follow upward: adjust amount and balance on rows above the IP row
 		for i in range(0, first_ip):
-			if "Closure proceeds credited to" in str(rows[i].get("PARTICULARS") or ""):
-				continue
+			is_closure = "Closure proceeds credited to" in str(rows[i].get("PARTICULARS") or "")
 			try:
 				dr = float(rows[i].get("TRANSACTION DEBIT AMOUNT") or 0)
 			except Exception:
@@ -664,7 +663,8 @@ def _apply_penalty_recovery_split(data):
 				rows[i]["TRANSACTION CREDIT AMOUNT"] = cr - deducted_total
 			if dr > 0:
 				rows[i]["TRANSACTION DEBIT AMOUNT"] = dr - deducted_total
-			rows[i]["BALANCE"] = bal - deducted_total
+			if not is_closure:
+				rows[i]["BALANCE"] = bal - deducted_total
 		# rows below IP are left unchanged
 
 	return rows
