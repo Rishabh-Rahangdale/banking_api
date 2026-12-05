@@ -35,14 +35,102 @@ def check_ifsc_management_access():
 # DATABASE CONNECTION
 # =========================================================
 
+# def db_connection():
+#     """Connect to external PostgreSQL (Finacle) using Finacle Settings."""
+
+#     try:
+#         creds = frappe.get_single("Finacle Settings")
+
+#         port = int(creds.port) if creds.port else 5432
+
+#         conn = psycopg2.connect(
+#             host=creds.host,
+#             port=port,
+#             user=creds.user,
+#             password=creds.get_password("password"),
+#             database=creds.database_name
+#         )
+
+#         # Return PostgreSQL DATE values as strings.
+
+#         DATE_AS_STRING = new_type(
+#             (1082,),
+#             "DATE_AS_STRING",
+#             lambda value, cursor: value
+#         )
+
+#         # Return PostgreSQL TIMESTAMP values as strings.
+
+#         TIMESTAMP_AS_STRING = new_type(
+#             (1114,),
+#             "TIMESTAMP_AS_STRING",
+#             lambda value, cursor: value
+#         )
+
+#         # Return PostgreSQL TIMESTAMPTZ values as strings.
+
+#         TIMESTAMPTZ_AS_STRING = new_type(
+#             (1184,),
+#             "TIMESTAMPTZ_AS_STRING",
+#             lambda value, cursor: value
+#         )
+
+#         register_type(DATE_AS_STRING, conn)
+#         register_type(TIMESTAMP_AS_STRING, conn)
+#         register_type(TIMESTAMPTZ_AS_STRING, conn)
+
+#         return conn
+
+#     except Exception as e:
+
+#         frappe.log_error(
+#             frappe.get_traceback(),
+#             "PostgreSQL Connection Failed"
+#         )
+
+#         frappe.throw(
+#             _("Database Connection Error: {0}").format(str(e))
+#         )
+
+
+# =========================================================
+# DATABASE CONNECTION
+# =========================================================
+
 def db_connection():
-    """Connect to external PostgreSQL (Finacle) using Finacle Settings."""
+    """Connect to PostgreSQL using the database selected in Sahayog Settings."""
 
     try:
-        creds = frappe.get_single("Finacle Settings")
+        # Step 1: Get selected database from Sahayog Settings
+        settings = frappe.get_single("Sahayog Settings")
+
+        database_name = settings.ifsc_code_database
+
+        if not database_name:
+            frappe.throw(
+                _("Please configure IFSC Code Database in Sahayog Settings.")
+            )
+
+        # Step 2: Find matching Database Configuration
+        config_name = frappe.db.get_value(
+            "Database Configuration",
+            {"database_name": database_name},
+            "name"
+        )
+
+        if not config_name:
+            frappe.throw(
+                _("No Database Configuration found for database: {0}").format(
+                    database_name
+                )
+            )
+
+        # Step 3: Fetch matching database credentials
+        creds = frappe.get_doc("Database Configuration", config_name)
 
         port = int(creds.port) if creds.port else 5432
 
+        # Step 4: Establish PostgreSQL connection
         conn = psycopg2.connect(
             host=creds.host,
             port=port,
@@ -51,24 +139,21 @@ def db_connection():
             database=creds.database_name
         )
 
-        # Return PostgreSQL DATE values as strings.
-
+        # Step 5: Return PostgreSQL DATE values as strings
         DATE_AS_STRING = new_type(
             (1082,),
             "DATE_AS_STRING",
             lambda value, cursor: value
         )
 
-        # Return PostgreSQL TIMESTAMP values as strings.
-
+        # Return PostgreSQL TIMESTAMP values as strings
         TIMESTAMP_AS_STRING = new_type(
             (1114,),
             "TIMESTAMP_AS_STRING",
             lambda value, cursor: value
         )
 
-        # Return PostgreSQL TIMESTAMPTZ values as strings.
-
+        # Return PostgreSQL TIMESTAMPTZ values as strings
         TIMESTAMPTZ_AS_STRING = new_type(
             (1184,),
             "TIMESTAMPTZ_AS_STRING",
@@ -85,7 +170,7 @@ def db_connection():
 
         frappe.log_error(
             frappe.get_traceback(),
-            "PostgreSQL Connection Failed"
+            "IFSC PostgreSQL Connection Failed"
         )
 
         frappe.throw(
