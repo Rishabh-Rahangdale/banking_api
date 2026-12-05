@@ -828,6 +828,24 @@ def get_branch_checkers(sol_id):
 
 
 BO_BOM_ACTION_ROLES = {"BO_MAKER", "BO_CHECKER", "BOM_CHECKER"}
+BO_BOM_ROLE_TRANSITIONS = {
+    "BO_MAKER": {"BOM_CHECKER"},
+    "BOM_CHECKER": {"BO_MAKER"},
+    "BO_CHECKER": {"BO_MAKER", "BOM_CHECKER"},
+}
+
+
+def _validate_bo_bom_role_transition(old_role, new_role):
+    """Enforces BO_MAKER <-> BOM_CHECKER pairing and BO/BOM role eligibility."""
+    old_up = str(old_role or "").strip().upper()
+    new_up = str(new_role or "").strip().upper()
+    if old_up and old_up not in BO_BOM_ACTION_ROLES:
+        frappe.throw(_("Role Update is allowed only for BO Maker, BO Checker, and BOM Checker users."))
+    if old_up in BO_BOM_ROLE_TRANSITIONS and new_up not in BO_BOM_ROLE_TRANSITIONS[old_up]:
+        allowed = ", ".join(sorted(BO_BOM_ROLE_TRANSITIONS[old_up]))
+        frappe.throw(_("For current role {0}, New Role must be {1}.").format(old_up, allowed))
+    if new_up not in BO_BOM_ACTION_ROLES:
+        frappe.throw(_("Only BO Maker / BOM Checker roles can be selected for Role Update."))
 
 
 def _get_finacle_user_role(user_id):
@@ -1012,14 +1030,14 @@ def create_role_workclass_request(
 
     current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=user_id)
 
-    old_role = str(old_role_id or "").strip()
+    old_role = str(old_role_id or "").strip() or _get_finacle_user_role(user_id)
     new_role = str(new_role_id or "").strip()
     old_wc = str(old_work_class or "").strip()
     new_wc = str(new_work_class or "").strip()
 
     role_changed = bool(new_role and new_role.upper() != old_role.upper())
-    if role_changed and ("MAKER" not in new_role.upper() and "CHECKER" not in new_role.upper()):
-        frappe.throw(_("Only Maker or Checker roles can be selected for Role Update."))
+    if role_changed:
+        _validate_bo_bom_role_transition(old_role, new_role)
 
     if role_changed and not new_wc:
         if not old_wc:
