@@ -547,10 +547,10 @@ function getCookie(name) {
   return v ? v[2] : null;
 }
 const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
-const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_MAKER_HO", "BO_CHECKER", "BOM_CHECKER"]);
+const EXCLUDED_ACTION_SOLS = new Set(["1000"]);
+const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_CHECKER", "BOM_CHECKER"]);
 const ROLE_PAIR_MAP = {
   "BO_MAKER": ["BOM_CHECKER"],
-  "BO_MAKER_HO": ["BOM_CHECKER"],
   "BOM_CHECKER": ["BO_MAKER"],
   "BO_CHECKER": ["BOM_CHECKER", "BO_MAKER"],
 };
@@ -980,7 +980,8 @@ function render() {
   
   $("list").innerHTML = rows.length ? rows.map(u => {
     const initials = (u.name || u.user_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
-    const isBoBom = ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
+    const userSol = String(u.sol_id || cur || '').trim();
+    const isBoBom = !EXCLUDED_ACTION_SOLS.has(userSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
     return `
       <div class="u">
         <div class="av">${initials}</div>
@@ -1488,7 +1489,9 @@ function openUserModal(uid, roleId, tr) {
   }
 
   if ($("um-history-btn")) {
-    $("um-history-btn").style.display = ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase()) ? "" : "none";
+    const uSol = String(u.sol_id || cur || '').trim();
+    const showHist = !EXCLUDED_ACTION_SOLS.has(uSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
+    $("um-history-btn").style.display = showHist ? "" : "none";
   }
 
   const btn = $("um-update");
@@ -1858,11 +1861,11 @@ function filterDeputeBranches(val) {
   const q = String(val || "").trim().toLowerCase();
   const curSol = $("dm-current-sol").value.trim();
 
-  // Filter Sahayog Branches matching SOL ID or Branch Name (excluding current SOL)
+  // Filter Sahayog Branches matching SOL ID or Branch Name (excluding current SOL and HO 1000)
   const matches = ALL_SAHAYOG_BRANCHES.filter(b => {
     const code = String(b.code || "").trim();
     const name = String(b.name || "").trim().toLowerCase();
-    if (code === curSol) return false;
+    if (code === curSol || EXCLUDED_ACTION_SOLS.has(code)) return false;
     if (!q) return true;
     return code.includes(q) || name.includes(q);
   }).slice(0, 30);
@@ -1960,9 +1963,17 @@ if ($("dm-submit")) {
     const doDep = dmActiveMode === "deputation" || dmActiveMode === "both";
     const doRole = dmActiveMode === "role" || dmActiveMode === "both";
 
+    if (EXCLUDED_ACTION_SOLS.has(String(currentSol || "").trim())) {
+      showActionAlert("error", "Not Allowed", "Head Office (SOL 1000) is excluded from Deputation and Role Update actions.");
+      return;
+    }
     if (doDep) {
       if (!deputeSol || !fromDate || !toDate) {
         showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
+        return;
+      }
+      if (EXCLUDED_ACTION_SOLS.has(deputeSol)) {
+        showActionAlert("error", "Not Allowed", "Head Office (SOL 1000) cannot be selected as Depute Branch.");
         return;
       }
       if (deputeSol === currentSol) {
