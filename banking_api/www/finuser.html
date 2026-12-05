@@ -547,6 +547,7 @@ function getCookie(name) {
   return v ? v[2] : null;
 }
 const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
+const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_CHECKER", "BOM_CHECKER"]);
 const USERS_CACHE = {};
 let RESIGNED_CACHE = null;
 let currentTab = "branches"; // 'branches' | 'users'
@@ -985,7 +986,7 @@ function render() {
           <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
           <div style="display:flex;gap:4px;align-items:center;">
             <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
-            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
+            ${CAN_CREATE_DEPUTATION && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase()) ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
           </div>
         </div>
       </div>
