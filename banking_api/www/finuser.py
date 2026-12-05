@@ -1425,8 +1425,18 @@ def _resolve_finacle_user_id(cur, user_id):
         fin_uid = fin_uid.split("@")[0]
     digits = re.sub(r"^[^\d]*0*", "", fin_uid)
     cur.execute(
-        "SELECT user_id FROM finfadm.urm_upr_coreserver WHERE user_id = %s OR user_id LIKE %s OR user_id LIKE %s LIMIT 1;",
-        (fin_uid, f"%{digits}", f"SAH%{digits}"),
+        """
+        SELECT user_id
+        FROM finfadm.urm_upr_coreserver
+        WHERE user_id = %s OR user_id LIKE %s OR user_id LIKE %s
+        ORDER BY CASE
+            WHEN user_id = %s THEN 0
+            WHEN user_id LIKE %s THEN 1
+            ELSE 2
+        END
+        LIMIT 1;
+        """,
+        (fin_uid, f"SAH%{digits}", f"%{digits}", fin_uid, f"SAH%{digits}"),
     )
     row = cur.fetchone()
     return row[0] if (row and row[0]) else fin_uid
@@ -1453,9 +1463,21 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
         if current_sol:
             query = "UPDATE finfadm.urm_upr_coreserver SET sol_id = %s WHERE user_id = %s AND sol_id = %s;"
             cur.execute(query, (str(target_sol).strip(), fin_uid, str(current_sol).strip()))
+            if cur.rowcount == 0:
+                cur.execute("SELECT sol_id FROM finfadm.urm_upr_coreserver WHERE user_id = %s LIMIT 1;", (fin_uid,))
+                existing = cur.fetchone()
+                if not existing:
+                    raise Exception(f"User {fin_uid} not found in finfadm.urm_upr_coreserver.")
+                actual_sol = str(existing[0] or "").strip()
+                if actual_sol == str(target_sol).strip():
+                    pass
+                else:
+                    raise Exception(f"Current Finacle SOL for {fin_uid} is '{actual_sol}' (expected '{str(current_sol).strip()}').")
         else:
             query = "UPDATE finfadm.urm_upr_coreserver SET sol_id = %s WHERE user_id = %s;"
             cur.execute(query, (str(target_sol).strip(), fin_uid))
+            if cur.rowcount == 0:
+                raise Exception(f"User {fin_uid} not found in finfadm.urm_upr_coreserver.")
 
         conn.commit()
         conn.close()
