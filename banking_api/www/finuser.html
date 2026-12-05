@@ -2002,32 +2002,31 @@ if ($("dm-submit")) {
     };
 
     try {
-      const msgs = [];
+      let res, data, result, failDefault;
       if (doDep) {
-        const { res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_deputation_request", {
+        const depPayload = {
           user_id: userId, current_sol_id: currentSol, depute_sol_id: deputeSol,
           from_date: fromDate, to_date: toDate, checker_id: checkerId, remarks
-        });
-        if (!res.ok || result.status !== "success") {
-          showActionAlert("error", "Submission Failed", parseServerErrorMessage(data, "Failed to submit deputation request."));
-          return;
+        };
+        if (doRole) {
+          depPayload.old_role_id = oldRole;
+          depPayload.new_role_id = newRole;
         }
-        msgs.push(result.message || "Deputation request submitted.");
-      }
-      if (doRole) {
-        const { res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
+        ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_deputation_request", depPayload));
+        failDefault = doRole ? "Failed to submit Deputation & Role Update request." : "Failed to submit deputation request.";
+      } else {
+        ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
           user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
           new_role_id: newRole, checker_id: checkerId, remarks
-        });
-        if (!res.ok || result.status !== "success") {
-          const prefix = msgs.length ? `${msgs[0]} | Role request failed: ` : "";
-          showActionAlert("error", "Submission Failed", prefix + parseServerErrorMessage(data, "Failed to submit role update request."));
-          return;
-        }
-        msgs.push(result.message || "Role update request submitted.");
+        }));
+        failDefault = "Failed to submit role update request.";
+      }
+      if (!res.ok || result.status !== "success") {
+        showActionAlert("error", "Submission Failed", parseServerErrorMessage(data, failDefault));
+        return;
       }
       closeDeputeModal();
-      showActionAlert("success", "Request Submitted", msgs.join(" "));
+      showActionAlert("success", "Request Submitted", result.message || "Request submitted to Checker successfully.");
     } catch (err) {
       showActionAlert("error", "Network / Submission Error", err.message || "Something went wrong.");
     } finally {
@@ -2101,18 +2100,22 @@ function renderPendingList() {
 
   container.innerHTML = list.map(item => {
     const actionType = item.action_type || "Deputation";
-    const isDeputation = actionType === "Deputation";
+    const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
+    const hasRoleChange = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
     const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
     const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+    const roleLine = hasRoleChange
+      ? `<div${isDeputation ? ' style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;"' : ''}>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>`
+      : "";
     const bodyDetails = isDeputation
       ? `<div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(curBranch)}</b></div>
          <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(depBranch)}</b></div>
          <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
            <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
            <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-         </div>`
-      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>
-         ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}`;
+         </div>
+         ${roleLine}`
+      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
 
     return `
     <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
@@ -2270,27 +2273,31 @@ function openCheckerActionModal(action, employee, rowName) {
   confirmBtn.style.background = cfg.btnBg;
 
   const actionType = item.action_type || "Deputation";
-  const isDeputation = actionType === "Deputation";
-  if ((action === "approve" || action === "reject") && !isDeputation) {
+  const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
+  const isCombined = actionType === "Deputation & Role Update";
+  if ((action === "approve" || action === "reject") && actionType !== "Deputation") {
     title.textContent = action === "approve" ? `Approve ${actionType}` : `Reject ${actionType}`;
   }
 
   const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
   const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
   const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
+  const roleDiffLine = (item.new_role_id && item.new_role_id !== item.old_role_id)
+    ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>`
+    : '';
   const routeLine = isDeputation
     ? (action === "reverse"
         ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
-        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>`)
-    : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>`
-      + (item.new_role_id && item.new_role_id !== item.old_role_id
-        ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>` : '');
+        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${action === "approve" || action === "reject" ? roleDiffLine : ""}`)
+    : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>${roleDiffLine}`;
   const durationLine = isDeputation
     ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
     : '';
-  const noteHtml = (action === "approve" && !isDeputation)
-    ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
-    : cfg.note;
+  const noteHtml = (action === "approve" && isCombined)
+    ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID and Role details will be updated immediately upon confirmation.</div>'
+    : ((action === "approve" && !isDeputation)
+      ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
+      : cfg.note);
 
   summary.innerHTML = `
     <div><b>User:</b> ${escapeHtml(empName)}</div>
@@ -2463,7 +2470,7 @@ async function openHistoryModal(userId, userName) {
       else if (item.status === "Expired" || item.is_reversed) { statusColor = "#b45309"; statusBg = "#fef3c7"; }
 
       const actionType = item.action_type || "Deputation";
-      const isDeputation = actionType === "Deputation";
+      const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
       const makerDisplay = item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : (item.maker_id || "N/A");
       const checkerDisplay = item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : (item.checker_id || "");
       const makerRemarks = item.maker_remarks_clean !== undefined ? item.maker_remarks_clean : (item.remarks || "");
@@ -2471,16 +2478,20 @@ async function openHistoryModal(userId, userName) {
       const extensions = Array.isArray(item.extensions) ? item.extensions : [];
       const curBranchTxt = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
       const depBranchTxt = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+      const roleWcHtml = `
+        ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}
+        ${item.new_work_class && item.new_work_class !== item.old_work_class ? `<div>Work Class: <b>${escapeHtml(item.old_work_class || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_work_class)}</b></div>` : ""}
+      `;
       const detailsBox = isDeputation
         ? `<div>From SOL: <b>${escapeHtml(curBranchTxt)}</b></div>
            <div>To SOL: <b style="color:var(--acc);">${escapeHtml(depBranchTxt)}</b></div>
+           ${roleWcHtml}
            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
              <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
              <div>Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>
            </div>`
         : `<div>Branch / SOL: <b>${escapeHtml(curBranchTxt)}</b></div>
-           ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}
-           ${item.new_work_class && item.new_work_class !== item.old_work_class ? `<div>Work Class: <b>${escapeHtml(item.old_work_class || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_work_class)}</b></div>` : ""}
+           ${roleWcHtml}
            <div style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>`;
 
       return `
