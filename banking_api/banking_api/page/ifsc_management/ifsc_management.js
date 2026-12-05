@@ -1,25 +1,25 @@
 
 frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
-	const page = frappe.ui.make_app_page({
-		parent: wrapper,
-		title: 'IFSC Code Management',
-		single_column: true
-	});
+    const page = frappe.ui.make_app_page({
+        parent: wrapper,
+        title: 'IFSC Code Management',
+        single_column: true
+    });
 
-	// =====================================================
-	// ACCESS VALIDATION
-	// =====================================================
+    // =====================================================
+    // ACCESS VALIDATION
+    // =====================================================
 
-	const roles = frappe.user_roles || [];
-	const user = frappe.session.user;
+    const roles = frappe.user_roles || [];
+    const user = frappe.session.user;
 
-	if (
-		user !== "Administrator" &&
-		!roles.includes("IFSC Code Management") &&
-		!roles.includes("System Manager")
-	) {
-		page.main.html(`
+    if (
+        user !== "Administrator" &&
+        !roles.includes("IFSC Code Management") &&
+        !roles.includes("System Manager")
+    ) {
+        page.main.html(`
             <div style="padding:80px 20px;text-align:center;">
                 <div style="font-size:50px;margin-bottom:15px;">🔒</div>
                 <h3>Access Restricted</h3>
@@ -28,18 +28,21 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                 </p>
             </div>
         `);
-		return;
-	}
+        return;
+    }
 
-	// =====================================================
-	// LOAD PETITE-VUE
-	// =====================================================
+    // =====================================================
+    // LOAD PETITE-VUE
+    // =====================================================
 
-	frappe.require('/assets/sahayog/js/petite-vue.iife.js', () => {
+    frappe.require('/assets/sahayog/js/petite-vue.iife.js', () => {
 
-		page.main.html(`
+        page.main.html(`
 
             <style>
+                .page-head {
+                    display: none;
+                }
 
                 .ifsc-wrapper {
                     max-width: 1250px;
@@ -993,336 +996,336 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
         `);
 
 
-		// =================================================
-		// PETITE-VUE APPLICATION
-		// =================================================
+        // =================================================
+        // PETITE-VUE APPLICATION
+        // =================================================
 
-		PetiteVue.createApp({
+        PetiteVue.createApp({
 
-			$delimiters: ['[[', ']]'],
+            $delimiters: ['[[', ']]'],
 
-			// FORM STATE
+            // FORM STATE
 
-			query_type: '',
+            query_type: '',
 
-			ifsc_code: '',
-			bank_code: '',
-			branch_code: '',
+            ifsc_code: '',
+            bank_code: '',
+            branch_code: '',
 
-			// RESULT STATE
+            // RESULT STATE
 
-			columns: [],
-			results: [],
+            columns: [],
+            results: [],
 
-			show_results: false,
+            show_results: false,
 
-			// LOADING STATE
+            // LOADING STATE
 
-			loading: false,
-			deleting_ifsc: '',
+            loading: false,
+            deleting_ifsc: '',
 
-			request_id: 0,
+            request_id: 0,
 
-			// MESSAGE STATE
+            // MESSAGE STATE
 
-			error_message: '',
-			success_message: '',
+            error_message: '',
+            success_message: '',
 
 
-			// =============================================
-			// SELECT QUERY
-			// =============================================
+            // =============================================
+            // SELECT QUERY
+            // =============================================
 
-			selectQuery(query) {
+            selectQuery(query) {
 
-				this.query_type = query;
+                this.query_type = query;
 
-				this.resetForm();
+                this.resetForm();
 
-			},
+            },
 
 
-			// =============================================
-			// RESET FORM
-			// =============================================
+            // =============================================
+            // RESET FORM
+            // =============================================
 
-			resetForm() {
+            resetForm() {
 
-				this.request_id++;
+                this.request_id++;
 
-				this.loading = false;
-				this.deleting_ifsc = '';
+                this.loading = false;
+                this.deleting_ifsc = '';
 
-				this.ifsc_code = '';
-				this.bank_code = '';
-				this.branch_code = '';
+                this.ifsc_code = '';
+                this.bank_code = '';
+                this.branch_code = '';
 
-				this.columns = [];
-				this.results = [];
+                this.columns = [];
+                this.results = [];
 
-				this.show_results = false;
+                this.show_results = false;
 
-				this.error_message = '';
-				this.success_message = '';
+                this.error_message = '';
+                this.success_message = '';
 
-			},
+            },
 
 
-			// =============================================
-			// CLEAR FORM
-			// =============================================
+            // =============================================
+            // CLEAR FORM
+            // =============================================
 
-			clearForm() {
+            clearForm() {
 
-				this.resetForm();
+                this.resetForm();
 
-			},
+            },
 
 
-			// =============================================
-			// VALIDATE FORM
-			// =============================================
+            // =============================================
+            // VALIDATE FORM
+            // =============================================
 
-			validateForm() {
+            validateForm() {
 
-				this.error_message = '';
+                this.error_message = '';
 
-				if (!this.query_type) {
+                if (!this.query_type) {
 
-					this.error_message =
-						'Please select an operation first.';
+                    this.error_message =
+                        'Please select an operation first.';
 
-					return false;
+                    return false;
 
-				}
+                }
 
 
-				// IFSC CODE: MANDATORY ONLY
-				// No format, length or pattern validation.
+                // IFSC CODE: MANDATORY ONLY
+                // No format, length or pattern validation.
 
-				if (
-					this.query_type === 'ndt' ||
-					this.query_type === 'brbic'
-				) {
+                if (
+                    this.query_type === 'ndt' ||
+                    this.query_type === 'brbic'
+                ) {
 
-					if (!this.ifsc_code || !this.ifsc_code.trim()) {
+                    if (!this.ifsc_code || !this.ifsc_code.trim()) {
 
-						this.error_message =
-							'IFSC Code is mandatory.';
+                        this.error_message =
+                            'IFSC Code is mandatory.';
 
-						return false;
+                        return false;
 
-					}
+                    }
 
-				}
+                }
 
 
-				// BANK CODE AND BRANCH CODE: NUMERIC ONLY
+                // BANK CODE AND BRANCH CODE: NUMERIC ONLY
 
-				if (
-					this.query_type === 'bct' ||
-					this.query_type === 'ndt'
-				) {
+                if (
+                    this.query_type === 'bct' ||
+                    this.query_type === 'ndt'
+                ) {
 
-					if (
-						!this.bank_code ||
-						!/^\d+$/.test(this.bank_code)
-					) {
+                    if (
+                        !this.bank_code ||
+                        !/^\d+$/.test(this.bank_code)
+                    ) {
 
-						this.error_message =
-							'Bank Code is mandatory and must contain only numeric values.';
+                        this.error_message =
+                            'Bank Code is mandatory and must contain only numeric values.';
 
-						return false;
+                        return false;
 
-					}
+                    }
 
 
-					if (
-						!this.branch_code ||
-						!/^\d+$/.test(this.branch_code)
-					) {
+                    if (
+                        !this.branch_code ||
+                        !/^\d+$/.test(this.branch_code)
+                    ) {
 
-						this.error_message =
-							'Branch Code is mandatory and must contain only numeric values.';
+                        this.error_message =
+                            'Branch Code is mandatory and must contain only numeric values.';
 
-						return false;
+                        return false;
 
-					}
+                    }
 
-				}
+                }
 
-				return true;
+                return true;
 
-			},
+            },
 
 
-			// =============================================
-			// FETCH DATA
-			// =============================================
+            // =============================================
+            // FETCH DATA
+            // =============================================
 
-			async fetchData() {
+            async fetchData() {
 
-				if (this.loading) {
-					return;
-				}
+                if (this.loading) {
+                    return;
+                }
 
-				if (!this.validateForm()) {
-					return;
-				}
+                if (!this.validateForm()) {
+                    return;
+                }
 
-				const currentRequest = ++this.request_id;
+                const currentRequest = ++this.request_id;
 
-				const requestData = {
+                const requestData = {
 
-					query_type: this.query_type,
+                    query_type: this.query_type,
 
-					ifsc_code: this.ifsc_code.trim(),
+                    ifsc_code: this.ifsc_code.trim(),
 
-					bank_code: this.bank_code.trim(),
+                    bank_code: this.bank_code.trim(),
 
-					branch_code: this.branch_code.trim()
+                    branch_code: this.branch_code.trim()
 
-				};
+                };
 
 
-				this.loading = true;
+                this.loading = true;
 
-				this.error_message = '';
-				this.success_message = '';
+                this.error_message = '';
+                this.success_message = '';
 
-				this.results = [];
-				this.columns = [];
+                this.results = [];
+                this.columns = [];
 
-				this.show_results = false;
+                this.show_results = false;
 
 
-				try {
+                try {
 
-					const response = await frappe.call({
+                    const response = await frappe.call({
 
-						method: 'banking_api.banking_api.page.ifsc_management.ifsc_management.fetch_ifsc_data',
+                        method: 'banking_api.banking_api.page.ifsc_management.ifsc_management.fetch_ifsc_data',
 
-						args: requestData
+                        args: requestData
 
-					});
+                    });
 
 
-					if (currentRequest !== this.request_id) {
-						return;
-					}
+                    if (currentRequest !== this.request_id) {
+                        return;
+                    }
 
 
-					const data = response.message || {};
+                    const data = response.message || {};
 
-					this.columns = data.columns || [];
-					this.results = data.data || [];
+                    this.columns = data.columns || [];
+                    this.results = data.data || [];
 
-					this.show_results = true;
+                    this.show_results = true;
 
 
-					if (this.results.length === 0) {
+                    if (this.results.length === 0) {
 
-						this.success_message =
-							'Query executed successfully. No matching records found.';
+                        this.success_message =
+                            'Query executed successfully. No matching records found.';
 
-					} else {
+                    } else {
 
-						this.success_message =
-							`${this.results.length} record(s) fetched successfully.`;
+                        this.success_message =
+                            `${this.results.length} record(s) fetched successfully.`;
 
-					}
+                    }
 
 
-				} catch (error) {
+                } catch (error) {
 
-					if (currentRequest !== this.request_id) {
-						return;
-					}
+                    if (currentRequest !== this.request_id) {
+                        return;
+                    }
 
-					this.error_message =
-						error?.message ||
-						'Unable to fetch records. Please try again.';
+                    this.error_message =
+                        error?.message ||
+                        'Unable to fetch records. Please try again.';
 
 
-				} finally {
+                } finally {
 
-					if (currentRequest === this.request_id) {
+                    if (currentRequest === this.request_id) {
 
-						this.loading = false;
+                        this.loading = false;
 
-					}
+                    }
 
-				}
+                }
 
-			},
+            },
 
 
-			// =============================================
-			// FORMAT COLUMN NAME
-			// =============================================
+            // =============================================
+            // FORMAT COLUMN NAME
+            // =============================================
 
-			formatColumn(column) {
+            formatColumn(column) {
 
-				if (!column) {
-					return '';
-				}
+                if (!column) {
+                    return '';
+                }
 
-				return column
-					.replace(/_/g, ' ')
-					.replace(/\b\w/g, char => char.toUpperCase());
+                return column
+                    .replace(/_/g, ' ')
+                    .replace(/\b\w/g, char => char.toUpperCase());
 
-			},
+            },
 
 
-			// =============================================
-			// FORMAT RESULT VALUE
-			// =============================================
+            // =============================================
+            // FORMAT RESULT VALUE
+            // =============================================
 
-			formatValue(value) {
+            formatValue(value) {
 
-				if (value === null || value === undefined || value === '') {
-					return '-';
-				}
+                if (value === null || value === undefined || value === '') {
+                    return '-';
+                }
 
-				if (typeof value === 'object') {
-					return JSON.stringify(value);
-				}
+                if (typeof value === 'object') {
+                    return JSON.stringify(value);
+                }
 
-				return String(value);
+                return String(value);
 
-			},
+            },
 
 
-			// =============================================
-			// DELETE BRBIC RECORD
-			// =============================================
+            // =============================================
+            // DELETE BRBIC RECORD
+            // =============================================
 
-			deleteRecord(row) {
+            deleteRecord(row) {
 
-				if (this.deleting_ifsc) {
-					return;
-				}
+                if (this.deleting_ifsc) {
+                    return;
+                }
 
-				const ifsc = row.bank_identifier;
+                const ifsc = row.bank_identifier;
 
-				if (!ifsc) {
+                if (!ifsc) {
 
-					frappe.msgprint({
-						title: 'Missing Information',
-						indicator: 'red',
-						message: 'Bank Identifier not found in the selected record.'
-					});
+                    frappe.msgprint({
+                        title: 'Missing Information',
+                        indicator: 'red',
+                        message: 'Bank Identifier not found in the selected record.'
+                    });
 
-					return;
+                    return;
 
-				}
+                }
 
 
-				const safeIFSC = frappe.utils.escape_html(ifsc);
+                const safeIFSC = frappe.utils.escape_html(ifsc);
 
-				frappe.confirm(
+                frappe.confirm(
 
-					`
+                    `
                         <div style="padding:5px 0;">
 
                             <div style="
@@ -1373,93 +1376,93 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                         </div>
                     `,
 
-					async () => {
+                    async () => {
 
-						this.deleting_ifsc = ifsc;
+                        this.deleting_ifsc = ifsc;
 
-						this.error_message = '';
-						this.success_message = '';
-
-
-						try {
-
-							const response = await frappe.call({
-
-								method: 'banking_api.banking_api.page.ifsc_management.ifsc_management.delete_ifsc_record',
-
-								args: {
-									ifsc_code: ifsc
-								}
-
-							});
+                        this.error_message = '';
+                        this.success_message = '';
 
 
-							const data = response.message || {};
+                        try {
+
+                            const response = await frappe.call({
+
+                                method: 'banking_api.banking_api.page.ifsc_management.ifsc_management.delete_ifsc_record',
+
+                                args: {
+                                    ifsc_code: ifsc
+                                }
+
+                            });
 
 
-							if (data.success) {
-
-								this.results = this.results.filter(
-									item =>
-										item.bank_identifier !== ifsc
-								);
-
-								this.success_message = data.message;
+                            const data = response.message || {};
 
 
-								if (!data.audit_logged) {
+                            if (data.success) {
 
-									frappe.msgprint({
+                                this.results = this.results.filter(
+                                    item =>
+                                        item.bank_identifier !== ifsc
+                                );
 
-										title: 'Audit Log Warning',
-
-										indicator: 'orange',
-
-										message: data.message
-
-									});
-
-								} else {
-
-									frappe.show_alert({
-
-										message: 'IFSC record deleted successfully.',
-
-										indicator: 'green'
-
-									}, 5);
-
-								}
-
-							} else {
-
-								this.error_message =
-									data.message || 'Unable to delete record.';
-
-							}
+                                this.success_message = data.message;
 
 
-						} catch (error) {
+                                if (!data.audit_logged) {
 
-							this.error_message =
-								error?.message ||
-								'Unable to delete IFSC record.';
+                                    frappe.msgprint({
+
+                                        title: 'Audit Log Warning',
+
+                                        indicator: 'orange',
+
+                                        message: data.message
+
+                                    });
+
+                                } else {
+
+                                    frappe.show_alert({
+
+                                        message: 'IFSC record deleted successfully.',
+
+                                        indicator: 'green'
+
+                                    }, 5);
+
+                                }
+
+                            } else {
+
+                                this.error_message =
+                                    data.message || 'Unable to delete record.';
+
+                            }
 
 
-						} finally {
+                        } catch (error) {
 
-							this.deleting_ifsc = '';
+                            this.error_message =
+                                error?.message ||
+                                'Unable to delete IFSC record.';
 
-						}
 
-					}
+                        } finally {
 
-				);
+                            this.deleting_ifsc = '';
 
-			}
+                        }
 
-		}).mount('#ifsc-management-app');
+                    }
 
-	});
+                );
+
+            }
+
+        }).mount('#ifsc-management-app');
+
+    });
 
 };
