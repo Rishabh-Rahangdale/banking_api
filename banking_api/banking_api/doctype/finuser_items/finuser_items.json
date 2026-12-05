@@ -36,7 +36,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Action Type",
-   "options": "Deputation\nRole & Work Class Update\nRole Update\nWork Class Update\nDeactivation\nActivation\nPeriodic Review\nReversal",
+   "options": "Deputation\nDeputation & Role Update\nRole & Work Class Update\nRole Update\nWork Class Update\nDeactivation\nActivation\nPeriodic Review\nReversal",
    "reqd": 1
   },
   {
@@ -55,44 +55,44 @@
    "label": "Current SOL ID"
   },
   {
-   "depends_on": "eval:doc.action_type=='Deputation'",
+   "depends_on": "eval:['Deputation','Deputation & Role Update'].includes(doc.action_type)",
    "fieldname": "depute_sol_id",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Depute SOL ID"
   },
   {
-   "depends_on": "eval:['Role & Work Class Update','Role Update'].includes(doc.action_type)",
+   "depends_on": "eval:['Deputation & Role Update','Role & Work Class Update','Role Update'].includes(doc.action_type)",
    "fieldname": "old_role_id",
    "fieldtype": "Data",
    "label": "Old Role ID"
   },
   {
-   "depends_on": "eval:['Role & Work Class Update','Role Update'].includes(doc.action_type)",
+   "depends_on": "eval:['Deputation & Role Update','Role & Work Class Update','Role Update'].includes(doc.action_type)",
    "fieldname": "new_role_id",
    "fieldtype": "Data",
    "label": "New Role ID"
   },
   {
-   "depends_on": "eval:['Role & Work Class Update','Work Class Update'].includes(doc.action_type)",
+   "depends_on": "eval:['Deputation & Role Update','Role & Work Class Update','Work Class Update'].includes(doc.action_type)",
    "fieldname": "old_work_class",
    "fieldtype": "Data",
    "label": "Old Work Class"
   },
   {
-   "depends_on": "eval:['Role & Work Class Update','Work Class Update'].includes(doc.action_type)",
+   "depends_on": "eval:['Deputation & Role Update','Role & Work Class Update','Work Class Update'].includes(doc.action_type)",
    "fieldname": "new_work_class",
    "fieldtype": "Data",
    "label": "New Work Class"
   },
   {
-   "depends_on": "eval:['Deputation','Deactivation'].includes(doc.action_type)",
+   "depends_on": "eval:['Deputation','Deputation & Role Update','Deactivation'].includes(doc.action_type)",
    "fieldname": "from_date",
    "fieldtype": "Date",
    "label": "From Date"
   },
   {
-   "depends_on": "eval:['Deputation','Deactivation'].includes(doc.action_type)",
+   "depends_on": "eval:['Deputation','Deputation & Role Update','Deactivation'].includes(doc.action_type)",
    "fieldname": "to_date",
    "fieldtype": "Date",
    "in_list_view": 1,
@@ -111,7 +111,7 @@
   },
   {
    "default": "0",
-   "depends_on": "eval:doc.action_type=='Deputation'",
+   "depends_on": "eval:['Deputation','Deputation & Role Update'].includes(doc.action_type)",
    "fieldname": "is_reversed",
    "fieldtype": "Check",
    "label": "Is Reversed",
@@ -173,7 +173,7 @@
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-03 13:06:00.000000",
+ "modified": "2026-12-05 13:33:00.000000",
  "modified_by": "Administrator",
  "module": "Banking API",
  "name": "FinUser Items",
