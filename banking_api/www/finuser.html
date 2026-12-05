@@ -2372,6 +2372,11 @@ if ($("cam-confirm-btn")) {
 
       if (res.ok && result.status === "success") {
         closeCheckerActionModal();
+        // Invalidate cached branch users so deputed/updated users reflect immediately
+        Object.keys(USERS_CACHE).forEach(k => delete USERS_CACHE[k]);
+        if (ov && ov.classList.contains("on") && cur) {
+          open(cur);
+        }
         showActionAlert("success", cfg.successTitle, result.message || "Operation completed successfully.");
         await fetchPendingApprovals();
         renderPendingList();
