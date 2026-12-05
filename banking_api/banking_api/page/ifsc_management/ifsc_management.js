@@ -45,11 +45,15 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
                    MAIN PAGE LAYOUT
                 ========================================= */
 
+                .page-head {
+                    display: none;
+                }
+
                 .ifsc-wrapper {
                     width: 100%;
                     max-width: 1600px;
                     margin: 0 auto;
-                    padding: 14px 20px 24px;
+                    padding: 30px 20px 24px;
                     display: flex;
                     flex-direction: column;
                     gap: 16px;
