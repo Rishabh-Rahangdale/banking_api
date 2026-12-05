@@ -16,7 +16,7 @@ frappe.pages['ifsc-management'].on_page_load = function (wrapper) {
 
     if (
         user !== "Administrator" &&
-        !roles.includes("IFSC Code Management") &&
+        !roles.includes("IFSC Code Management User") &&
         !roles.includes("System Manager")
     ) {
         page.main.html(`

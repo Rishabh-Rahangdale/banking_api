@@ -18,7 +18,7 @@ def check_ifsc_management_access():
 
     if (
         user == "Administrator"
-        or "IFSC Code Management" in roles
+        or "IFSC Code Management User" in roles
         or "System Manager" in roles
     ):
         return
