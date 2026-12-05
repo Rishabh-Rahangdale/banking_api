@@ -432,14 +432,6 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           <input type="hidden" id="dm-new-role">
           <div id="dm-new-role-dropdown" class="dm-dropdown" role="listbox"></div>
         </div>
-        <div class="dm-field">
-          <label>Current Work Class</label>
-          <input type="text" id="dm-old-wc" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
-        </div>
-        <div class="dm-field">
-          <label>New Work Class (Auto)</label>
-          <input type="text" id="dm-new-wc" class="dm-input" readonly style="background:var(--bg);font-weight:600;color:var(--acc);" placeholder="Auto from Role">
-        </div>
       </div>
       <div class="dm-field" style="position:relative;">
         <label for="dm-checker-search">Select Checker (COM / ROM / ZOM) *</label>
@@ -1736,10 +1728,7 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   // Populate current & new role options (only Maker / Checker roles, excluding current role)
   const userObj = ALL_USERS.find(x => x.user_id === userId) || {};
   const resolvedRole = String(currentRole || userObj.role_id || "").trim();
-  const resolvedWc = String(userObj.work_class || "").trim();
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
-  if ($("dm-old-wc")) $("dm-old-wc").value = resolvedWc || "N/A";
-  if ($("dm-new-wc")) $("dm-new-wc").value = "";
   const resolvedUpper = resolvedRole.toUpperCase();
   dmNewRolesList = allRoles.filter(r => {
     const up = String(r || "").trim().toUpperCase();
@@ -1804,7 +1793,6 @@ if (dmNewRoleInput) {
   });
   dmNewRoleInput.addEventListener("input", (e) => {
     if ($("dm-new-role")) $("dm-new-role").value = "";
-    if ($("dm-new-wc")) $("dm-new-wc").value = "";
     renderNewRoleDropdown(e.target.value);
   });
 }
@@ -1816,9 +1804,6 @@ if (dmNewRoleDropdown) {
     const pickedRole = opt.dataset.role;
     $("dm-new-role").value = pickedRole;
     dmNewRoleInput.value = pickedRole;
-    if ($("dm-new-wc")) {
-      $("dm-new-wc").value = ROLE_WORKCLASS_MAP[pickedRole] || ($("dm-old-wc") ? $("dm-old-wc").value : "");
-    }
     setNewRoleDropdownOpen(false);
   });
 }
@@ -1961,8 +1946,6 @@ if ($("dm-submit")) {
     const toDate = $("dm-to-date").value;
     const oldRole = ($("dm-old-role") && $("dm-old-role").value !== "N/A") ? $("dm-old-role").value.trim() : "";
     const newRole = $("dm-new-role") ? $("dm-new-role").value.trim() : "";
-    const oldWc = ($("dm-old-wc") && $("dm-old-wc").value !== "N/A") ? $("dm-old-wc").value.trim() : "";
-    const newWc = ($("dm-new-wc") && $("dm-new-wc").value !== "N/A") ? $("dm-new-wc").value.trim() : "";
     const checkerId = $("dm-checker") ? $("dm-checker").value.trim() : "";
     const remarks = $("dm-remarks").value.trim();
     const doDep = dmActiveMode === "deputation" || dmActiveMode === "both";
@@ -2031,8 +2014,7 @@ if ($("dm-submit")) {
       if (doRole) {
         const { res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
           user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
-          new_role_id: newRole, old_work_class: oldWc, new_work_class: newWc,
-          checker_id: checkerId, remarks
+          new_role_id: newRole, checker_id: checkerId, remarks
         });
         if (!res.ok || result.status !== "success") {
           const prefix = msgs.length ? `${msgs[0]} | Role request failed: ` : "";
@@ -2127,8 +2109,7 @@ function renderPendingList() {
            <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
          </div>`
       : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>
-         ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}
-         ${item.new_work_class && item.new_work_class !== item.old_work_class ? `<div>Work Class: <b>${escapeHtml(item.old_work_class || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_work_class)}</b></div>` : ""}`;
+         ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}`;
 
     return `
     <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
@@ -2300,9 +2281,7 @@ function openCheckerActionModal(action, employee, rowName) {
         : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>`)
     : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>`
       + (item.new_role_id && item.new_role_id !== item.old_role_id
-        ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>` : '')
-      + (item.new_work_class && item.new_work_class !== item.old_work_class
-        ? `<div><b>Work Class:</b> ${escapeHtml(item.old_work_class || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_work_class)}</span></div>` : '');
+        ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>` : '');
   const durationLine = isDeputation
     ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
     : '';
