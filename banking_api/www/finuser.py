@@ -827,10 +827,10 @@ def get_branch_checkers(sol_id):
     return {"checkers": rows}
 
 
-BO_BOM_ACTION_ROLES = {"BO_MAKER", "BO_MAKER_HO", "BO_CHECKER", "BOM_CHECKER"}
+EXCLUDED_ACTION_SOLS = {"1000"}
+BO_BOM_ACTION_ROLES = {"BO_MAKER", "BO_CHECKER", "BOM_CHECKER"}
 BO_BOM_ROLE_TRANSITIONS = {
     "BO_MAKER": {"BOM_CHECKER"},
-    "BO_MAKER_HO": {"BOM_CHECKER"},
     "BOM_CHECKER": {"BO_MAKER"},
     "BO_CHECKER": {"BO_MAKER", "BOM_CHECKER"},
 }
@@ -884,6 +884,9 @@ def _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=None
             frappe.throw(_("Actions are allowed only for BO Maker, BO Checker, and BOM Checker users (user role: {0}).").format(target_role))
 
     clean_sol = str(current_sol_id or "").strip()
+    if clean_sol in EXCLUDED_ACTION_SOLS:
+        frappe.throw(_("Head Office (SOL {0}) is excluded from Deputation and Role Update actions.").format(clean_sol))
+
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and clean_sol not in allowed_sols:
         frappe.throw(_("Permission Denied: You can only submit requests for users in your authorized branch ({0}).").format(", ".join(allowed_sols)), frappe.PermissionError)
@@ -931,6 +934,9 @@ def create_deputation_request(
         frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
 
     current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=user_id)
+
+    if str(depute_sol_id).strip() in EXCLUDED_ACTION_SOLS:
+        frappe.throw(_("Head Office (SOL {0}) cannot be selected as Depute Branch.").format(str(depute_sol_id).strip()))
 
     if current_sol_id == str(depute_sol_id).strip():
         frappe.throw(_("Depute SOL ID cannot be identical to Current SOL ID."))
