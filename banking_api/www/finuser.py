@@ -827,12 +827,42 @@ def get_branch_checkers(sol_id):
     return {"checkers": rows}
 
 
-def _validate_maker_submission(current_sol_id, checker_id, remarks):
-    """Validates Maker access, branch scope, assigned Checker (COM/ROM/ZOM), and mandatory remarks."""
+BO_BOM_ACTION_ROLES = {"BO_MAKER", "BO_CHECKER", "BOM_CHECKER"}
+
+
+def _get_finacle_user_role(user_id):
+    """Fetches current role_id for a Finacle user from urm_user_role_tbl."""
+    if not user_id:
+        return ""
+    conn = None
+    try:
+        conn = get_finacle_dr_connection()
+        cur = conn.cursor()
+        fin_uid = _resolve_finacle_user_id(cur, user_id)
+        cur.execute("SELECT TRIM(role_id) FROM finfadm.urm_user_role_tbl WHERE user_id = %s LIMIT 1;", (fin_uid,))
+        row = cur.fetchone()
+        conn.close()
+        return str(row[0]).strip() if (row and row[0]) else ""
+    except Exception:
+        if conn:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        return ""
+
+
+def _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=None):
+    """Validates Maker access, target user BO/BOM role eligibility, branch scope, Checker, and remarks."""
     check_access()
 
     if not can_create_deputation():
         frappe.throw(_("Permission Denied: Only Branch Manager or authorized FinUser Maker can initiate requests."), frappe.PermissionError)
+
+    if user_id:
+        target_role = _get_finacle_user_role(user_id).upper()
+        if target_role and target_role not in BO_BOM_ACTION_ROLES:
+            frappe.throw(_("Actions are allowed only for BO Maker, BO Checker, and BOM Checker users (user role: {0}).").format(target_role))
 
     clean_sol = str(current_sol_id or "").strip()
     allowed_sols = get_user_allowed_sol_ids()
@@ -866,7 +896,7 @@ def create_deputation_request(user_id, current_sol_id, depute_sol_id, from_date,
     if not user_id or not current_sol_id or not depute_sol_id or not from_date or not to_date:
         frappe.throw(_("Please provide all required fields: User ID, Current SOL, Depute SOL, From Date, and To Date."))
 
-    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks)
+    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=user_id)
 
     if current_sol_id == str(depute_sol_id).strip():
         frappe.throw(_("Depute SOL ID cannot be identical to Current SOL ID."))
@@ -980,7 +1010,7 @@ def create_role_workclass_request(
     if not user_id or not current_sol_id:
         frappe.throw(_("User ID and Current SOL ID are required."))
 
-    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks)
+    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=user_id)
 
     old_role = str(old_role_id or "").strip()
     new_role = str(new_role_id or "").strip()
