@@ -1547,37 +1547,24 @@ def _update_finacle_role_workclass(user_id, old_role=None, new_role=None, new_wo
 
 
 def _notify_deputation_users(recipients, subject, message, reference_name=None):
-    """Sends realtime popup, persistent Notification Log, and persistent Email Queue/Log to users."""
+    """Sends persistent Email notifications using Employee.company_email or Employee.personal_email."""
     seen = set()
     email_targets = []
     for raw_user in recipients or []:
         user_id = str(raw_user or "").strip()
-        if not user_id or user_id in seen or user_id in ("Guest",):
+        if not user_id or user_id in seen or user_id in ("Guest", "Administrator"):
             continue
         seen.add(user_id)
 
-        try:
-            frappe.publish_realtime("msgprint", message, user=user_id)
-        except Exception:
-            pass
-
-        if user_id != "Administrator" and frappe.db.exists("User", {"name": user_id, "enabled": 1}):
-            try:
-                frappe.get_doc({
-                    "doctype": "Notification Log",
-                    "for_user": user_id,
-                    "type": "Alert",
-                    "subject": subject[:140],
-                    "email_content": message,
-                    "document_type": "Employee" if reference_name else None,
-                    "document_name": reference_name,
-                }).insert(ignore_permissions=True)
-            except Exception:
-                frappe.log_error(frappe.get_traceback(), f"Notification Log failed for {user_id}")
-
-            email = frappe.db.get_value("User", user_id, "email") or (user_id if "@" in user_id else None)
-            if email:
-                email_targets.append(email)
+        emp_emails = (
+            frappe.db.get_value("Employee", {"user_id": user_id}, ["company_email", "personal_email"], as_dict=True)
+            or frappe.db.get_value("Employee", {"name": user_id}, ["company_email", "personal_email"], as_dict=True)
+        )
+        if not emp_emails:
+            continue
+        email = (emp_emails.company_email or "").strip() or (emp_emails.personal_email or "").strip()
+        if email and "@" in email:
+            email_targets.append(email)
 
     if email_targets:
         try:
@@ -1645,12 +1632,12 @@ def process_deputation_daily_scheduler():
     for req in stale_pending_items:
         emp_title = req.employee_name or req.user_id or req.employee
         subject = f"Pending Deputation Alert (3+ Days): {emp_title}"
-        # Skip duplicate alert if already logged today for this employee & subject
-        if frappe.db.exists("Notification Log", {
-            "document_type": "Employee",
-            "document_name": req.employee,
-            "subject": subject[:140],
+        # Skip duplicate alert if already queued today for this employee & subject
+        if frappe.db.exists("Email Queue", {
+            "reference_doctype": "Employee",
+            "reference_name": req.employee,
             "creation": (">=", str(current_date)),
+            "message": ("like", f"%{subject[:80]}%"),
         }):
             continue
         msg = (
