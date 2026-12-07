@@ -511,7 +511,7 @@ def _apply_penalty_recovery_split(data):
 	def _is_interest_row(r):
 		st = str(r.get("TRAN SUB TYPE") or "").strip().upper()
 		part = str(r.get("PARTICULARS") or "").lower()
-		return st in {"IP", "II", "INT"} or "interest" in part or "ii perd" in part
+		return st in {"IP", "II", "INT"} or "interest" in part
 
 	has_ip = any(_is_ip_row(r) for r in rows)
 	has_interest = any(_is_interest_row(r) for r in rows)
@@ -610,7 +610,7 @@ def _apply_penalty_recovery_split(data):
 	for idx, row in enumerate(rows):
 		sub_type = str(row.get("TRAN SUB TYPE") or "").strip().upper()
 		particulars_lower = str(row.get("PARTICULARS") or "").lower()
-		is_target = (sub_type == "IP") if has_ip else (sub_type in {"IP", "II", "INT"} or "interest" in particulars_lower or "ii perd" in particulars_lower)
+		is_target = (sub_type == "IP") if has_ip else (sub_type in {"IP", "II", "INT"} or "interest" in particulars_lower)
 		if not is_target or total_penalty <= 0:
 			continue
 
