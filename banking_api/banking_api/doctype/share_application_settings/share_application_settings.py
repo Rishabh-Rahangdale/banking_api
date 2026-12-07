@@ -177,8 +177,125 @@ def get_share_application_query():
     """
 
 
+# def get_share_loan_account_query(cif_id=None):
+#     cif_filter = ''
+#     if cif_id:
+#         cif_filter = f""" AND l.cif_id = '{str(cif_id).strip()}' """
+
+#     return """
+#         WITH cr_bacid_leg AS (
+#             SELECT
+#                 h.tran_id,
+#                 h.tran_date,
+#                 SUM(h.tran_amt) AS cr_bacid_amt
+#             FROM tbaadm.htd h
+#             INNER JOIN tbaadm.gam g
+#                 ON h.acid = g.acid
+#             WHERE h.pstd_flg = 'Y'
+#               AND h.part_tran_type = 'C'
+#               AND g.bacid IN ('41001006', '41001001')
+#             GROUP BY h.tran_id, h.tran_date
+#         ),
+#         casa_accounts AS (
+#             SELECT
+#                 cif_id,
+#                 foracid AS casa_acct_num,
+#                 schm_type AS casa_schm_type,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY cif_id
+#                     ORDER BY
+#                         CASE WHEN acct_cls_flg = 'N' THEN 1 ELSE 2 END,
+#                         CASE WHEN schm_type = 'SBA' THEN 1 ELSE 2 END,
+#                         acct_opn_date DESC,
+#                         acid DESC
+#                 ) AS casa_rn
+#             FROM tbaadm.gam
+#             WHERE schm_type IN ('SBA', 'CAA')
+#               AND del_flg = 'N'
+#         ),
+#         loan_debit_records AS (
+#             SELECT
+#                 g.cif_id,
+#                 g.foracid,
+#                 g.bacid,
+#                 g.acct_name,
+#                 g.acct_opn_date,
+#                 g.acct_cls_date,
+#                 g.sol_id,
+#                 g.schm_code,
+#                 g.schm_type,
+#                 s.schm_desc,
+#                 lam.dis_amt,
+#                 lam.rep_perd_mths,
+#                 lam.rep_perd_days,
+#                 g.gl_sub_head_code,
+#                 g.clr_bal_amt,
+#                 cr.cr_bacid_amt,
+#                 h.tran_id,
+#                 h.tran_date,
+#                 h.part_tran_srl_num,
+#                 h.part_tran_type,
+#                 h.tran_particular,
+#                 h.entry_user_id,
+#                 h.pstd_user_id,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY g.acid
+#                     ORDER BY h.tran_date DESC, h.tran_id DESC, h.part_tran_srl_num DESC
+#                 ) AS rn
+#             FROM tbaadm.gam g
+#             INNER JOIN tbaadm.htd h
+#                 ON g.acid = h.acid
+#                AND h.pstd_flg = 'Y'
+#                AND h.part_tran_type = 'D'
+#             INNER JOIN cr_bacid_leg cr
+#                 ON h.tran_id = cr.tran_id
+#                AND h.tran_date = cr.tran_date
+#             LEFT JOIN tbaadm.gsp s
+#                 ON g.schm_code = s.schm_code
+#                AND g.schm_type = s.schm_type
+#                AND s.del_flg = 'N'
+#             LEFT JOIN tbaadm.lam lam
+#                 ON g.acid = lam.acid
+#             WHERE g.schm_type = 'LAA'
+#         )
+#         SELECT
+#             l.cif_id,
+#             l.foracid AS loan_acct_num,
+#             casa.casa_acct_num,
+#             casa.casa_schm_type,
+#             l.bacid,
+#             l.acct_name,
+#             l.acct_opn_date,
+#             l.acct_cls_date,
+#             l.sol_id,
+#             l.schm_code,
+#             l.schm_type,
+#             l.schm_desc,
+#             l.dis_amt,
+#             l.rep_perd_mths,
+#             l.rep_perd_days,
+#             l.gl_sub_head_code,
+#             l.clr_bal_amt,
+#             l.cr_bacid_amt AS tran_amt,
+#             l.tran_id,
+#             l.tran_date,
+#             l.part_tran_srl_num,
+#             l.part_tran_type,
+#             l.tran_particular,
+#             l.entry_user_id,
+#             l.pstd_user_id
+#         FROM loan_debit_records l
+#         LEFT JOIN casa_accounts casa
+#             ON l.cif_id = casa.cif_id
+#            AND casa.casa_rn = 1
+#         WHERE l.rn = 1
+#     {cif_filter};
+#     """.format(cif_filter=cif_filter)
+
+
 def get_share_loan_account_query(cif_id=None):
     cif_filter = ''
+
     if cif_id:
         cif_filter = f""" AND l.cif_id = '{str(cif_id).strip()}' """
 
@@ -194,8 +311,10 @@ def get_share_loan_account_query(cif_id=None):
             WHERE h.pstd_flg = 'Y'
               AND h.part_tran_type = 'C'
               AND g.bacid IN ('41001006', '41001001')
+              AND g.sol_id <> '1081'
             GROUP BY h.tran_id, h.tran_date
         ),
+
         casa_accounts AS (
             SELECT
                 cif_id,
@@ -212,7 +331,9 @@ def get_share_loan_account_query(cif_id=None):
             FROM tbaadm.gam
             WHERE schm_type IN ('SBA', 'CAA')
               AND del_flg = 'N'
+              AND sol_id <> '1081'
         ),
+
         loan_debit_records AS (
             SELECT
                 g.cif_id,
@@ -240,7 +361,10 @@ def get_share_loan_account_query(cif_id=None):
                 h.pstd_user_id,
                 ROW_NUMBER() OVER (
                     PARTITION BY g.acid
-                    ORDER BY h.tran_date DESC, h.tran_id DESC, h.part_tran_srl_num DESC
+                    ORDER BY
+                        h.tran_date DESC,
+                        h.tran_id DESC,
+                        h.part_tran_srl_num DESC
                 ) AS rn
             FROM tbaadm.gam g
             INNER JOIN tbaadm.htd h
@@ -257,7 +381,9 @@ def get_share_loan_account_query(cif_id=None):
             LEFT JOIN tbaadm.lam lam
                 ON g.acid = lam.acid
             WHERE g.schm_type = 'LAA'
+              AND g.sol_id <> '1081'
         )
+
         SELECT
             l.cif_id,
             l.foracid AS loan_acct_num,
@@ -289,7 +415,7 @@ def get_share_loan_account_query(cif_id=None):
             ON l.cif_id = casa.cif_id
            AND casa.casa_rn = 1
         WHERE l.rn = 1
-    {cif_filter};
+        {cif_filter};
     """.format(cif_filter=cif_filter)
 
 
@@ -1560,6 +1686,119 @@ def daily_check_loan_accounts_status():
             conn.close()
 
 
+# def get_daily_incremental_loan_account_query():
+#     return """
+#         WITH cr_bacid_leg AS (
+#             SELECT
+#                 h.tran_id,
+#                 h.tran_date,
+#                 SUM(h.tran_amt) AS cr_bacid_amt
+#             FROM tbaadm.htd h
+#             INNER JOIN tbaadm.gam g
+#                 ON h.acid = g.acid
+#             WHERE h.pstd_flg = 'Y'
+#               AND h.part_tran_type = 'C'
+#               AND g.bacid IN ('41001006', '41001001')
+#               AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+#             GROUP BY h.tran_id, h.tran_date
+#         ),
+#         casa_accounts AS (
+#             SELECT
+#                 cif_id,
+#                 foracid AS casa_acct_num,
+#                 schm_type AS casa_schm_type,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY cif_id
+#                     ORDER BY
+#                         CASE WHEN acct_cls_flg = 'N' THEN 1 ELSE 2 END,
+#                         CASE WHEN schm_type = 'SBA' THEN 1 ELSE 2 END,
+#                         acct_opn_date DESC,
+#                         acid DESC
+#                 ) AS casa_rn
+#             FROM tbaadm.gam
+#             WHERE schm_type IN ('SBA', 'CAA')
+#               AND del_flg = 'N'
+#         ),
+#         loan_debit_records AS (
+#             SELECT
+#                 g.cif_id,
+#                 g.foracid,
+#                 g.bacid,
+#                 g.acct_name,
+#                 g.acct_opn_date,
+#                 g.acct_cls_date,
+#                 g.sol_id,
+#                 g.schm_code,
+#                 g.schm_type,
+#                 s.schm_desc,
+#                 lam.dis_amt,
+#                 lam.rep_perd_mths,
+#                 lam.rep_perd_days,
+#                 g.gl_sub_head_code,
+#                 g.clr_bal_amt,
+#                 cr.cr_bacid_amt,
+#                 h.tran_id,
+#                 h.tran_date,
+#                 h.part_tran_srl_num,
+#                 h.part_tran_type,
+#                 h.tran_particular,
+#                 h.entry_user_id,
+#                 h.pstd_user_id,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY g.acid
+#                     ORDER BY h.tran_date DESC, h.tran_id DESC, h.part_tran_srl_num DESC
+#                 ) AS rn
+#             FROM tbaadm.gam g
+#             INNER JOIN tbaadm.htd h
+#                 ON g.acid = h.acid
+#                AND h.pstd_flg = 'Y'
+#                AND h.part_tran_type = 'D'
+#                AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+#             INNER JOIN cr_bacid_leg cr
+#                 ON h.tran_id = cr.tran_id
+#                AND h.tran_date = cr.tran_date
+#             LEFT JOIN tbaadm.gsp s
+#                 ON g.schm_code = s.schm_code
+#                AND g.schm_type = s.schm_type
+#                AND s.del_flg = 'N'
+#             LEFT JOIN tbaadm.lam lam
+#                 ON g.acid = lam.acid
+#             WHERE g.schm_type = 'LAA'
+#         )
+#         SELECT
+#             l.cif_id,
+#             l.foracid AS loan_acct_num,
+#             casa.casa_acct_num,
+#             casa.casa_schm_type,
+#             l.bacid,
+#             l.acct_name,
+#             l.acct_opn_date,
+#             l.acct_cls_date,
+#             l.sol_id,
+#             l.schm_code,
+#             l.schm_type,
+#             l.schm_desc,
+#             l.dis_amt,
+#             l.rep_perd_mths,
+#             l.rep_perd_days,
+#             l.gl_sub_head_code,
+#             l.clr_bal_amt,
+#             l.cr_bacid_amt AS tran_amt,
+#             l.tran_id,
+#             l.tran_date,
+#             l.part_tran_srl_num,
+#             l.part_tran_type,
+#             l.tran_particular,
+#             l.entry_user_id,
+#             l.pstd_user_id
+#         FROM loan_debit_records l
+#         LEFT JOIN casa_accounts casa
+#             ON l.cif_id = casa.cif_id
+#            AND casa.casa_rn = 1
+#         WHERE l.rn = 1;
+#     """
+
+
 def get_daily_incremental_loan_account_query():
     return """
         WITH cr_bacid_leg AS (
@@ -1571,9 +1810,10 @@ def get_daily_incremental_loan_account_query():
             INNER JOIN tbaadm.gam g
                 ON h.acid = g.acid
             WHERE h.pstd_flg = 'Y'
-              AND h.part_tran_type = 'C'
-              AND g.bacid IN ('41001006', '41001001')
-              AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+            AND h.part_tran_type = 'C'
+            AND g.bacid IN ('41001006', '41001001')
+            AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+            AND g.sol_id <> '1081'
             GROUP BY h.tran_id, h.tran_date
         ),
         casa_accounts AS (
@@ -1591,7 +1831,8 @@ def get_daily_incremental_loan_account_query():
                 ) AS casa_rn
             FROM tbaadm.gam
             WHERE schm_type IN ('SBA', 'CAA')
-              AND del_flg = 'N'
+            AND del_flg = 'N'
+            AND sol_id <> '1081'
         ),
         loan_debit_records AS (
             SELECT
@@ -1620,24 +1861,28 @@ def get_daily_incremental_loan_account_query():
                 h.pstd_user_id,
                 ROW_NUMBER() OVER (
                     PARTITION BY g.acid
-                    ORDER BY h.tran_date DESC, h.tran_id DESC, h.part_tran_srl_num DESC
+                    ORDER BY
+                        h.tran_date DESC,
+                        h.tran_id DESC,
+                        h.part_tran_srl_num DESC
                 ) AS rn
             FROM tbaadm.gam g
             INNER JOIN tbaadm.htd h
                 ON g.acid = h.acid
-               AND h.pstd_flg = 'Y'
-               AND h.part_tran_type = 'D'
-               AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+            AND h.pstd_flg = 'Y'
+            AND h.part_tran_type = 'D'
+            AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
             INNER JOIN cr_bacid_leg cr
                 ON h.tran_id = cr.tran_id
-               AND h.tran_date = cr.tran_date
+            AND h.tran_date = cr.tran_date
             LEFT JOIN tbaadm.gsp s
                 ON g.schm_code = s.schm_code
-               AND g.schm_type = s.schm_type
-               AND s.del_flg = 'N'
+            AND g.schm_type = s.schm_type
+            AND s.del_flg = 'N'
             LEFT JOIN tbaadm.lam lam
                 ON g.acid = lam.acid
             WHERE g.schm_type = 'LAA'
+            AND g.sol_id <> '1081'
         )
         SELECT
             l.cif_id,
@@ -1668,7 +1913,7 @@ def get_daily_incremental_loan_account_query():
         FROM loan_debit_records l
         LEFT JOIN casa_accounts casa
             ON l.cif_id = casa.cif_id
-           AND casa.casa_rn = 1
+        AND casa.casa_rn = 1
         WHERE l.rn = 1;
     """
 
