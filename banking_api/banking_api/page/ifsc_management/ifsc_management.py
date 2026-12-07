@@ -839,3 +839,61 @@ def fetch_all_ifsc_data(bank_code, branch_code, ifsc_code):
 
         if conn:
             conn.close()
+
+
+@frappe.whitelist()
+def check_ifsc_database_connection():
+    """Check the currently selected IFSC PostgreSQL database connection."""
+
+    check_ifsc_management_access()
+
+    try:
+        settings = frappe.get_single("Sahayog Settings")
+
+        database_name = str(
+            settings.ifsc_code_database or ""
+        ).strip()
+
+        if not database_name:
+            return {
+                "status": "failed",
+                "message": "IFSC Code Database is not configured in Sahayog Settings."
+            }
+
+        config_name = frappe.db.get_value(
+            "Database Configuration",
+            {"database_name": database_name},
+            "name"
+        )
+
+        if not config_name:
+            return {
+                "status": "failed",
+                "message": (
+                    f"No Database Configuration found for {database_name}."
+                )
+            }
+
+        # Use the existing database connection test method
+        from banking_api.banking_api.doctype.database_configuration.database_configuration import (
+            test_connection_for_doc
+        )
+
+        result = test_connection_for_doc(config_name)
+
+        return {
+            "status": result.get("status", "failed"),
+            "message": result.get("message", "Unable to verify database connection."),
+            "database": database_name
+        }
+
+    except Exception:
+        frappe.log_error(
+            frappe.get_traceback(),
+            "IFSC Database Connection Status Check Failed"
+        )
+
+        return {
+            "status": "failed",
+            "message": "Unable to connect to the configured IFSC database."
+        }

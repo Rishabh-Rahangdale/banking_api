@@ -34,6 +34,25 @@ function initialize_ifsc_management(page) {
         return;
     }
 
+    // Add database connection status to the Frappe page header
+    const status_html = `
+        <span
+            id="ifsc-database-status"
+            class="ifsc-record-count ifsc-status-checking"
+            title="Checking IFSC database connection"
+        >
+            <i class="fa fa-spinner fa-spin"></i>
+            Checking Database...
+        </span>
+    `;
+
+    const page_actions = $(page.wrapper).find(
+        ".page-head .page-actions .standard-actions"
+    );
+
+    page_actions.append(status_html);
+
+
     const page_html = `
         <div id="ifsc-management-app" v-scope="IFSCManagement()" @vue:mounted="mounted()">
 
@@ -292,7 +311,7 @@ function initialize_ifsc_management(page) {
                                             <button
                                                 class="btn btn-danger btn-xs"
                                                 @click="deleteRecord(row)"
-                                                :disabled="deleting"
+                                                :disabled="deleting || loading"
                                             >
                                                 <span v-if="deleting">
                                                     <i class="fa fa-spinner fa-spin"></i>
@@ -464,6 +483,29 @@ function initialize_ifsc_management(page) {
                 background: var(--subtle-fg);
                 color: var(--text-color);
                 white-space: nowrap;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            /* Database connection status */
+            #ifsc-database-status {
+                margin-right: 10px;
+            }
+
+            .ifsc-status-connected {
+                background: var(--bg-green);
+                color: var(--text-green);
+            }
+
+            .ifsc-status-disconnected {
+                background: var(--bg-red);
+                color: var(--text-red);
+            }
+
+            .ifsc-status-checking {
+                background: var(--subtle-fg);
+                color: var(--text-muted);
             }
 
             .ifsc-table-wrapper {
@@ -611,6 +653,12 @@ function initialize_ifsc_management(page) {
                 .ifsc-table-wrapper {
                     max-height: 60vh;
                 }
+
+                #ifsc-database-status {
+                    font-size: 10px;
+                    padding: 4px 7px;
+                    margin-right: 4px;
+                }
             }
 
         </style>
@@ -650,6 +698,84 @@ function initialize_ifsc_management(page) {
 
             mounted() {
                 console.log("IFSC Management initialized");
+
+                // Check database connection when page loads
+                this.checkDatabaseConnection();
+            },
+
+
+            // Check selected IFSC database connection
+            checkDatabaseConnection() {
+                const status_element = $("#ifsc-database-status");
+
+                status_element
+                    .removeClass(
+                        "ifsc-status-connected ifsc-status-disconnected"
+                    )
+                    .addClass("ifsc-status-checking")
+                    .html(`
+                        <i class="fa fa-spinner fa-spin"></i>
+                        Checking Database...
+                    `)
+                    .attr(
+                        "title",
+                        "Checking IFSC database connection"
+                    );
+
+                frappe.call({
+                    method: "banking_api.banking_api.page.ifsc_management.ifsc_management.check_ifsc_database_connection",
+
+                    callback: (r) => {
+                        const result = r.message || {};
+
+                        if (result.status === "success") {
+                            status_element
+                                .removeClass(
+                                    "ifsc-status-checking ifsc-status-disconnected"
+                                )
+                                .addClass("ifsc-status-connected")
+                                .html(`
+                                    <i class="fa fa-check-circle"></i>
+                                    Database Connected
+                                `)
+                                .attr(
+                                    "title",
+                                    `Connected to ${result.database || "IFSC Database"}`
+                                );
+
+                        } else {
+                            status_element
+                                .removeClass(
+                                    "ifsc-status-checking ifsc-status-connected"
+                                )
+                                .addClass("ifsc-status-disconnected")
+                                .html(`
+                                    <i class="fa fa-times-circle"></i>
+                                    Database Not Connected
+                                `)
+                                .attr(
+                                    "title",
+                                    result.message || "Database connection failed."
+                                );
+                        }
+                    },
+
+                    error: () => {
+                        status_element
+                            .removeClass(
+                                "ifsc-status-checking ifsc-status-connected"
+                            )
+                            .addClass("ifsc-status-disconnected")
+                            .html(`
+                                <i class="fa fa-times-circle"></i>
+                                Database Not Connected
+                            `)
+                            .attr(
+                                "title",
+                                "Unable to check database connection."
+                            );
+                    }
+                });
             },
 
 
