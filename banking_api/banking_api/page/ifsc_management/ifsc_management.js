@@ -20,17 +20,120 @@ function initialize_ifsc_management(page) {
     const user = frappe.session.user;
 
     // Existing role validation
+    // Existing role validation
     if (
         user !== "Administrator" &&
-        !roles.includes("IFSC Code Management") &&
+        !roles.includes("IFSC Code Management User") &&
         !roles.includes("System Manager")
     ) {
         page.main.html(`
-            <div class="ifsc-access-denied">
-                <h4>Access Denied</h4>
-                <p>You are not authorized to access IFSC Management.</p>
+        <style>
+            .ifsc-access-wrapper {
+                min-height: 65vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 30px 15px;
+            }
+
+            .ifsc-access-card {
+                width: 100%;
+                max-width: 480px;
+                padding: 40px 30px;
+                text-align: center;
+                background: var(--card-bg);
+                border: 1px solid var(--border-color);
+                border-radius: 14px;
+                box-shadow: var(--shadow-sm);
+            }
+
+            .ifsc-access-icon {
+                width: 76px;
+                height: 76px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 auto 22px;
+                border-radius: 50%;
+                background: var(--bg-red);
+                color: var(--text-red);
+                font-size: 32px;
+            }
+
+            .ifsc-access-card h3 {
+                font-size: 21px;
+                font-weight: 650;
+                color: var(--heading-color);
+                margin: 0 0 12px;
+            }
+
+            .ifsc-access-card p {
+                font-size: 13px;
+                line-height: 1.7;
+                color: var(--text-muted);
+                margin: 0 0 22px;
+            }
+
+            .ifsc-access-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 7px 13px;
+                border-radius: 20px;
+                background: var(--subtle-fg);
+                color: var(--text-color);
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            .ifsc-access-footer {
+                border-top: 1px solid var(--border-color);
+                margin-top: 25px;
+                padding-top: 18px;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            @media (max-width: 600px) {
+                .ifsc-access-card {
+                    padding: 30px 20px;
+                }
+
+                .ifsc-access-card h3 {
+                    font-size: 18px;
+                }
+            }
+        </style>
+
+        <div class="ifsc-access-wrapper">
+            <div class="ifsc-access-card">
+
+                <div class="ifsc-access-icon">
+                    <i class="fa fa-lock"></i>
+                </div>
+
+                <h3>Access Restricted</h3>
+
+                <p>
+                    You don't have permission to access the
+                    <strong>IFSC Management</strong> module.
+                    Please contact your system administrator
+                    to request the required access.
+                </p>
+
+                <div class="ifsc-access-badge">
+                    <i class="fa fa-shield"></i>
+                    Authorization Required
+                </div>
+
+                <div class="ifsc-access-footer">
+                    IFSC Management · Restricted Module
+                </div>
+
             </div>
-        `);
+        </div>
+    `);
+
         return;
     }
 
