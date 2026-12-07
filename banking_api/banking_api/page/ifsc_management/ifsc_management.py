@@ -732,3 +732,168 @@ def delete_ifsc_record(ifsc_code):
             )
         )
     }
+
+
+@frappe.whitelist()
+def fetch_all_ifsc_data(bank_code, branch_code, ifsc_code):
+    check_ifsc_management_access()
+
+    # Keep existing mandatory validations
+    bank_code = validate_required_value(bank_code, "Bank Code")
+    branch_code = validate_required_value(branch_code, "Branch Code")
+    ifsc_code = validate_ifsc(ifsc_code)
+
+    # Keep existing protected-record validations.
+    # Perform these checks BEFORE executing any SELECT query.
+    validate_protected_record(
+        bank_code=bank_code,
+        bank_identifier=ifsc_code
+    )
+
+    queries = {
+        "bct": """
+            SELECT *
+            FROM tbaadm.bct
+            WHERE bank_code = %(bank_code)s
+              AND br_code = %(branch_code)s
+        """,
+
+        "ndt": """
+            SELECT *
+            FROM tbaadm.ndt
+            WHERE unq_bank_identifier = %(ifsc_code)s
+              AND dir_bank_code = %(bank_code)s
+              AND dir_branch_code = %(branch_code)s
+        """,
+
+        "brbic": """
+            SELECT *
+            FROM tbaadm.brbic
+            WHERE bank_identifier = %(ifsc_code)s
+        """
+    }
+
+    params = {
+        "bank_code": bank_code,
+        "branch_code": branch_code,
+        "ifsc_code": ifsc_code
+    }
+
+    conn = None
+    cursor = None
+
+    try:
+        conn = db_connection()
+        cursor = conn.cursor()
+
+        results = {}
+
+        for section, query in queries.items():
+            cursor.execute(query, params)
+
+            columns = [
+                description[0].lower()
+                for description in cursor.description
+            ]
+
+            rows = cursor.fetchall()
+
+            data = []
+
+            for row in rows:
+                record = {}
+
+                for index, column in enumerate(columns):
+                    record[column] = serialize_value(row[index])
+
+                data.append(record)
+
+            results[section] = {
+                "columns": columns,
+                "data": data
+            }
+
+        # Preserve existing BRBIC fetch authorization for deletion.
+        if results["brbic"]["data"]:
+            frappe.cache().set_value(
+                get_fetch_cache_key(ifsc_code),
+                True,
+                expires_in_sec=600
+            )
+
+        return {
+            "success": True,
+            "results": results
+        }
+
+    except Exception:
+        frappe.log_error(
+            frappe.get_traceback(),
+            "IFSC Management Fetch All Failed"
+        )
+        raise
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if conn:
+            conn.close()
+
+
+@frappe.whitelist()
+def check_ifsc_database_connection():
+    """Check the currently selected IFSC PostgreSQL database connection."""
+
+    check_ifsc_management_access()
+
+    try:
+        settings = frappe.get_single("Sahayog Settings")
+
+        database_name = str(
+            settings.ifsc_code_database or ""
+        ).strip()
+
+        if not database_name:
+            return {
+                "status": "failed",
+                "message": "IFSC Code Database is not configured in Sahayog Settings."
+            }
+
+        config_name = frappe.db.get_value(
+            "Database Configuration",
+            {"database_name": database_name},
+            "name"
+        )
+
+        if not config_name:
+            return {
+                "status": "failed",
+                "message": (
+                    f"No Database Configuration found for {database_name}."
+                )
+            }
+
+        # Use the existing database connection test method
+        from banking_api.banking_api.doctype.database_configuration.database_configuration import (
+            test_connection_for_doc
+        )
+
+        result = test_connection_for_doc(config_name)
+
+        return {
+            "status": result.get("status", "failed"),
+            "message": result.get("message", "Unable to verify database connection."),
+            "database": database_name
+        }
+
+    except Exception:
+        frappe.log_error(
+            frappe.get_traceback(),
+            "IFSC Database Connection Status Check Failed"
+        )
+
+        return {
+            "status": "failed",
+            "message": "Unable to connect to the configured IFSC database."
+        }
