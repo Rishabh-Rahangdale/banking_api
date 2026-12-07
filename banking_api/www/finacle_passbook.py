@@ -586,11 +586,13 @@ def _apply_penalty_recovery_split(data):
 					deduction_row["TRANSACTION DEBIT AMOUNT"] = deducted
 					deduction_row["TRANSACTION CREDIT AMOUNT"] = 0
 					deduction_row["BALANCE"] = bal
+					closure_row["TRANSACTION DEBIT AMOUNT"] = deducted
 				elif cr > 0:
 					deducted = cr - penalty
 					deduction_row["TRANSACTION CREDIT AMOUNT"] = deducted
 					deduction_row["TRANSACTION DEBIT AMOUNT"] = 0
 					deduction_row["BALANCE"] = bal
+					closure_row["TRANSACTION CREDIT AMOUNT"] = deducted
 				else:
 					out.append(row)
 					continue
