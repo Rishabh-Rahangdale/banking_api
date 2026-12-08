@@ -384,16 +384,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .wr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
   .wr-actions{display:flex;gap:8px}
 }
-.req-menu-wrap{position:relative;display:inline-flex;align-items:center}
-.req-dots-btn{width:30px;height:30px;border:1px solid var(--line-2);background:var(--surf);color:var(--ink);border-radius:8px;display:inline-grid;place-items:center;cursor:pointer;transition:background .12s,border-color .12s}
-.req-dots-btn:hover{background:var(--bg);border-color:var(--mute)}
-.req-menu{display:none;position:absolute;top:calc(100% + 4px);right:0;min-width:132px;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px rgba(15,23,42,.14);padding:4px;z-index:120}
-.req-menu.on{display:flex;flex-direction:column;gap:2px}
-.req-menu.up{top:auto;bottom:calc(100% + 4px)}
-.req-menu-item{width:100%;display:flex;align-items:center;gap:8px;border:none;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;padding:7px 10px;border-radius:7px;cursor:pointer;text-align:left}
-.req-menu-item:hover{background:var(--bg)}
-.req-menu-item.danger{color:#b91c1c}
-.req-menu-item.danger:hover{background:#fef2f2}
+.wr-row.clickable,.u.clickable{cursor:pointer}
+.wr-row.clickable:hover,.u.clickable:hover{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -825,6 +817,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       </div>
     </div>
     <div class="dm-foot">
+      <button type="button" class="btn-cancel" id="dm-delete" title="Delete request" aria-label="Delete request" style="display:none;margin-right:auto;width:36px;height:36px;padding:0;align-items:center;justify-content:center;color:#b91c1c;border-color:#fca5a5;background:#fef2f2;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
       <button class="btn-cancel" id="dm-cancel">Cancel</button>
       <button class="btn-update" id="dm-submit">Submit to Checker</button>
     </div>
@@ -2106,6 +2099,7 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   dmEditContext = editItem ? { employee: editItem.employee, row_name: editItem.row_name, item: editItem } : null;
   if ($("dm-mode-tabs")) $("dm-mode-tabs").style.display = lockMode ? "none" : "grid";
   if ($("dm-submit")) $("dm-submit").textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
+  if ($("dm-delete")) $("dm-delete").style.display = dmEditContext ? "inline-flex" : "none";
   $("dm-user-id").value = userId || (editItem && editItem.employee) || "";
   $("dm-user-display").value = userId ? `${userName} (${userId})` : userName;
   const baseSol = String(currentSol || cur || "").trim();
@@ -2342,14 +2336,23 @@ function closeDeputeModal() {
   dmEditContext = null;
   if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
   if ($("dm-submit")) $("dm-submit").textContent = "Submit to Checker";
+  if ($("dm-delete")) $("dm-delete").style.display = "none";
   setNewRoleDropdownOpen(false);
   setCheckerDropdownOpen(false);
   deputeModal.classList.remove("on");
 }
 
-// Attach close click listeners
+// Attach close & delete click listeners
 if ($("dm-close")) $("dm-close").onclick = closeDeputeModal;
 if ($("dm-cancel")) $("dm-cancel").onclick = closeDeputeModal;
+if ($("dm-delete")) {
+  $("dm-delete").onclick = () => {
+    if (!dmEditContext) return;
+    const { employee, row_name } = dmEditContext;
+    closeDeputeModal();
+    deletePendingItem(employee, row_name);
+  };
+}
 
 // dm-submit click: Validates input fields and submits (or updates) Deputation, Role Update, or Both
 if ($("dm-submit")) {
@@ -2559,55 +2562,8 @@ function getAutoReverseNoteHtml(item, isDep, isActive) {
   return `<div style="font-size:11.5px;color:#dc2626;font-weight:500;margin-top:4px;line-height:1.4;">On date <b>${escapeHtml(revDate)} 12:00 AM</b>, this record will be auto-reversed to base branch (${escapeHtml(baseBranch)}).</div>`;
 }
 
-function closeAllReqMenus() {
-  document.querySelectorAll(".req-menu.on").forEach(m => m.classList.remove("on", "up"));
-}
-
-function toggleReqMenu(btn, evt) {
-  if (evt) evt.stopPropagation();
-  const wrap = btn.closest(".req-menu-wrap");
-  const menu = wrap && wrap.querySelector(".req-menu");
-  if (!menu) return;
-  const wasOpen = menu.classList.contains("on");
-  closeAllReqMenus();
-  if (!wasOpen) {
-    menu.classList.add("on");
-    const rect = btn.getBoundingClientRect();
-    const scrollBox = btn.closest(".drawer-list");
-    const limitBottom = scrollBox ? scrollBox.getBoundingClientRect().bottom : window.innerHeight;
-    if (rect.bottom + 92 > limitBottom) menu.classList.add("up");
-  }
-}
-
-document.addEventListener("click", (e) => {
-  if (!e.target.closest(".req-menu-wrap")) closeAllReqMenus();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeAllReqMenus();
-});
-
 function isMakerPendingEditable(item, isActive) {
   return Boolean(!isActive && CAN_CREATE_DEPUTATION && CURRENT_USER && item.maker_id === CURRENT_USER);
-}
-
-function renderMakerDotsMenu(item) {
-  const emp = escapeHtml(item.employee);
-  const row = escapeHtml(item.row_name);
-  return `<div class="req-menu-wrap">
-    <button type="button" class="req-dots-btn" aria-label="Request actions" title="Actions" onclick="toggleReqMenu(this, event)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-    </button>
-    <div class="req-menu" role="menu">
-      <button type="button" class="req-menu-item" role="menuitem" onclick="closeAllReqMenus();editPendingItem('${emp}','${row}')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        Edit
-      </button>
-      <button type="button" class="req-menu-item danger" role="menuitem" onclick="closeAllReqMenus();deletePendingItem('${emp}','${row}')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-        Delete
-      </button>
-    </div>
-  </div>`;
 }
 
 function getCheckerActionButtons(item, isActive, variant = "web") {
@@ -2628,10 +2584,6 @@ function getCheckerActionButtons(item, isActive, variant = "web") {
        <button class="btn-update" style="padding:5px ${variant === "drawer" ? 14 : 12}px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${emp}','${row}')">Extend</button>`
     : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${emp}','${row}')">Reject</button>
        <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${emp}','${row}')">Approve</button>`;
-}
-
-function getRequestActionButtons(item, isActive, variant = "web") {
-  return isMakerPendingEditable(item, isActive) ? renderMakerDotsMenu(item) : getCheckerActionButtons(item, isActive, variant);
 }
 
 function editPendingItem(employee, rowName) {
@@ -2682,12 +2634,14 @@ function renderPendingList() {
          </div>
          ${roleLine}`
       : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
-    const actionsHtml = getRequestActionButtons(item, isActiveTab, "drawer");
+    const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
+    const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
     const modText = getLastModifiedText(item);
     const autoRevHtml = getAutoReverseNoteHtml(item, isDeputation, isActiveTab);
+    const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
     return `
-    <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
+    <div class="u${isMakerEditable ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
@@ -3247,7 +3201,7 @@ addEventListener("keydown", e => {
       const curSol = item.current_sol_id || "N/A";
       const depSol = item.depute_sol_id || "N/A";
       const depFlowHtml = isDep
-        ? `<div class="dep-flow" style="flex:1;min-width:0;margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
+        ? `<div class="dep-flow"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
         : "";
       const dateLine = isDep
         ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>`
@@ -3259,25 +3213,24 @@ addEventListener("keydown", e => {
         ? `<span class="m-badge green">Active</span>`
         : `<span class="m-badge amber">${escapeHtml(actionType === "Deputation" ? "Pending" : actionType)}</span>`;
 
-      const dotsHtml = isMakerPendingEditable(item, isActive) ? renderMakerDotsMenu(item) : "";
-      const actionsHtml = dotsHtml ? "" : getCheckerActionButtons(item, isActive, "mobile");
+      const isMakerEditable = isMakerPendingEditable(item, isActive);
+      const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
       const modText = getLastModifiedText(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
       const autoRevHtml = getAutoReverseNoteHtml(item, isDep, isActive);
-      const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
-      const trackerRowHtml = isDep
-        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">${depFlowHtml}${dotsHtml}</div>`
-        : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;">${subBranchLine}${dotsHtml}</div>`;
+      const subBranchLine = isDep ? "" : `<div class="m-row-sub">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
+      const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"` : "";
 
       return `
-      <div class="m-row">
+      <div class="m-row${isMakerEditable ? " clickable" : ""}"${rowClickAttrs}>
         <div class="m-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
             <div class="m-row-title">${escapeHtml(name)}${item.employee ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(item.employee)})</span>` : ""}</div>
             ${badgeHtml}
           </div>
-          ${trackerRowHtml}
+          ${subBranchLine}
+          ${depFlowHtml}
           ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
           ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
           ${autoRevHtml}
@@ -3722,21 +3675,22 @@ addEventListener("keydown", e => {
       const badge = isActive
         ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
         : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
-      const dotsHtml = isMakerPendingEditable(item, isActive) ? renderMakerDotsMenu(item) : "";
-      const actions = dotsHtml ? "" : getCheckerActionButtons(item, isActive, "web");
+      const isMakerEditable = isMakerPendingEditable(item, isActive);
+      const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
       const modText = getLastModifiedText(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
       const autoRevHtml = getAutoReverseNoteHtml(item, isDep, isActive);
+      const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
       return `
-      <div class="wr-row" style="align-items:stretch;">
+      <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:stretch;"${rowClickAttrs}>
         <div class="wr-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
         <div class="wr-main">
           <div class="wr-top">
             <span class="wr-title">${escapeHtml(name)}</span>
             <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
           </div>
-          <div class="wr-sub" style="display:flex;align-items:center;gap:24px;">${isDep ? `<div class="dep-flow" style="width:fit-content;min-width:min(280px, calc(100% - 58px));max-width:calc(100% - 58px);margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `<span>SOL: ${escapeHtml(curBranch)}</span>`}${dotsHtml}</div>
+          <div class="wr-sub">${isDep ? `<div class="dep-flow" style="width:fit-content;max-width:100%;min-width:min(280px,100%);"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `SOL: ${escapeHtml(curBranch)}`}</div>
           <div class="wr-meta">
             ${isDep ? `<span>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>` : ""}
             ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
