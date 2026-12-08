@@ -45,12 +45,21 @@ h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.2px}
 #empty{display:none;padding:40px;text-align:center;color:var(--mute)}
 
 /* Drawers */
-.drawer{position:fixed;top:0;right:0;bottom:0;width:440px;z-index:20;transform:translateX(100%);transition:transform .18s ease-out;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surf)}
+.drawer{position:fixed;top:var(--hdr-h,51px);right:0;bottom:0;width:440px;z-index:20;transform:translateX(100%);transition:transform .18s ease-out;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--surf)}
 .drawer.on{transform:none}
 .pop{height:100%;display:flex;flex-direction:column;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.08)}
 .drawer-list{flex:1;min-height:0;overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:6px}
 body.dr main, body.dr #users-view{margin-right:440px}
 .cap.sel{border-color:var(--acc);background:var(--accbg)}
+
+/* Split View mode for BM / BOM (half-page vertical split below header) */
+body.split-mode .drawer#ov{width:50%;min-width:380px;top:var(--hdr-h,51px)}
+body.split-mode.dr main, body.split-mode.dr #users-view{margin-right:50%}
+body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));padding:16px}
+@media(max-width:900px){
+  body.split-mode .drawer#ov{width:100%;top:var(--hdr-h,51px)}
+  body.split-mode.dr main, body.split-mode.dr #users-view{margin-right:0}
+}
 
 #sum{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px 0}
 .st{padding:4px 11px;border-radius:99px;background:var(--surf);border:1px solid var(--line)}
@@ -164,6 +173,53 @@ body.dr main, body.dr #users-view{margin-right:440px}
 .btn-update{background:var(--acc);border:none;color:#fff;border-radius:8px;padding:7px 18px;font-weight:700;font-size:13px;cursor:pointer;transition:background .15s}
 .btn-update:hover{background:#0d6560}
 .btn-update:disabled{background:var(--inactive);cursor:not-allowed}
+.depute-badge-btn{border:none;background:var(--accbg);color:var(--acc);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-left:auto;transition:all .15s}
+.depute-badge-btn:hover{background:var(--acc);color:#fff}
+.history-badge-btn{border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer;transition:all .15s}
+.history-badge-btn:hover{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
+#depute-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+#depute-modal.on{display:flex}
+.dm-box{background:var(--surf);width:min(440px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:visible}
+.dm-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;border-radius:16px 16px 0 0}
+.dm-head h3{margin:0;font-size:15px;color:var(--ink)}
+.dm-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.dm-field{display:flex;flex-direction:column;gap:4px}
+.dm-field label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute)}
+.dm-input{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;outline:none;width:100%;box-sizing:border-box}
+.dm-input:focus{border-color:var(--acc)}
+.dm-input:disabled{opacity:.65;cursor:not-allowed}
+.dm-select-wrap{position:relative;display:flex;align-items:center}
+.dm-select-input{padding-right:30px;cursor:pointer}
+.dm-select-arrow{position:absolute;right:11px;pointer-events:none;color:var(--mute);font-size:12px;transition:transform .15s}
+.dm-select-wrap.open .dm-select-arrow{transform:rotate(180deg);color:var(--acc)}
+.dm-dropdown{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:200px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.16);z-index:120}
+.dm-opt{padding:9px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;transition:background .12s}
+.dm-opt:last-child{border-bottom:none}
+.dm-opt:hover,.dm-opt.sel{background:var(--accbg)}
+.dm-opt-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dm-opt-title{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-opt-sub{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dm-opt-id{color:var(--acc);font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dm-opt-badge{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--accbg);padding:2px 7px;border-radius:99px;white-space:nowrap;flex-shrink:0}
+.dm-opt-empty{padding:10px 12px;font-size:12px;color:var(--mute);text-align:center}
+.dm-mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.dm-mode-btn{border:none;background:transparent;color:var(--mute);padding:6px 8px;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
+.dm-mode-btn.on{background:var(--surf);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;border-radius:0 0 16px 16px}
+  
+/* Alert Notification Popup */
+#action-alert-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+#action-alert-modal.on{display:flex}
+.aam-box{background:var(--surf);width:min(420px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.22);border:1px solid var(--line);overflow:hidden;animation:popIn .18s ease-out}
+@keyframes popIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.aam-head{padding:18px 20px 12px;display:flex;align-items:center;gap:12px}
+.aam-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.aam-icon.success{background:#dcfce7;color:#15803d}
+.aam-icon.error{background:#fee2e2;color:#b91c1c}
+.aam-title{font-size:16px;font-weight:700;color:var(--ink);margin:0}
+.aam-body{padding:0 20px 18px;font-size:13.5px;color:var(--ink);line-height:1.5;word-break:break-word}
+.aam-foot{padding:12px 20px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+.aam-btn{border:none;border-radius:8px;padding:8px 20px;font-weight:700;font-size:13px;cursor:pointer;background:var(--acc);color:#fff}
 </style>
 </head>
 <body>
@@ -184,6 +240,17 @@ body.dr main, body.dr #users-view{margin-right:440px}
   <span class="dot red"></span>Resigned Employees <span id="resigned-cnt" class="badge-cnt" style="background:#fee2e2;color:#b91c1c;margin-left:4px;">0</span>
 </button>
 {% endif %}
+{% if can_approve_requests or can_create_deputation %}
+<button id="btn-pending" class="f" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;">
+  {% if can_approve_requests %}
+  Pending <span id="pending-cnt" class="badge-cnt" style="background:#fde68a;color:#78350f;margin-left:2px;">0</span>
+  <span style="opacity:.4;margin:0 2px;">|</span>
+  Active <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
+  {% else %}
+  Active Deputations <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
+  {% endif %}
+</button>
+{% endif %}
 <button id="exp" class="f">Export</button>
 </header>
 <main id="grid"></main>
@@ -192,7 +259,16 @@ body.dr main, body.dr #users-view{margin-right:440px}
 
 <!-- Branch Users Drawer -->
 <div id="ov" class="drawer" role="complementary" aria-label="Branch users"><div class="pop">
-<div class="ph"><div><h2 id="pt"></h2><p id="ps"></p></div><button id="x" aria-label="Close">✕</button></div>
+<div class="ph">
+  <div style="flex:1;min-width:0;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <h2 id="pt" style="margin:0;"></h2>
+      <select id="branch-switcher" style="display:none;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:600;outline:none;cursor:pointer;"></select>
+    </div>
+    <p id="ps" style="margin:2px 0 0;"></p>
+  </div>
+  <button id="x" aria-label="Close">✕</button>
+</div>
 <div class="tabs" id="tabs"></div>
 <input id="uq" type="search" placeholder="Search by User ID, Name or Role" aria-label="Search user" autocomplete="off">
 <div id="list" class="drawer-list"></div>
@@ -244,6 +320,26 @@ body.dr main, body.dr #users-view{margin-right:440px}
 </div>
 {% endif %}
 
+<!-- Pending Checker Approvals & Active Deputations Drawer -->
+{% if can_approve_requests or can_create_deputation %}
+<div id="ov-pending" class="drawer" role="complementary" aria-label="Deputation Management"><div class="pop">
+<div class="ph">
+  <div style="flex:1;min-width:0;">
+    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>{% if can_approve_requests %}Deputation Checker{% else %}Active Deputations{% endif %}</h2>
+    <p id="pending-sub">{% if can_approve_requests %}Review pending requests & manage active deputations{% else %}View, reverse, and extend active deputations in your branch{% endif %}</p>
+  </div>
+  <button id="x-pending" aria-label="Close">✕</button>
+</div>
+{% if can_approve_requests %}
+<div class="tabs" id="pending-tabs" style="padding:10px 16px 6px;border-bottom:1px solid var(--line);">
+  <button class="tab on" data-ptab="pending">Pending Approvals (<span id="ptab-pending-cnt">0</span>)</button>
+  <button class="tab" data-ptab="active">Active Deputations (<span id="ptab-active-cnt">0</span>)</button>
+</div>
+{% endif %}
+<div id="pending-list" class="drawer-list" style="margin-top:10px;"></div>
+</div></div>
+{% endif %}
+
 <!-- User Detail / Role Change Modal -->
 <div id="user-modal" role="dialog" aria-modal="true">
   <div class="um-box">
@@ -272,6 +368,7 @@ body.dr main, body.dr #users-view{margin-right:440px}
       {% endif %}
     </div>
     <div class="um-foot">
+      <button class="history-badge-btn" id="um-history-btn" style="margin-right:auto;padding:6px 12px;font-size:12px;">View History</button>
       <button class="btn-cancel" id="um-cancel">Close</button>
       {% if can_update_role %}
       <button class="btn-update" id="um-update">Update Role</button>
@@ -280,11 +377,182 @@ body.dr main, body.dr #users-view{margin-right:440px}
   </div>
 </div>
 
+<!-- Deputation / Role Request Dialog Modal -->
+<div id="depute-modal" role="dialog" aria-modal="true">
+  <div class="dm-box">
+    <div class="dm-head">
+      <h3 id="dm-modal-title">Finacle User Request</h3>
+      <button class="um-close" id="dm-close" aria-label="Close">✕</button>
+    </div>
+    <div class="dm-body">
+      <div class="dm-mode-tabs" id="dm-mode-tabs">
+        <button type="button" class="dm-mode-btn on" data-mode="deputation">Deputation</button>
+        <button type="button" class="dm-mode-btn" data-mode="role">Role Update</button>
+        <button type="button" class="dm-mode-btn" data-mode="both">Both</button>
+      </div>
+      <div class="dm-field">
+        <label>Finacle User / Name</label>
+        <input type="text" id="dm-user-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+        <input type="hidden" id="dm-user-id">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="dm-field">
+          <label>Current Branch / SOL ID</label>
+          <input type="text" id="dm-current-sol-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+          <input type="hidden" id="dm-current-sol">
+        </div>
+        <div class="dm-field" id="dm-depute-sol-wrap" style="position:relative;">
+          <label>Depute Branch / SOL ID *</label>
+          <input type="text" id="dm-depute-search" class="dm-input" placeholder="Search branch or SOL ID..." autocomplete="off">
+          <input type="hidden" id="dm-depute-sol">
+          <div id="dm-branch-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:190px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);z-index:110;margin-top:2px;"></div>
+        </div>
+      </div>
+      <div id="dm-dates-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="dm-field">
+          <label>From Date *</label>
+          <input type="date" id="dm-from-date" class="dm-input">
+        </div>
+        <div class="dm-field">
+          <label>To Date *</label>
+          <input type="date" id="dm-to-date" class="dm-input">
+        </div>
+      </div>
+      <div id="dm-role-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="dm-field">
+          <label>Current Role</label>
+          <input type="text" id="dm-old-role" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
+        </div>
+        <div class="dm-field" style="position:relative;">
+          <label for="dm-new-role-search">New Role *</label>
+          <div class="dm-select-wrap" id="dm-new-role-wrap">
+            <input type="text" id="dm-new-role-search" class="dm-input dm-select-input" placeholder="Search or select New Role..." autocomplete="off">
+            <span class="dm-select-arrow">▾</span>
+          </div>
+          <input type="hidden" id="dm-new-role">
+          <div id="dm-new-role-dropdown" class="dm-dropdown" role="listbox"></div>
+        </div>
+      </div>
+      <div class="dm-field" style="position:relative;">
+        <label for="dm-checker-search">Select Checker (COM / ROM / ZOM) *</label>
+        <div class="dm-select-wrap" id="dm-checker-wrap">
+          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Loading COM / ROM / ZOM checkers..." autocomplete="off" disabled>
+          <span class="dm-select-arrow">▾</span>
+        </div>
+        <input type="hidden" id="dm-checker">
+        <div id="dm-checker-dropdown" class="dm-dropdown" role="listbox"></div>
+      </div>
+      <div class="dm-field">
+        <label>Remarks / Purpose *</label>
+        <textarea id="dm-remarks" class="dm-input" rows="2" placeholder="Reason for request (mandatory)..." required></textarea>
+      </div>
+    </div>
+    <div class="dm-foot">
+      <button class="btn-cancel" id="dm-cancel">Cancel</button>
+      <button class="btn-update" id="dm-submit">Submit to Checker</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Deputation & Transaction History Modal -->
+<div id="history-modal" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:110;display:none;align-items:center;justify-content:center;padding:16px;">
+  <div class="dm-box" style="width:min(560px, 100%);max-height:85vh;display:flex;flex-direction:column;">
+    <div class="dm-head">
+      <div>
+        <h3 id="hm-user-name" style="margin:0;font-size:15px;color:var(--ink);">User History</h3>
+        <p id="hm-user-sub" style="margin:2px 0 0;font-size:11.5px;color:var(--mute);">Transaction & Deputation records</p>
+      </div>
+      <button class="um-close" id="hm-close" aria-label="Close">✕</button>
+    </div>
+    <div id="hm-content" style="padding:16px 18px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
+      <div style="text-align:center;color:var(--mute);padding:24px 0;">Loading history...</div>
+    </div>
+    <div class="dm-foot" style="justify-content:space-between;align-items:center;">
+      <span id="hm-total-cnt" style="font-size:12px;font-weight:600;color:var(--mute);">0 records</span>
+      <button class="btn-cancel" id="hm-cancel">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Action Status Alert Popup Modal (Success / Failed) -->
+<div id="action-alert-modal" role="dialog" aria-modal="true">
+  <div class="aam-box">
+    <div class="aam-head">
+      <div id="aam-icon" class="aam-icon success">✓</div>
+      <h3 id="aam-title" class="aam-title">Operation Successful</h3>
+    </div>
+    <div id="aam-message" class="aam-body"></div>
+    <div class="aam-foot">
+      <button id="aam-ok-btn" class="aam-btn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Checker Confirmation & Remarks Modal (Approve / Reject) -->
+<div id="checker-action-modal" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:150;display:none;align-items:center;justify-content:center;padding:16px;">
+  <div class="dm-box" style="width:min(440px,100%);">
+    <div class="dm-head">
+      <h3 id="cam-title">Approve Deputation</h3>
+      <button class="um-close" id="cam-close" aria-label="Close">✕</button>
+    </div>
+    <div class="dm-body">
+      <div id="cam-summary" style="font-size:12.5px;color:var(--ink);background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);line-height:1.5;"></div>
+      <div class="dm-field" id="cam-extend-wrap" style="display:none;">
+        <label for="cam-new-to-date">New To Date *</label>
+        <input type="date" id="cam-new-to-date" class="dm-input">
+      </div>
+      <div class="dm-field">
+        <label id="cam-remarks-label">Approval Remarks *</label>
+        <textarea id="cam-remarks" class="dm-input" rows="3" placeholder="Enter remarks (mandatory)..." required></textarea>
+      </div>
+    </div>
+    <div class="dm-foot">
+      <button class="btn-cancel" id="cam-cancel">Cancel</button>
+      <button class="btn-update" id="cam-confirm-btn">Confirm & Approve</button>
+    </div>
+  </div>
+</div>
+<!-- deputation branches from Sahayog Branch -->
+<script id="finuser-init-data" type="application/json">
+{
+  "branches": {{ (branches or []) | tojson }},
+  "all_sahayog_branches": {{ (all_sahayog_branches or []) | tojson }},
+  "all_users": {{ (all_users or []) | tojson }},
+  "all_roles": {{ (all_roles or []) | tojson }},
+  "role_workclass_map": {{ (role_workclass_map or {}) | tojson }},
+  "total_records": {{ total_query_records or 1054 }},
+  "can_disable_user": {{ (can_disable_user or false) | tojson }},
+  "can_create_deputation": {{ (can_create_deputation or false) | tojson }},
+  "can_approve_requests": {{ (can_approve_requests or false) | tojson }},
+  "is_restricted_user": {{ (is_restricted_user or false) | tojson }},
+  "allowed_sol_ids": {{ (allowed_sol_ids or []) | tojson }},
+  "csrf_token": {{ (csrf_token or (frappe.session and frappe.session.csrf_token) or '') | tojson }}
+}
+</script>
+
+<!-- Initialize JavaScript variables and functions -->
 <script>
-const BRANCHES = {{ (branches or []) | tojson }};
-const ALL_USERS = {{ (all_users or []) | tojson }};
-const TOTAL_RECORDS = {{ total_query_records or 1054 }};
-const CAN_DISABLE_USER = {{ (can_disable_user or false) | tojson }};
+const _INIT_DATA = JSON.parse(document.getElementById("finuser-init-data").textContent);
+const BRANCHES = _INIT_DATA.branches;
+const ALL_SAHAYOG_BRANCHES = _INIT_DATA.all_sahayog_branches || BRANCHES;
+const ALL_USERS = _INIT_DATA.all_users;
+const TOTAL_RECORDS = _INIT_DATA.total_records;
+const CAN_DISABLE_USER = _INIT_DATA.can_disable_user;
+const CAN_CREATE_DEPUTATION = _INIT_DATA.can_create_deputation;
+const CAN_APPROVE_REQUESTS = _INIT_DATA.can_approve_requests;
+const IS_RESTRICTED_USER = _INIT_DATA.is_restricted_user;
+const ALLOWED_SOL_IDS = _INIT_DATA.allowed_sol_ids || [];
+function getCookie(name) {
+  const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? v[2] : null;
+}
+const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
+const EXCLUDED_ACTION_SOLS = new Set(["1000"]);
+const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BOM_CHECKER"]);
+const ROLE_PAIR_MAP = {
+  "BO_MAKER": ["BOM_CHECKER"],
+  "BOM_CHECKER": ["BO_MAKER"],
+};
 const USERS_CACHE = {};
 let RESIGNED_CACHE = null;
 let currentTab = "branches"; // 'branches' | 'users'
@@ -297,7 +565,7 @@ BRANCHES.forEach(b => {
 });
 
 const $ = id => document.getElementById(id);
-const grid = $("grid"), usersView = $("users-view"), ov = $("ov"), ovResigned = $("ov-resigned"), ovMissing = $("ov-missing");
+const grid = $("grid"), usersView = $("users-view"), ov = $("ov"), ovResigned = $("ov-resigned"), ovMissing = $("ov-missing"), ovPending = $("ov-pending");
 let cur = null, role = "ALL";
 let sortK = "code", grouped = true;
 let utRole = "ALL", utWorkClass = "ALL", utZone = "ALL", utSidebarTab = "roles";
@@ -655,6 +923,17 @@ async function open(code) {
   
   $("pt").textContent = b.code + " · " + b.name;
   $("ps").innerHTML = '<span class="dot"></span>Loading active Finacle users...';
+
+  // If user has multiple allowed branches, update the branch-switcher dropdown
+  const branchSwitcher = $("branch-switcher");
+  if (branchSwitcher && BRANCHES.length > 1 && IS_RESTRICTED_USER) {
+    branchSwitcher.style.display = "inline-block";
+    branchSwitcher.innerHTML = BRANCHES.map(br => 
+      `<option value="${escapeHtml(br.code)}"${String(br.code) === String(code) ? " selected" : ""}>Switch: ${escapeHtml(br.code)} · ${escapeHtml(br.name)}</option>`
+    ).join("");
+  } else if (branchSwitcher) {
+    branchSwitcher.style.display = "none";
+  }
   
   ov.classList.add("on");
   document.body.classList.add("dr");
@@ -700,6 +979,8 @@ function render() {
   
   $("list").innerHTML = rows.length ? rows.map(u => {
     const initials = (u.name || u.user_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
+    const userSol = String(u.sol_id || cur || '').trim();
+    const isBoBom = !EXCLUDED_ACTION_SOLS.has(userSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
     return `
       <div class="u">
         <div class="av">${initials}</div>
@@ -708,7 +989,13 @@ function render() {
           <div class="m">${escapeHtml(u.designation || 'N/A')}</div>
           <div class="m" style="font-size:11px;color:var(--mute);">Work Class: <b>${escapeHtml(u.work_class || 'N/A')}</b></div>
         </div>
-        <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
+          ${isBoBom ? `<div style="display:flex;gap:4px;align-items:center;">
+            <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
+            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
+          </div>` : ''}
+        </div>
       </div>
     `;
   }).join("") : '<div class="none">No active Finacle users found matching criteria.</div>';
@@ -955,7 +1242,7 @@ function renderResignedList() {
     `;
   }).join("");
 }
-
+// it is the function of format date in the format of "dd-MMM-yyyy"
 function formatDate(dStr) {
   if (!dStr) return "N/A";
   const d = new Date(dStr);
@@ -965,6 +1252,18 @@ function formatDate(dStr) {
   const mmm = months[d.getMonth()];
   const yyyy = d.getFullYear();
   return `${day}-${mmm}-${yyyy}`;
+}
+//  it is the function for show revresed and extended date and time in the format of "dd-MMM-yyyy, hh:mm AM/PM"
+function formatDateTime(dStr) {
+  if (!dStr) return "N/A";
+  const d = new Date(String(dStr).replace(" ", "T"));
+  if (isNaN(d.getTime())) return formatDate(dStr);
+  const datePart = formatDate(d);
+  let hrs = d.getHours();
+  const mins = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hrs >= 12 ? "PM" : "AM";
+  hrs = hrs % 12 || 12;
+  return `${datePart}, ${String(hrs).padStart(2, '0')}:${mins} ${ampm}`;
 }
 
 function escapeHtml(str) {
@@ -999,9 +1298,13 @@ const closeResignedDrawer = () => {
 $("x").onclick = closeBranchDrawer;
 if ($("x-resigned")) $("x-resigned").onclick = closeResignedDrawer;
 
-// Close branch drawer when clicking outside
+// Close branch drawer when clicking outside (unless restricted BM/BOM single branch mode)
 document.addEventListener("pointerdown", e => {
   if (ov && ov.classList.contains("on")) {
+    if (IS_RESTRICTED_USER && BRANCHES.length <= 1) {
+      // Keep open permanently for single branch BM/BOM
+      return;
+    }
     const isInsideDrawer = e.composedPath ? e.composedPath().includes(ov) : ov.contains(e.target);
     const isBranchBtn = e.target.closest && e.target.closest(".cap");
     if (!isInsideDrawer && !isBranchBtn) {
@@ -1009,6 +1312,14 @@ document.addEventListener("pointerdown", e => {
     }
   }
 });
+
+// Branch switcher dropdown change handler for BM/BOM
+if ($("branch-switcher")) {
+  $("branch-switcher").addEventListener("change", (e) => {
+    const newCode = e.target.value;
+    if (newCode) open(newCode);
+  });
+}
 
 if ($("rq")) $("rq").addEventListener("input", () => renderResignedList());
 
@@ -1149,7 +1460,10 @@ async function executeDisable(item) {
 const userModal = $("user-modal");
 let activeUser = null;
 
-const allRoles = [...new Set(ALL_USERS.map(u => u.role_id).filter(Boolean))].sort();
+const allRoles = (_INIT_DATA.all_roles && _INIT_DATA.all_roles.length)
+  ? _INIT_DATA.all_roles
+  : [...new Set(ALL_USERS.map(u => u.role_id).filter(Boolean))].sort();
+const ROLE_WORKCLASS_MAP = _INIT_DATA.role_workclass_map || {};
 
 function openUserModal(uid, roleId, tr) {
   const u = ALL_USERS.find(x => x.user_id === uid && x.role_id === roleId) || ALL_USERS.find(x => x.user_id === uid);
@@ -1171,6 +1485,12 @@ function openUserModal(uid, roleId, tr) {
     $("um-role-sel").innerHTML = allRoles.map(r =>
       `<option value="${escapeHtml(r)}"${r === u.role_id ? " selected" : ""}>${escapeHtml(r)}</option>`
     ).join("");
+  }
+
+  if ($("um-history-btn")) {
+    const uSol = String(u.sol_id || cur || '').trim();
+    const showHist = !EXCLUDED_ACTION_SOLS.has(uSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
+    $("um-history-btn").style.display = showHist ? "" : "none";
   }
 
   const btn = $("um-update");
@@ -1245,14 +1565,1035 @@ usersView.addEventListener("click", e => {
   openUserModal(tr.dataset.uid, tr.dataset.role, tr);
 });
 
+// ==============================================================================
+// Custom Status Modal / Alert Helper (Success & Failed)
+// ==============================================================================
+function showActionAlert(type, title, message) {
+  const modal = $("action-alert-modal");
+  const icon = $("aam-icon");
+  const t = $("aam-title");
+  const msg = $("aam-message");
+  const btn = $("aam-ok-btn");
+  if (!modal) {
+    alert(`${title}: ${message}`);
+    return;
+  }
+  const isSuccess = type === "success";
+  icon.className = `aam-icon ${isSuccess ? "success" : "error"}`;
+  icon.textContent = isSuccess ? "✓" : "✕";
+  t.textContent = title || (isSuccess ? "Success" : "Failed");
+  t.style.color = isSuccess ? "#15803d" : "#b91c1c";
+  btn.style.background = isSuccess ? "var(--acc)" : "#b91c1c";
+  msg.innerHTML = escapeHtml(message).replace(/\n/g, "<br>");
+  modal.classList.add("on");
+
+  btn.onclick = () => modal.classList.remove("on");
+  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("on"); };
+}
+
+function parseServerErrorMessage(data, defaultMsg) {
+  let errMsg = (data && data.message && typeof data.message === "string" ? data.message : "") || "";
+  if (!errMsg && data && data._server_messages) {
+    try {
+      const msgs = JSON.parse(data._server_messages);
+      errMsg = msgs.map(m => {
+        try {
+          const parsed = JSON.parse(m);
+          return parsed.message || parsed;
+        } catch(e) { return m; }
+      }).join("\n");
+    } catch(e) {}
+  }
+  if (!errMsg && data && data.exception) {
+    const excStr = String(data.exception);
+    const match = excStr.match(/: (.+)$/);
+    errMsg = match ? match[1] : excStr;
+  }
+  return errMsg || defaultMsg;
+}
+const deputeModal = $("depute-modal");
+let dmCheckersList = [];
+let dmCheckerSelectedLabel = "";
+let dmNewRolesList = [];
+let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
+
+function setCustomDropdownOpen(ddId, wrapId, open) {
+  const dd = $(ddId);
+  const wrap = $(wrapId);
+  if (dd) dd.style.display = open ? "block" : "none";
+  if (wrap) wrap.classList.toggle("open", Boolean(open));
+}
+
+function setCheckerDropdownOpen(open) {
+  setCustomDropdownOpen("dm-checker-dropdown", "dm-checker-wrap", open);
+}
+
+function setNewRoleDropdownOpen(open) {
+  setCustomDropdownOpen("dm-new-role-dropdown", "dm-new-role-wrap", open);
+}
+
+function renderNewRoleDropdown(query = "") {
+  const dd = $("dm-new-role-dropdown");
+  if (!dd) return;
+  const q = String(query || "").trim().toLowerCase();
+  const selectedRole = $("dm-new-role") ? $("dm-new-role").value.trim() : "";
+  const matches = dmNewRolesList.filter(r => !q || r.toLowerCase().includes(q));
+
+  if (!matches.length) {
+    dd.innerHTML = `<div class="dm-opt-empty">No matching Maker / Checker role found</div>`;
+    setNewRoleDropdownOpen(true);
+    return;
+  }
+
+  dd.innerHTML = matches.map(r => {
+    const isSel = r === selectedRole;
+    const roleKind = r.toUpperCase().includes("CHECKER") ? "Checker" : "Maker";
+    return `
+      <div class="dm-opt${isSel ? " sel" : ""}" data-role="${escapeHtml(r)}" role="option" aria-selected="${isSel}">
+        <span class="dm-opt-title">${escapeHtml(r)}</span>
+        <span class="dm-opt-badge">${roleKind}${isSel ? " ✓" : ""}</span>
+      </div>
+    `;
+  }).join("");
+  setNewRoleDropdownOpen(true);
+}
+
+function setDeputeModalMode(mode) {
+  dmActiveMode = ["deputation", "role", "both"].includes(mode) ? mode : "deputation";
+  const isDep = dmActiveMode === "deputation" || dmActiveMode === "both";
+  const isRole = dmActiveMode === "role" || dmActiveMode === "both";
+  if ($("dm-depute-sol-wrap")) $("dm-depute-sol-wrap").style.display = isDep ? "flex" : "none";
+  if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
+  if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "grid" : "none";
+  if ($("dm-modal-title")) {
+    $("dm-modal-title").textContent = dmActiveMode === "role"
+      ? "Finacle User Action · Role Update"
+      : (dmActiveMode === "both" ? "Finacle User Action · Deputation & Role" : "Finacle User Action · Deputation");
+  }
+  if ($("dm-mode-tabs")) {
+    $("dm-mode-tabs").querySelectorAll(".dm-mode-btn").forEach(btn => {
+      btn.classList.toggle("on", btn.dataset.mode === dmActiveMode);
+    });
+  }
+}
+
+if ($("dm-mode-tabs")) {
+  $("dm-mode-tabs").addEventListener("click", e => {
+    const btn = e.target.closest(".dm-mode-btn");
+    if (btn) setDeputeModalMode(btn.dataset.mode);
+  });
+}
+
+function formatCheckerLabel(c) {
+  return `${c.employee_name} (${c.designation || "Checker"} · ${c.emp_id})`;
+}
+
+function renderCheckerDropdown(query = "") {
+  const dd = $("dm-checker-dropdown");
+  if (!dd) return;
+  const q = String(query || "").trim().toLowerCase();
+  const selectedId = $("dm-checker") ? $("dm-checker").value.trim() : "";
+  const matches = dmCheckersList.filter(c => {
+    if (!q) return true;
+    return [c.employee_name, c.emp_id, c.designation, c.user_id]
+      .some(v => String(v || "").toLowerCase().includes(q));
+  });
+
+  if (!matches.length) {
+    dd.innerHTML = `<div class="dm-opt-empty">No matching COM / ROM / ZOM checker found</div>`;
+    setCheckerDropdownOpen(true);
+    return;
+  }
+
+  dd.innerHTML = matches.map(c => {
+    const isSel = c.user_id === selectedId;
+    return `
+      <div class="dm-opt${isSel ? " sel" : ""}" data-uid="${escapeHtml(c.user_id)}" role="option" aria-selected="${isSel}">
+        <div class="dm-opt-main">
+          <span class="dm-opt-title">${escapeHtml(c.employee_name)}</span>
+          <span class="dm-opt-sub"><span class="dm-opt-id">${escapeHtml(c.emp_id)}</span> · ${escapeHtml(c.user_id)}</span>
+        </div>
+        <span class="dm-opt-badge">${escapeHtml(c.designation || "Checker")}${isSel ? " ✓" : ""}</span>
+      </div>
+    `;
+  }).join("");
+  setCheckerDropdownOpen(true);
+}
+
+// openDeputeModal: Opens request modal (Deputation / Role / Both) and pre-fills user, SOL, current role, and checkers
+async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation") {
+  $("dm-user-id").value = userId;
+  $("dm-user-display").value = `${userName} (${userId})`;
+  const baseSol = String(currentSol || cur || "").trim();
+  $("dm-current-sol").value = baseSol;
+  
+  // Find current branch name
+  const curBranch = ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === baseSol);
+  const curBranchName = curBranch ? curBranch.name : "";
+  $("dm-current-sol-display").value = curBranchName ? `${curBranchName} (${baseSol})` : baseSol;
+
+  $("dm-depute-search").value = "";
+  $("dm-depute-sol").value = "";
+  if ($("dm-branch-dropdown")) $("dm-branch-dropdown").style.display = "none";
+  $("dm-from-date").value = new Date().toISOString().split("T")[0];
+  $("dm-to-date").value = "";
+  $("dm-remarks").value = "";
+
+  // Populate paired New Role options (BO_MAKER <-> BOM_CHECKER)
+  const userObj = ALL_USERS.find(x => x.user_id === userId) || {};
+  const resolvedRole = String(currentRole || userObj.role_id || "").trim();
+  if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
+  const resolvedUpper = resolvedRole.toUpperCase();
+  dmNewRolesList = ROLE_PAIR_MAP[resolvedUpper] ? [...ROLE_PAIR_MAP[resolvedUpper]] : [];
+  if ($("dm-new-role")) $("dm-new-role").value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+  const newRoleInput = $("dm-new-role-search");
+  if (newRoleInput) {
+    newRoleInput.value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+    newRoleInput.placeholder = dmNewRolesList.length ? "Search or select New Role..." : "No paired role available";
+    newRoleInput.disabled = !dmNewRolesList.length;
+  }
+  setNewRoleDropdownOpen(false);
+  setDeputeModalMode(mode);
+
+  dmCheckersList = [];
+  dmCheckerSelectedLabel = "";
+  if ($("dm-checker")) $("dm-checker").value = "";
+  const checkerInput = $("dm-checker-search");
+  if (checkerInput) {
+    checkerInput.value = "";
+    checkerInput.placeholder = "Loading COM / ROM / ZOM checkers...";
+    checkerInput.disabled = true;
+  }
+  setCheckerDropdownOpen(false);
+
+  deputeModal.classList.add("on");
+
+  if (checkerInput && baseSol) {
+    try {
+      const res = await fetch(`/api/method/banking_api.www.finuser.get_branch_checkers?sol_id=${encodeURIComponent(baseSol)}`);
+      const data = await res.json();
+      dmCheckersList = (data.message && data.message.checkers) || [];
+      if (!dmCheckersList.length) {
+        checkerInput.placeholder = `No COM / ROM / ZOM checker found in branch ${baseSol}`;
+      } else {
+        checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM)...";
+        checkerInput.disabled = false;
+        if (dmCheckersList.length === 1) {
+          $("dm-checker").value = dmCheckersList[0].user_id;
+          dmCheckerSelectedLabel = formatCheckerLabel(dmCheckersList[0]);
+          checkerInput.value = dmCheckerSelectedLabel;
+        }
+      }
+    } catch (e) {
+      checkerInput.placeholder = "Failed to load checkers";
+    }
+  }
+}
+
+const dmNewRoleInput = $("dm-new-role-search");
+const dmNewRoleDropdown = $("dm-new-role-dropdown");
+
+if (dmNewRoleInput) {
+  dmNewRoleInput.addEventListener("focus", () => {
+    if (!dmNewRolesList.length || dmNewRoleInput.disabled) return;
+    renderNewRoleDropdown("");
+  });
+  dmNewRoleInput.addEventListener("click", () => {
+    if (!dmNewRolesList.length || dmNewRoleInput.disabled) return;
+    renderNewRoleDropdown("");
+  });
+  dmNewRoleInput.addEventListener("input", (e) => {
+    if ($("dm-new-role")) $("dm-new-role").value = "";
+    renderNewRoleDropdown(e.target.value);
+  });
+}
+
+if (dmNewRoleDropdown) {
+  dmNewRoleDropdown.addEventListener("click", (e) => {
+    const opt = e.target.closest(".dm-opt");
+    if (!opt || !opt.dataset.role) return;
+    const pickedRole = opt.dataset.role;
+    $("dm-new-role").value = pickedRole;
+    dmNewRoleInput.value = pickedRole;
+    setNewRoleDropdownOpen(false);
+  });
+}
+
+const dmCheckerInput = $("dm-checker-search");
+const dmCheckerDropdown = $("dm-checker-dropdown");
+
+if (dmCheckerInput) {
+  dmCheckerInput.addEventListener("focus", () => {
+    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    renderCheckerDropdown("");
+  });
+  dmCheckerInput.addEventListener("click", () => {
+    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    renderCheckerDropdown("");
+  });
+  dmCheckerInput.addEventListener("input", (e) => {
+    if ($("dm-checker")) $("dm-checker").value = "";
+    dmCheckerSelectedLabel = "";
+    renderCheckerDropdown(e.target.value);
+  });
+}
+
+if (dmCheckerDropdown) {
+  dmCheckerDropdown.addEventListener("click", (e) => {
+    const opt = e.target.closest(".dm-opt");
+    if (!opt) return;
+    const picked = dmCheckersList.find(c => c.user_id === opt.dataset.uid);
+    if (!picked) return;
+    $("dm-checker").value = picked.user_id;
+    dmCheckerSelectedLabel = formatCheckerLabel(picked);
+    dmCheckerInput.value = dmCheckerSelectedLabel;
+    setCheckerDropdownOpen(false);
+  });
+}
+
+// Branch search dropdown handler for deputation modal
+const dmBranchSearch = $("dm-depute-search");
+const dmBranchDropdown = $("dm-branch-dropdown");
+
+function filterDeputeBranches(val) {
+  if (!dmBranchDropdown) return;
+  const q = String(val || "").trim().toLowerCase();
+  const curSol = $("dm-current-sol").value.trim();
+
+  // Filter Sahayog Branches matching SOL ID or Branch Name (excluding current SOL and HO 1000)
+  const matches = ALL_SAHAYOG_BRANCHES.filter(b => {
+    const code = String(b.code || "").trim();
+    const name = String(b.name || "").trim().toLowerCase();
+    if (code === curSol || EXCLUDED_ACTION_SOLS.has(code)) return false;
+    if (!q) return true;
+    return code.includes(q) || name.includes(q);
+  }).slice(0, 30);
+
+  if (!matches.length) {
+    dmBranchDropdown.innerHTML = `<div style="padding:10px 12px;font-size:12px;color:var(--mute);">No branches found</div>`;
+    dmBranchDropdown.style.display = "block";
+    return;
+  }
+
+  dmBranchDropdown.innerHTML = matches.map(b => `
+    <div class="dm-branch-opt" data-code="${escapeHtml(b.code)}" data-name="${escapeHtml(b.name)}" style="padding:8px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;transition:background .1s;">
+      <div>
+        <b style="color:var(--acc);">${escapeHtml(b.code)}</b> · <span style="font-weight:600;color:var(--ink);">${escapeHtml(b.name)}</span>
+      </div>
+      ${b.zone ? `<span style="font-size:11px;color:var(--mute);background:var(--bg);padding:2px 6px;border-radius:4px;">${escapeHtml(b.zone)}</span>` : ''}
+    </div>
+  `).join("");
+  dmBranchDropdown.style.display = "block";
+}
+
+if (dmBranchSearch) {
+  dmBranchSearch.addEventListener("focus", () => filterDeputeBranches(dmBranchSearch.value));
+  dmBranchSearch.addEventListener("input", (e) => {
+    $("dm-depute-sol").value = "";
+    filterDeputeBranches(e.target.value);
+  });
+}
+
+if (dmBranchDropdown) {
+  dmBranchDropdown.addEventListener("click", (e) => {
+    const opt = e.target.closest(".dm-branch-opt");
+    if (!opt) return;
+    const code = opt.dataset.code;
+    const name = opt.dataset.name;
+    $("dm-depute-sol").value = code;
+    dmBranchSearch.value = `${code} · ${name}`;
+    dmBranchDropdown.style.display = "none";
+  });
+}
+
+document.addEventListener("click", (e) => {
+  if (dmBranchDropdown && !dmBranchDropdown.contains(e.target) && e.target !== dmBranchSearch) {
+    dmBranchDropdown.style.display = "none";
+    // If user typed custom 4 digit sol directly
+    const text = (dmBranchSearch ? dmBranchSearch.value : "").trim();
+    if (text && !$("dm-depute-sol").value) {
+      const match = ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === text || b.name.toLowerCase() === text.toLowerCase());
+      if (match) {
+        $("dm-depute-sol").value = match.code;
+        dmBranchSearch.value = `${match.code} · ${match.name}`;
+      } else if (/^\d+$/.test(text)) {
+        $("dm-depute-sol").value = text;
+      }
+    }
+  }
+  if (dmNewRoleDropdown && !dmNewRoleDropdown.contains(e.target) && e.target !== dmNewRoleInput) {
+    setNewRoleDropdownOpen(false);
+    if (dmNewRoleInput && !$("dm-new-role").value) {
+      dmNewRoleInput.value = "";
+    }
+  }
+  if (dmCheckerDropdown && !dmCheckerDropdown.contains(e.target) && e.target !== dmCheckerInput) {
+    setCheckerDropdownOpen(false);
+    if (dmCheckerInput && !$("dm-checker").value) {
+      dmCheckerInput.value = "";
+    }
+  }
+});
+
+// closeDeputeModal: Closes deputation modal dialog
+function closeDeputeModal() {
+  if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
+  setNewRoleDropdownOpen(false);
+  setCheckerDropdownOpen(false);
+  deputeModal.classList.remove("on");
+}
+
+// Attach close click listeners
+if ($("dm-close")) $("dm-close").onclick = closeDeputeModal;
+if ($("dm-cancel")) $("dm-cancel").onclick = closeDeputeModal;
+
+// dm-submit click: Validates input fields and submits Deputation, Role Update, or Both to checker
+if ($("dm-submit")) {
+  $("dm-submit").onclick = async () => {
+    const userId = $("dm-user-id").value;
+    const currentSol = $("dm-current-sol").value;
+    const deputeSol = $("dm-depute-sol").value.trim();
+    const fromDate = $("dm-from-date").value;
+    const toDate = $("dm-to-date").value;
+    const oldRole = ($("dm-old-role") && $("dm-old-role").value !== "N/A") ? $("dm-old-role").value.trim() : "";
+    const newRole = $("dm-new-role") ? $("dm-new-role").value.trim() : "";
+    const checkerId = $("dm-checker") ? $("dm-checker").value.trim() : "";
+    const remarks = $("dm-remarks").value.trim();
+    const doDep = dmActiveMode === "deputation" || dmActiveMode === "both";
+    const doRole = dmActiveMode === "role" || dmActiveMode === "both";
+
+    if (EXCLUDED_ACTION_SOLS.has(String(currentSol || "").trim())) {
+      showActionAlert("error", "Not Allowed", "Head Office (SOL 1000) is excluded from Deputation and Role Update actions.");
+      return;
+    }
+    if (doDep) {
+      if (!deputeSol || !fromDate || !toDate) {
+        showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
+        return;
+      }
+      if (EXCLUDED_ACTION_SOLS.has(deputeSol)) {
+        showActionAlert("error", "Not Allowed", "Head Office (SOL 1000) cannot be selected as Depute Branch.");
+        return;
+      }
+      if (deputeSol === currentSol) {
+        showActionAlert("error", "Validation Failed", "Depute SOL ID cannot be identical to Current SOL ID.");
+        return;
+      }
+      if (toDate < fromDate) {
+        showActionAlert("error", "Validation Failed", "To Date cannot be before From Date.");
+        return;
+      }
+    }
+    if (doRole) {
+      if (!newRole) {
+        showActionAlert("error", "Validation Failed", "Please select a New Role.");
+        return;
+      }
+      if (newRole === oldRole) {
+        showActionAlert("error", "Validation Failed", "New Role must be different from Current Role.");
+        return;
+      }
+    }
+    if (!checkerId) {
+      showActionAlert("error", "Validation Failed", "Please select a Checker (COM / ROM / ZOM) to send this request.");
+      return;
+    }
+    if (!remarks) {
+      showActionAlert("error", "Validation Failed", "Remarks / Purpose is mandatory.");
+      return;
+    }
+
+    const btn = $("dm-submit");
+    btn.disabled = true;
+    btn.textContent = "Submitting...";
+
+    const postReq = async (url, payload) => {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      return { res, data, result: data.message || {} };
+    };
+
+    try {
+      let res, data, result, failDefault;
+      if (doDep) {
+        const depPayload = {
+          user_id: userId, current_sol_id: currentSol, depute_sol_id: deputeSol,
+          from_date: fromDate, to_date: toDate, checker_id: checkerId, remarks
+        };
+        if (doRole) {
+          depPayload.old_role_id = oldRole;
+          depPayload.new_role_id = newRole;
+        }
+        ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_deputation_request", depPayload));
+        failDefault = doRole ? "Failed to submit Deputation & Role Update request." : "Failed to submit deputation request.";
+      } else {
+        ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
+          user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
+          new_role_id: newRole, checker_id: checkerId, remarks
+        }));
+        failDefault = "Failed to submit role update request.";
+      }
+      if (!res.ok || result.status !== "success") {
+        showActionAlert("error", "Submission Failed", parseServerErrorMessage(data, failDefault));
+        return;
+      }
+      closeDeputeModal();
+      showActionAlert("success", "Request Submitted", result.message || "Request submitted to Checker successfully.");
+    } catch (err) {
+      showActionAlert("error", "Network / Submission Error", err.message || "Something went wrong.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Submit to Checker";
+    }
+  };
+}
+
+// ==============================================================================
+// Pending Approvals Drawer Logic (for Checker / BOM)
+// ==============================================================================
+let PENDING_CACHE = null;
+let ACTIVE_CHECKER_TAB = CAN_APPROVE_REQUESTS ? "pending" : "active"; // "pending" | "active"
+
+function updatePendingBadge(pendingCount, activeCount) {
+  const badge = $("pending-cnt");
+  if (badge) {
+    badge.textContent = pendingCount != null ? pendingCount : 0;
+    badge.style.display = "inline-block";
+  }
+  const activeBadge = $("active-dep-cnt");
+  if (activeBadge && activeCount != null) {
+    activeBadge.textContent = activeCount;
+    activeBadge.style.display = "inline-block";
+  }
+}
+
+function setCheckerTab(tab) {
+  ACTIVE_CHECKER_TAB = (CAN_APPROVE_REQUESTS && tab !== "active") ? "pending" : "active";
+  if ($("pending-tabs")) {
+    $("pending-tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.ptab === ACTIVE_CHECKER_TAB));
+  }
+}
+
+async function fetchPendingApprovals() {
+  try {
+    const res = await fetch("/api/method/banking_api.www.finuser.get_pending_approvals");
+    const data = await res.json();
+    PENDING_CACHE = data.message || { requests: [], total: 0, active_deputations: [], active_total: 0 };
+    updatePendingBadge(PENDING_CACHE.total, PENDING_CACHE.active_total || 0);
+    if ($("ptab-pending-cnt")) $("ptab-pending-cnt").textContent = PENDING_CACHE.total || 0;
+    if ($("ptab-active-cnt")) $("ptab-active-cnt").textContent = PENDING_CACHE.active_total || 0;
+    return PENDING_CACHE;
+  } catch (err) {
+    return { requests: [], total: 0, active_deputations: [], active_total: 0 };
+  }
+}
+
+if ($("pending-tabs")) {
+  $("pending-tabs").addEventListener("click", e => {
+    const btn = e.target.closest("[data-ptab]");
+    if (!btn) return;
+    setCheckerTab(btn.dataset.ptab);
+    renderPendingList();
+  });
+}
+
+function renderPendingList() {
+  const container = $("pending-list");
+  if (!container) return;
+  const isActiveTab = ACTIVE_CHECKER_TAB === "active";
+  const list = isActiveTab
+    ? ((PENDING_CACHE && PENDING_CACHE.active_deputations) || [])
+    : ((PENDING_CACHE && PENDING_CACHE.requests) || []);
+
+  if (!list.length) {
+    container.innerHTML = `<div class="none">${isActiveTab ? "No active deputations found." : "No pending approval requests found."}</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(item => {
+    const actionType = item.action_type || "Deputation";
+    const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
+    const hasRoleChange = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
+    const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+    const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+    const roleLine = hasRoleChange
+      ? `<div${isDeputation ? ' style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;"' : ''}>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>`
+      : "";
+    const bodyDetails = isDeputation
+      ? `<div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(curBranch)}</b></div>
+         <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(depBranch)}</b></div>
+         <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+           <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
+           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+         </div>
+         ${roleLine}`
+      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
+
+    return `
+    <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
+          <span style="font-size:12px;color:var(--mute);margin-left:4px;">(${escapeHtml(item.employee)})</span>
+        </div>
+        ${isActiveTab
+          ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
+          : `<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">${escapeHtml(actionType)} · Pending</span>`}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
+        ${bodyDetails}
+      </div>
+      ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
+      <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
+      ${isActiveTab && item.checker_id ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : item.checker_id)}</b></div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">
+        ${isActiveTab
+          ? `<button class="btn-cancel" style="padding:5px 14px;font-size:12px;background:#fef3c7;color:#b45309;border-color:#f59e0b;font-weight:600;" onclick="reversePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reverse Deputation</button>
+             <button class="btn-update" style="padding:5px 14px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Extend</button>`
+          : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
+             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>`}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ==============================================================================
+// Checker Action Modal Logic (Approve / Reject / Reverse / Extend Dialog)
+// ==============================================================================
+const checkerActionModal = $("checker-action-modal");
+let pendingCheckerAction = null; // { action: 'approve'|'reject'|'reverse'|'extend', employee, rowName, item }
+
+function closeCheckerActionModal() {
+  if (checkerActionModal) checkerActionModal.style.display = "none";
+  pendingCheckerAction = null;
+  if ($("cam-remarks")) $("cam-remarks").value = "";
+  if ($("cam-new-to-date")) $("cam-new-to-date").value = "";
+  if ($("cam-extend-wrap")) $("cam-extend-wrap").style.display = "none";
+}
+
+if ($("cam-close")) $("cam-close").onclick = closeCheckerActionModal;
+if ($("cam-cancel")) $("cam-cancel").onclick = closeCheckerActionModal;
+if (checkerActionModal) {
+  checkerActionModal.addEventListener("click", e => {
+    if (e.target === checkerActionModal) closeCheckerActionModal();
+  });
+}
+
+const CHECKER_ACTION_CONFIG = {
+  approve: {
+    title: "Approve Deputation Request",
+    color: "#15803d",
+    label: "Approval Remarks *",
+    placeholder: "Enter approval remarks (e.g. Verified & Approved)...",
+    btnText: "Confirm & Approve",
+    busyText: "Approving...",
+    btnBg: "var(--acc)",
+    endpoint: "/api/method/banking_api.www.finuser.approve_finuser_item",
+    successTitle: "Approval Successful",
+    failTitle: "Approval Failed",
+    valMsg: "Approval remarks are mandatory.",
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID will be updated immediately upon confirmation.</div>'
+  },
+  reject: {
+    title: "Reject Deputation Request",
+    color: "#b91c1c",
+    label: "Rejection Remarks *",
+    placeholder: "Enter rejection reason (mandatory)...",
+    btnText: "Confirm & Reject",
+    busyText: "Rejecting...",
+    btnBg: "#b91c1c",
+    endpoint: "/api/method/banking_api.www.finuser.reject_finuser_item",
+    successTitle: "Request Rejected",
+    failTitle: "Rejection Failed",
+    valMsg: "Rejection remarks are mandatory.",
+    note: ""
+  },
+  reverse: {
+    title: "Reverse Active Deputation",
+    color: "#b45309",
+    label: "Reversal Remarks *",
+    placeholder: "Enter reason for early reversal (mandatory)...",
+    btnText: "Confirm & Reverse",
+    busyText: "Reversing...",
+    btnBg: "#d97706",
+    endpoint: "/api/method/banking_api.www.finuser.reverse_deputation_item",
+    successTitle: "Deputation Reversed",
+    failTitle: "Reversal Failed",
+    valMsg: "Reversal remarks are mandatory.",
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#b45309;font-weight:600;">Finacle SOL ID will be restored to base branch immediately upon confirmation.</div>'
+  },
+  extend: {
+    title: "Extend Active Deputation",
+    color: "#1d4ed8",
+    label: "Extension Remarks *",
+    placeholder: "Enter reason for extending deputation (mandatory)...",
+    btnText: "Confirm & Extend",
+    busyText: "Extending...",
+    btnBg: "#2563eb",
+    endpoint: "/api/method/banking_api.www.finuser.extend_deputation_item",
+    successTitle: "Deputation Extended",
+    failTitle: "Extension Failed",
+    valMsg: "Extension remarks are mandatory.",
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#1d4ed8;font-weight:600;">Deputation validity (To Date) will be updated immediately.</div>'
+  }
+};
+
+function openCheckerActionModal(action, employee, rowName) {
+  if (!checkerActionModal) return;
+  const cfg = CHECKER_ACTION_CONFIG[action];
+  if (!cfg) return;
+
+  const allItems = [
+    ...((PENDING_CACHE && PENDING_CACHE.requests) || []),
+    ...((PENDING_CACHE && PENDING_CACHE.active_deputations) || [])
+  ];
+  const item = allItems.find(x => x.row_name === rowName && x.employee === employee) || {};
+
+  pendingCheckerAction = { action, employee, rowName, item };
+
+  const title = $("cam-title");
+  const remarksLabel = $("cam-remarks-label");
+  const remarksInput = $("cam-remarks");
+  const confirmBtn = $("cam-confirm-btn");
+  const summary = $("cam-summary");
+  const extendWrap = $("cam-extend-wrap");
+  const newToInput = $("cam-new-to-date");
+
+  title.textContent = cfg.title;
+  title.style.color = cfg.color;
+  remarksLabel.textContent = cfg.label;
+  remarksInput.placeholder = cfg.placeholder;
+  remarksInput.value = "";
+
+  if (extendWrap && newToInput) {
+    if (action === "extend") {
+      extendWrap.style.display = "block";
+      const baseDate = item.to_date ? new Date(String(item.to_date).slice(0, 10) + "T00:00:00") : new Date();
+      const todayDate = new Date();
+      todayDate.setHours(0, 0, 0, 0);
+      const minRef = baseDate > todayDate ? baseDate : todayDate;
+      minRef.setDate(minRef.getDate() + 1);
+      newToInput.min = minRef.toISOString().slice(0, 10);
+      newToInput.value = "";
+    } else {
+      extendWrap.style.display = "none";
+      newToInput.value = "";
+    }
+  }
+
+  confirmBtn.textContent = cfg.btnText;
+  confirmBtn.style.background = cfg.btnBg;
+
+  const actionType = item.action_type || "Deputation";
+  const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
+  const isCombined = actionType === "Deputation & Role Update";
+  if ((action === "approve" || action === "reject") && actionType !== "Deputation") {
+    title.textContent = action === "approve" ? `Approve ${actionType}` : `Reject ${actionType}`;
+  }
+
+  const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
+  const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
+  const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
+  const roleDiffLine = (item.new_role_id && item.new_role_id !== item.old_role_id)
+    ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>`
+    : '';
+  const routeLine = isDeputation
+    ? (action === "reverse"
+        ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
+        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${action === "approve" || action === "reject" ? roleDiffLine : ""}`)
+    : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>${roleDiffLine}`;
+  const durationLine = isDeputation
+    ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
+    : '';
+  const noteHtml = (action === "approve" && isCombined)
+    ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID and Role details will be updated immediately upon confirmation.</div>'
+    : ((action === "approve" && !isDeputation)
+      ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
+      : cfg.note);
+
+  summary.innerHTML = `
+    <div><b>User:</b> ${escapeHtml(empName)}</div>
+    ${routeLine}
+    ${durationLine}
+    ${noteHtml}
+  `;
+
+  checkerActionModal.style.display = "flex";
+  setTimeout(() => {
+    if (action === "extend" && newToInput) newToInput.focus();
+    else if (remarksInput) remarksInput.focus();
+  }, 50);
+}
+
+if ($("cam-confirm-btn")) {
+  $("cam-confirm-btn").onclick = async () => {
+    if (!pendingCheckerAction) return;
+    const { action, employee, rowName, item } = pendingCheckerAction;
+    const cfg = CHECKER_ACTION_CONFIG[action];
+    const remarks = ($("cam-remarks").value || "").trim();
+    const newToDate = $("cam-new-to-date") ? $("cam-new-to-date").value : "";
+
+    if (action === "extend") {
+      if (!newToDate) {
+        showActionAlert("error", "Validation Failed", "Please select a New To Date.");
+        return;
+      }
+      if (item.to_date && newToDate <= String(item.to_date).slice(0, 10)) {
+        showActionAlert("error", "Validation Failed", "New To Date must be after current To Date.");
+        return;
+      }
+    }
+
+    if (!remarks) {
+      showActionAlert("error", "Validation Failed", cfg.valMsg);
+      return;
+    }
+
+    const btn = $("cam-confirm-btn");
+    btn.disabled = true;
+    btn.textContent = cfg.busyText;
+
+    try {
+      const payload = { employee: employee, row_name: rowName, remarks: remarks };
+      if (action === "extend") payload.new_to_date = newToDate;
+
+      const res = await fetch(cfg.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const result = data.message || {};
+
+      if (res.ok && result.status === "success") {
+        closeCheckerActionModal();
+        // Invalidate cached branch users so deputed/updated users reflect immediately
+        Object.keys(USERS_CACHE).forEach(k => delete USERS_CACHE[k]);
+        if (ov && ov.classList.contains("on") && cur) {
+          open(cur);
+        }
+        showActionAlert("success", cfg.successTitle, result.message || "Operation completed successfully.");
+        await fetchPendingApprovals();
+        renderPendingList();
+      } else {
+        const errMsg = parseServerErrorMessage(data, cfg.failTitle);
+        showActionAlert("error", cfg.failTitle, errMsg);
+      }
+    } catch (e) {
+      showActionAlert("error", "Network / Server Error", e.message || "Something went wrong.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = cfg.btnText;
+    }
+  };
+}
+
+function approvePendingItem(employee, rowName) {
+  openCheckerActionModal("approve", employee, rowName);
+}
+
+async function rejectPendingItem(employee, rowName) {
+  openCheckerActionModal("reject", employee, rowName);
+}
+
+function reversePendingItem(employee, rowName) {
+  openCheckerActionModal("reverse", employee, rowName);
+}
+
+function extendPendingItem(employee, rowName) {
+  openCheckerActionModal("extend", employee, rowName);
+}
+
+function closePendingDrawer() {
+  if (ovPending) ovPending.classList.remove("on");
+  if ((!ov || !ov.classList.contains("on")) && (!ovResigned || !ovResigned.classList.contains("on")) && (!ovMissing || !ovMissing.classList.contains("on"))) {
+    document.body.classList.remove("dr");
+  }
+}
+
+if ($("x-pending")) $("x-pending").onclick = closePendingDrawer;
+
+if ($("btn-pending")) {
+  fetchPendingApprovals();
+  $("btn-pending").onclick = async () => {
+    closeBranchDrawer();
+    if (typeof closeResignedDrawer === "function") closeResignedDrawer();
+    if (typeof closeMissingDrawer === "function") closeMissingDrawer();
+    ovPending.classList.add("on");
+    document.body.classList.add("dr");
+    await fetchPendingApprovals();
+    if ((PENDING_CACHE.total || 0) === 0 && (PENDING_CACHE.active_total || 0) > 0) {
+      setCheckerTab("active");
+    }
+    renderPendingList();
+  };
+}
+
+// ==============================================================================
+// User History Modal Handlers
+// ==============================================================================
+const historyModal = $("history-modal");
+
+function closeHistoryModal() {
+  if (historyModal) historyModal.style.display = "none";
+}
+
+if ($("hm-close")) $("hm-close").onclick = closeHistoryModal;
+if ($("hm-cancel")) $("hm-cancel").onclick = closeHistoryModal;
+if (historyModal) {
+  historyModal.addEventListener("click", e => {
+    if (e.target === historyModal) closeHistoryModal();
+  });
+}
+
+if ($("um-history-btn")) {
+  $("um-history-btn").onclick = () => {
+    if (activeUser) {
+      openHistoryModal(activeUser.user_id, activeUser.name);
+    }
+  };
+}
+
+async function openHistoryModal(userId, userName) {
+  if (!historyModal) return;
+  $("hm-user-name").textContent = userName ? `${userName} (${userId})` : userId;
+  $("hm-content").innerHTML = `<div style="text-align:center;color:var(--mute);padding:24px 0;">Loading history...</div>`;
+  $("hm-total-cnt").textContent = "Loading...";
+  historyModal.style.display = "flex";
+
+  try {
+    const res = await fetch(`/api/method/banking_api.www.finuser.get_user_history?user_id=${encodeURIComponent(userId)}`);
+    const data = await res.json();
+    const result = data.message || {};
+    const history = result.history || [];
+    $("hm-total-cnt").textContent = `${history.length} record${history.length === 1 ? '' : 's'}`;
+
+    if (!history.length) {
+      $("hm-content").innerHTML = `<div style="text-align:center;color:var(--mute);padding:30px 10px;">No transaction or deputation records found for this user.</div>`;
+      return;
+    }
+
+    $("hm-content").innerHTML = history.map(item => {
+      let statusColor = "#64748b";
+      let statusBg = "#f1f5f9";
+      const revInfo = item.reversal_info || null;
+      const isAutoRev = (revInfo && revInfo.mode === "Auto") || item.status === "Expired";
+      const statusLabel = item.is_reversed
+        ? (isAutoRev ? "Auto-Reversed (Expired)" : "Reversed")
+        : item.status;
+      if (item.status === "Active" || item.status === "Approved") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
+      else if (item.status === "Pending Checker Approval") { statusColor = "#b45309"; statusBg = "#fef3c7"; }
+      else if (item.status === "Rejected") { statusColor = "#b91c1c"; statusBg = "#fee2e2"; }
+      else if (item.status === "Expired" || item.is_reversed) { statusColor = "#b45309"; statusBg = "#fef3c7"; }
+
+      const actionType = item.action_type || "Deputation";
+      const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
+      const makerDisplay = item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : (item.maker_id || "N/A");
+      const checkerDisplay = item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : (item.checker_id || "");
+      const makerRemarks = item.maker_remarks_clean !== undefined ? item.maker_remarks_clean : (item.remarks || "");
+      const checkerRemarks = item.checker_remarks_clean !== undefined ? item.checker_remarks_clean : (item.checker_remarks || "");
+      const extensions = Array.isArray(item.extensions) ? item.extensions : [];
+      const curBranchTxt = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+      const depBranchTxt = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+      const roleWcHtml = `
+        ${item.new_role_id && item.new_role_id !== item.old_role_id ? `<div>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>` : ""}
+        ${item.new_work_class && item.new_work_class !== item.old_work_class ? `<div>Work Class: <b>${escapeHtml(item.old_work_class || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_work_class)}</b></div>` : ""}
+      `;
+      const detailsBox = isDeputation
+        ? `<div>From SOL: <b>${escapeHtml(curBranchTxt)}</b></div>
+           <div>To SOL: <b style="color:var(--acc);">${escapeHtml(depBranchTxt)}</b></div>
+           ${roleWcHtml}
+           <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+             <div>Period: <b>${escapeHtml(formatDate(item.from_date))}</b> to <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+             <div>Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>
+           </div>`
+        : `<div>Branch / SOL: <b>${escapeHtml(curBranchTxt)}</b></div>
+           ${roleWcHtml}
+           <div style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>`;
+
+      return `
+        <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(actionType)}</span>
+            <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${statusBg};color:${statusColor};">
+              ${escapeHtml(statusLabel)}
+            </span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--surf);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
+            ${detailsBox}
+          </div>
+          <!-- Maker Details & Maker Remarks -->
+          <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
+            <div>Maker: <b style="color:var(--ink);">${escapeHtml(makerDisplay)}</b></div>
+            ${makerRemarks ? `<div style="padding-left:8px;border-left:2px solid var(--acc);color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(makerRemarks)}</div>` : ''}
+          </div>
+
+          <!-- Checker Details & Checker Remarks -->
+          <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <div>${item.status === "Pending Checker Approval" && checkerDisplay ? "Assigned Checker" : "Checker"}: <b style="color:var(--ink);">${checkerDisplay ? (item.status === "Pending Checker Approval" ? `${escapeHtml(checkerDisplay)} <span style="font-style:italic;font-weight:400;color:#b45309;">(Awaiting Approval)</span>` : escapeHtml(checkerDisplay)) : '<span style="font-style:italic;font-weight:400;color:var(--mute);">Awaiting Checker Approval</span>'}</b></div>
+              ${item.checker_datetime && item.status !== "Pending Checker Approval" ? `<div>Actioned: <b style="color:var(--ink);">${escapeHtml(formatDateTime(item.checker_datetime))}</b></div>` : ''}
+            </div>
+            ${checkerRemarks ? `<div style="padding-left:8px;border-left:2px solid #2563eb;color:var(--ink);font-size:12px;"><b>Remarks:</b> ${escapeHtml(checkerRemarks)}</div>` : ''}
+          </div>
+
+          ${extensions.length ? `
+          <!-- Extension History -->
+          <div style="font-size:11.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:5px;">
+            <div style="font-weight:700;color:#2563eb;font-size:11px;text-transform:uppercase;">Extensions (${extensions.length})</div>
+            ${extensions.map(ext => `
+              <div style="background:var(--surf);border:1px solid var(--line);border-left:3px solid #2563eb;border-radius:6px;padding:6px 9px;display:flex;flex-direction:column;gap:2px;">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--ink);">
+                  <span>Extended: <b>${escapeHtml(formatDate(ext.old_to))} → ${escapeHtml(formatDate(ext.new_to))}</b></span>
+                  ${ext.on ? `<span style="font-size:11px;color:var(--mute);">${escapeHtml(ext.on)}</span>` : ''}
+                </div>
+                <div>Extended By: <b style="color:var(--ink);">${escapeHtml(ext.by || 'N/A')}</b></div>
+                ${ext.remarks ? `<div style="color:var(--ink);"><b>Remarks:</b> ${escapeHtml(ext.remarks)}</div>` : ''}
+              </div>
+            `).join("")}
+          </div>` : ''}
+
+          ${(item.is_reversed || revInfo) ? `
+          <!-- Reversal / Auto-Expiry Details -->
+          <div style="background:${isAutoRev ? '#fffbeb' : '#f8fafc'};border:1px solid ${isAutoRev ? '#fde68a' : 'var(--line)'};border-left:3px solid #b45309;border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;gap:3px;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+              <span style="font-weight:700;color:#b45309;">${isAutoRev ? 'Auto-Reversed (Expired)' : 'Manual Reversal'}</span>
+              ${item.reversal_date ? `<span>On: <b style="color:var(--ink);">${escapeHtml(formatDateTime(item.reversal_date))}</b></span>` : ''}
+            </div>
+            <div>Reversed By: <b style="color:var(--ink);">${escapeHtml((revInfo && revInfo.by) || 'N/A')}</b></div>
+            ${(revInfo && revInfo.remarks) ? `<div style="color:var(--ink);"><b>Remarks:</b> ${escapeHtml(revInfo.remarks)}</div>` : ''}
+          </div>` : ''}
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    $("hm-content").innerHTML = `<div style="color:#dc2626;text-align:center;padding:20px;">Failed to load history: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
 addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeBranchDrawer();
     closeResignedDrawer();
+    closeMissingDrawer();
+    closePendingDrawer();
     closeUserModal();
+    closeDeputeModal();
+    closeHistoryModal();
     confirmModal.classList.remove("on");
   }
 });
+
+// Auto-open branch drawer in split-mode for restricted BM / BOM
+if (IS_RESTRICTED_USER && BRANCHES.length > 0) {
+  document.body.classList.add("split-mode");
+  const defaultBranch = BRANCHES[0].code;
+  open(defaultBranch);
+}
 </script>
 </body>
 </html>
