@@ -2552,8 +2552,8 @@ function getAutoReverseDateText(toDateStr) {
   return isNaN(d.getTime()) ? "" : formatDate(d);
 }
 
-function getAutoReverseNoteHtml(item, isDep, isActive) {
-  if (isActive || !isDep || !item.to_date) return "";
+function getAutoReverseNoteHtml(item, isDep) {
+  if (!isDep || !item.to_date) return "";
   const revDate = getAutoReverseDateText(item.to_date);
   if (!revDate) return "";
   const baseBranch = item.current_branch_name
@@ -2637,7 +2637,7 @@ function renderPendingList() {
     const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
     const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
     const modText = getLastModifiedText(item);
-    const autoRevHtml = getAutoReverseNoteHtml(item, isDeputation, isActiveTab);
+    const autoRevHtml = getAutoReverseNoteHtml(item, isDeputation);
     const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
     return `
@@ -3217,7 +3217,7 @@ addEventListener("keydown", e => {
       const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
       const modText = getLastModifiedText(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
-      const autoRevHtml = getAutoReverseNoteHtml(item, isDep, isActive);
+      const autoRevHtml = getAutoReverseNoteHtml(item, isDep);
       const subBranchLine = isDep ? "" : `<div class="m-row-sub">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
       const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"` : "";
 
@@ -3679,7 +3679,7 @@ addEventListener("keydown", e => {
       const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
       const modText = getLastModifiedText(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
-      const autoRevHtml = getAutoReverseNoteHtml(item, isDep, isActive);
+      const autoRevHtml = getAutoReverseNoteHtml(item, isDep);
       const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
       return `
