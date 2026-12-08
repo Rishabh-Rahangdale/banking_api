@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Finacle User Directory - Sahayog Branches</title>
 <style>
-:root{--bg:#f8faf9;--surf:#ffffff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--acc:#0f766e;--accbg:#ccfbf1;
---role-bg:#f1f5f9;--role-text:#334155;--ok:#10b981;--inactive:#94a3b8;--danger:#ef4444;--danger-bg:#fee2e2;--warn:#f59e0b;--warn-bg:#fef3c7;
+:root{--bg:#f8f8f8;--surf:#ffffff;--surf-2:#f3f3f3;--ink:#171717;--mute:#7c7c7c;--line:#ededed;--line-2:#e2e2e2;--acc:#0f766e;--accbg:#ccfbf1;
+--role-bg:#f3f3f3;--role-text:#383838;--ok:#16a34a;--inactive:#9ca3af;--danger:#dc2626;--danger-bg:#fef2f2;--warn:#d97706;--warn-bg:#fffbeb;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -220,18 +220,200 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .aam-body{padding:0 20px 18px;font-size:13.5px;color:var(--ink);line-height:1.5;word-break:break-word}
 .aam-foot{padding:12px 20px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end}
 .aam-btn{border:none;border-radius:8px;padding:8px 20px;font-weight:700;font-size:13px;cursor:pointer;background:var(--acc);color:#fff}
+
+/* ==========================================================================
+   Frappe UI MobileShell Redesign (max-width: 760px)
+   ========================================================================== */
+#mobile-shell{display:none}
+@media(max-width:760px){
+  body{background:var(--surf);-webkit-font-smoothing:antialiased}
+  header,main#grid,#users-view,#empty{display:none!important}
+  .drawer{z-index:45;height:85%;border-radius:16px 16px 0 0}
+  #mobile-shell{display:flex;flex-direction:column;min-height:100dvh;background:var(--surf);padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .m-hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
+  .m-hdr-title{font-size:18px;font-weight:600;letter-spacing:-.25px;color:var(--ink);margin:0;display:flex;align-items:center;gap:8px}
+  .m-hdr-cnt{font-size:12px;font-weight:600;color:var(--mute);background:var(--surf-2);padding:2px 8px;border-radius:99px}
+  .m-hdr-actions{display:flex;align-items:center;gap:6px}
+  .m-icon-btn{border:none;background:transparent;color:var(--ink);width:34px;height:34px;border-radius:8px;display:grid;place-items:center;cursor:pointer;position:relative}
+  .m-icon-btn:active{background:var(--surf-2)}
+  .m-icon-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:1.5px solid #fff}
+  .m-search-bar{padding:8px 16px;background:var(--surf);border-bottom:1px solid var(--line);display:none}
+  .m-search-bar.on{display:block}
+  .m-search-inp{width:100%;padding:8px 12px 8px 34px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;outline:none}
+  .m-search-inp:focus{border-color:var(--ink);background:var(--surf)}
+  .m-search-wrap{position:relative;display:flex;align-items:center}
+  .m-search-ico{position:absolute;left:10px;color:var(--mute);pointer-events:none;display:flex}
+  .m-body{flex:1;padding:12px 0 16px}
+  .m-tabs-wrap{padding:0 16px 12px}
+  .m-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surf-2);padding:3px;border-radius:9px;gap:2px}
+  .m-tab{border:none;background:transparent;color:var(--mute);padding:6px 10px;border-radius:7px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+  .m-tab.on{background:var(--surf);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .m-tab-cnt{font-size:11px;font-weight:600;padding:1px 6px;border-radius:99px;background:rgba(0,0,0,.06);color:var(--mute)}
+  .m-tab.on .m-tab-cnt{background:var(--surf-2);color:var(--ink)}
+  .m-list{display:flex;flex-direction:column}
+  .m-row{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surf);transition:background .12s}
+  .m-row.clickable{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .12s,transform .1s}
+  .m-row.clickable:active{background:var(--bg);transform:scale(.992)}
+  .m-av{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0;background:var(--surf-2);color:var(--ink);border:1px solid var(--line)}
+  .m-av.teal{background:#f0fdfa;color:#0f766e;border-color:#ccfbf1}
+  .m-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
+  .m-av.green{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
+  .m-row-main{flex:1;min-width:0}
+  .m-row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .m-row-title{font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m-row-sub{margin-top:3px;font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m-row-meta{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;color:var(--mute)}
+  .m-meta-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .m-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;flex-shrink:0}
+  .m-badge.red{background:#fef2f2;color:#b91c1c}
+  .m-badge.amber{background:#fffbeb;color:#b45309}
+  .m-badge.green{background:#f0fdf4;color:#15803d}
+  .m-badge.blue{background:#eff6ff;color:#1d4ed8}
+  .m-badge.gray{background:var(--surf-2);color:#525252}
+  .m-row-actions{margin-top:10px;display:flex;gap:8px;justify-content:flex-end}
+  .m-btn{border:1px solid var(--line-2);background:var(--surf);color:var(--ink);border-radius:8px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .1s,background .12s}
+  .m-btn:active{background:var(--surf-2);transform:scale(.96)}
+  .m-btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .m-btn.primary:active{opacity:.88}
+  .m-btn.danger-outline{color:#b91c1c;border-color:#fecaca;background:#fef2f2}
+  .m-btn.amber-outline{color:#b45309;border-color:#fde68a;background:#fffbeb}
+  .m-btn.blue-outline{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
+  .m-empty{padding:48px 20px;text-align:center;color:var(--mute);font-size:13.5px}
+  .m-nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+  .m-nav-item{flex:1;border:none;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0;font:inherit;font-size:11px;font-weight:500;cursor:pointer;position:relative}
+  .m-nav-item.on{color:var(--ink);font-weight:600}
+  .m-nav-ico{position:relative;display:flex;align-items:center;justify-content:center;width:24px;height:24px}
+  .m-nav-badge{position:absolute;top:-3px;right:-8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;border:1.5px solid #fff}
+  .m-fab{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:36;width:54px;height:54px;border-radius:16px;border:none;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(23,23,23,.28);cursor:pointer;transition:transform .12s,opacity .12s}
+  .m-fab:active{transform:scale(.93)}
+  #m-pick-modal,#m-action-sheet{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center}
+  #m-pick-modal.on,#m-action-sheet.on{display:flex}
+  .m-pick-sheet{background:var(--surf);width:100%;max-height:84dvh;border-radius:18px 18px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px);animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
+  .m-sheet-handle{width:36px;height:4px;border-radius:99px;background:var(--line-2);margin:8px auto 2px;flex-shrink:0}
+  .m-pick-head{padding:8px 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .m-pick-head h3{margin:0;font-size:15.5px;font-weight:600;color:var(--ink)}
+  .m-pick-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+  .m-skel{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .m-skel-av{width:38px;height:38px;border-radius:99px;background:linear-gradient(90deg,#f3f3f3 25%,#eaeaea 50%,#f3f3f3 75%);background-size:200% 100%;animation:mShimmer 1.2s infinite;flex-shrink:0}
+  .m-skel-lines{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .m-skel-line{height:12px;border-radius:6px;background:linear-gradient(90deg,#f3f3f3 25%,#eaeaea 50%,#f3f3f3 75%);background-size:200% 100%;animation:mShimmer 1.2s infinite}
+  #m-toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:90;background:var(--ink);color:#fff;padding:8px 16px;border-radius:99px;font-size:12.5px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;white-space:nowrap}
+  #m-toast.on{opacity:1;transform:translate(-50%,0)}
+  .m-spin svg{animation:mSpin .7s linear infinite}
+  .m-search-inp,.um-role-sel,.dm-input{font-size:15px!important}
+  .um-box,.dm-box,.modal-box{max-height:92dvh}
+  #depute-modal,#user-modal{align-items:flex-end;padding:0}
+  #depute-modal .dm-box,#user-modal .um-box{width:100%;border-radius:18px 18px 0 0;border-bottom:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
+  #depute-modal .dm-head,#user-modal .um-head{flex-shrink:0;padding:14px 16px;border-radius:18px 18px 0 0}
+  #depute-modal .dm-body,#user-modal .um-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;gap:12px}
+  #depute-modal .dm-foot,#user-modal .um-foot{flex-shrink:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:0}
+  #depute-modal .dm-foot .btn-cancel,#depute-modal .dm-foot .btn-update{flex:1;padding:10px 14px;font-size:14px;border-radius:9px;text-align:center}
+  .dm-grid-2{grid-template-columns:1fr!important;gap:12px!important}
+  .dm-input{min-height:42px;padding:9px 12px;border-radius:8px;border-color:var(--line-2);min-width:0;max-width:100%}
+  input[type="date"].dm-input{display:block;width:100%}
+  #mob-requests-view,#mob-users-view{animation:mFadeIn .16s ease-out}
+  @keyframes mSheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes mFadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes mSpin{to{transform:rotate(360deg)}}
+  @keyframes mShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+}
+.dm-date-wrap{position:relative;display:flex;align-items:center;min-width:0;width:100%}
+.dm-date-wrap input[type="date"].dm-input{color:transparent!important;-webkit-text-fill-color:transparent;position:relative;z-index:2;background:transparent!important;cursor:pointer;min-width:0;width:100%;padding:0 4px}
+.dm-date-wrap input[type="date"].dm-input::-webkit-datetime-edit{color:transparent}
+.dm-date-display{position:absolute;inset:0;z-index:1;display:flex;align-items:center;padding:0 22px 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:500;pointer-events:none;white-space:nowrap;overflow:hidden}
+.dm-date-display.empty{color:var(--mute);font-weight:400}
+.dm-days-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;background:#f0fdfa;border:1px solid #ccfbf1;color:#0f766e;font-size:12.5px;font-weight:600}
+.dm-days-pill.pop{animation:dmDaysPop .24s cubic-bezier(.16,1,.3,1)}
+@keyframes dmDaysPop{0%{opacity:0;transform:translateY(-4px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.dm-uber-route{display:flex;flex-direction:column;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.dm-uber-stop{display:flex;align-items:flex-start;gap:12px;position:relative}
+.dm-uber-rail{width:20px;display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:24px}
+.dm-uber-dot{width:10px;height:10px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-shadow:0 0 0 2px #dc2626;flex-shrink:0;z-index:2}
+.dm-uber-line-v{width:2px;height:46px;background:var(--line-2);position:relative;margin:4px 0;border-radius:99px;overflow:hidden}
+.dm-uber-route.active .dm-uber-line-v{background:#bbf7d0}
+.dm-uber-pulse{position:absolute;left:0;top:-12px;width:2px;height:12px;background:#16a34a;border-radius:99px;opacity:0}
+.dm-uber-route.active .dm-uber-pulse{opacity:1;animation:dmUberTravel 1.25s cubic-bezier(.4,0,.2,1) infinite}
+.dm-uber-pin{width:10px;height:10px;border-radius:2px;background:#16a34a;border:2px solid #fff;box-shadow:0 0 0 2px #16a34a;flex-shrink:0;z-index:2;transition:all .2s}
+.dm-uber-route.active .dm-uber-pin{background:#16a34a;box-shadow:0 0 0 2px #16a34a,0 0 0 6px rgba(22,163,74,.18)}
+@keyframes dmUberTravel{0%{top:-12px;opacity:0}20%{opacity:1}80%{opacity:1}100%{top:100%;opacity:0}}
+.dep-flow{display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;font-weight:600}
+.dep-flow-sol{padding:2px 7px;border-radius:5px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;white-space:nowrap}
+.dep-flow-sol.to{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.dep-flow-track{flex:1;height:2px;background:#bbf7d0;position:relative;border-radius:99px;overflow:hidden;min-width:24px}
+.dep-flow-dot{position:absolute;top:0;left:-12px;width:12px;height:2px;background:#16a34a;border-radius:99px;animation:depFlowMove 1.4s cubic-bezier(.4,0,.2,1) infinite}
+.dep-flow-arr{color:#16a34a;display:flex;flex-shrink:0}
+@keyframes depFlowMove{0%{left:-12px;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:100%;opacity:0}}
+
+/* ==========================================================================
+   Frappe UI Desktop Sidebar Navigation (min-width: 761px)
+   ========================================================================== */
+#web-sidebar,#web-requests-view{display:none}
+@media(min-width:761px){
+  #web-sidebar{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:216px;z-index:30;background:var(--surf);border-right:1px solid var(--line);padding:14px 10px;gap:4px}
+  .ws-brand{display:flex;align-items:center;gap:8px;padding:6px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .ws-brand-ico{width:28px;height:28px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0}
+  .ws-brand-txt{font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ws-nav{display:flex;flex-direction:column;gap:3px;flex:1}
+  .ws-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:none;border-radius:8px;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left;transition:background .12s,color .12s}
+  .ws-item:hover{background:var(--bg);color:var(--ink)}
+  .ws-item.on{background:var(--surf-2);color:var(--ink);font-weight:600}
+  .ws-item-lbl{flex:1}
+  .ws-badge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+  .ws-item.on .ws-badge{background:var(--surf);color:var(--ink)}
+  .ws-badge.alert{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+  header,main#grid,#users-view,#empty,#web-requests-view{margin-left:216px}
+  #web-requests-view{padding:20px 24px 40px;max-width:960px}
+  .wr-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .wr-tabs{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--surf-2);padding:3px;border-radius:9px;gap:2px;min-width:260px}
+  .wr-tab{border:none;background:transparent;color:var(--mute);padding:6px 14px;border-radius:7px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+  .wr-tab.on{background:var(--surf);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .wr-list{background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .wr-row{display:flex;align-items:flex-start;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);transition:background .12s}
+  .wr-row:last-child{border-bottom:none}
+  .wr-row:hover{background:var(--bg)}
+  .wr-av{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0;border:1px solid var(--line)}
+  .wr-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
+  .wr-av.green{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
+  .wr-main{flex:1;min-width:0}
+  .wr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wr-title{font-size:14.5px;font-weight:600;color:var(--ink)}
+  .wr-sub{font-size:12.5px;color:var(--mute);margin-top:3px}
+  .wr-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12px;color:var(--mute)}
+  .wr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+  .wr-actions{display:flex;gap:8px}
+}
 </style>
 </head>
 <body>
+<aside id="web-sidebar" aria-label="Desktop navigation">
+  <div class="ws-brand">
+    <div class="ws-brand-ico">F</div>
+    <div class="ws-brand-txt">Finacle Users</div>
+  </div>
+  <nav class="ws-nav">
+    {% if can_approve_requests or can_create_deputation %}
+    <button class="ws-item" data-wnav="requests">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+      <span class="ws-item-lbl">Requests</span>
+      <span id="ws-req-badge" class="ws-badge">0</span>
+    </button>
+    {% endif %}
+    <button class="ws-item on" data-wnav="users">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="ws-item-lbl">Users</span>
+      <span id="ws-usr-badge" class="ws-badge">0</span>
+    </button>
+  </nav>
+</aside>
 <header>
 <h1>Finacle Users</h1><span id="cnt"></span>
-<div class="view-toggle">
-  <button id="tab-branches" class="view-btn on">Branches</button>
-  <button id="tab-users" class="view-btn">Users</button>
+<div class="view-toggle" style="display:none;">
+  <button id="tab-branches" class="view-btn">Branches</button>
+  <button id="tab-users" class="view-btn on">Users</button>
 </div>
-<input id="q" type="search" placeholder="Search by SOL ID, branch name or user..." aria-label="Search" autocomplete="off">
-<select id="srt" aria-label="Sort"><option value="code">Sort: SOL ID</option><option value="name">Sort: Branch name</option><option value="few">Sort: Fewest active users</option></select>
-<button id="grp" class="f on">Group by zone</button>
+<input id="q" type="search" placeholder="Search by Finacle User ID, Name, SOL ID or Branch..." aria-label="Search" autocomplete="off">
+<select id="srt" aria-label="Sort" style="display:none;"><option value="code">Sort: SOL ID</option><option value="name">Sort: Branch name</option><option value="few">Sort: Fewest active users</option></select>
+<button id="grp" class="f on" style="display:none;">Group by zone</button>
 {% if can_manage_resigned %}
 <button id="btn-missing" class="f missing-btn">
   <span class="dot" style="background:#2563eb;"></span>HEFM <span id="missing-cnt" class="badge-cnt" style="background:#dbeafe;color:#1d4ed8;margin-left:4px;">0</span>
@@ -256,6 +438,151 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <main id="grid"></main>
 <div id="users-view"></div>
 <div id="empty">No records found. Try a different search term.</div>
+
+{% if can_approve_requests or can_create_deputation %}
+<section id="web-requests-view">
+  <div class="wr-head">
+    <div class="wr-tabs" id="wr-tabs">
+      <button class="wr-tab{% if can_approve_requests %} on{% endif %}" data-wreq="pending">
+        Pending <span id="wr-cnt-pending" class="ws-badge">0</span>
+      </button>
+      <button class="wr-tab{% if not can_approve_requests %} on{% endif %}" data-wreq="active">
+        Active <span id="wr-cnt-active" class="ws-badge">0</span>
+      </button>
+    </div>
+    <input id="wr-q" type="search" placeholder="Search requests by employee, ID or SOL..." style="padding:7px 14px;border-radius:8px;border:1px solid var(--line-2);background:var(--surf);color:var(--ink);font:inherit;width:280px;outline:none;">
+  </div>
+  <div id="wr-list" class="wr-list"></div>
+</section>
+{% endif %}
+
+<!-- Frappe UI MobileShell (visible on <= 760px) -->
+<div id="mobile-shell">
+  <div class="m-hdr">
+    <h1 class="m-hdr-title">
+      <span id="m-hdr-text">{% if can_approve_requests or can_create_deputation %}Requests{% else %}Users{% endif %}</span>
+      <span id="m-hdr-cnt" class="m-hdr-cnt">0</span>
+    </h1>
+    <div class="m-hdr-actions">
+      {% if can_manage_resigned %}
+      <button id="m-btn-resigned" class="m-icon-btn" title="Resigned Employees" aria-label="Resigned Employees">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="m-resigned-dot" class="m-icon-dot" style="display:none;"></span>
+      </button>
+      {% endif %}
+      <button id="m-btn-refresh" class="m-icon-btn" title="Refresh" aria-label="Refresh">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+      </button>
+      <button id="m-btn-search" class="m-icon-btn" title="Search" aria-label="Search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="m-search-bar" class="m-search-bar">
+    <div class="m-search-wrap">
+      <span class="m-search-ico">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </span>
+      <input id="m-q" class="m-search-inp" type="search" placeholder="Search requests, users, SOL ID..." autocomplete="off">
+    </div>
+  </div>
+
+  <div class="m-body">
+    {% if can_approve_requests or can_create_deputation %}
+    <section id="mob-requests-view">
+      <div class="m-tabs-wrap">
+        <div class="m-tabs" id="m-req-tabs">
+          <button class="m-tab{% if can_approve_requests %} on{% endif %}" data-mreq="pending">
+            Pending <span id="m-cnt-pending" class="m-tab-cnt">0</span>
+          </button>
+          <button class="m-tab{% if not can_approve_requests %} on{% endif %}" data-mreq="active">
+            Active <span id="m-cnt-active" class="m-tab-cnt">0</span>
+          </button>
+        </div>
+      </div>
+      <div id="mob-requests-list" class="m-list"></div>
+    </section>
+    {% endif %}
+
+    <section id="mob-users-view" style="display:{% if can_approve_requests or can_create_deputation %}none{% else %}block{% endif %};">
+      <div id="mob-users-list" class="m-list"></div>
+    </section>
+  </div>
+
+  {% if can_create_deputation %}
+  <button id="m-fab-req" class="m-fab" title="Raise Request" aria-label="Raise Request">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <div id="m-action-sheet" role="dialog" aria-modal="true" aria-label="Select Request Type">
+    <div class="m-pick-sheet">
+      <div class="m-sheet-handle"></div>
+      <div class="m-pick-head">
+        <h3>Raise Request</h3>
+        <button id="m-action-close" class="m-icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="m-list">
+        <div class="m-row clickable" data-pick-mode="deputation">
+          <div class="m-av teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3v18M17 3l4 4M17 3l-4 4M7 21V3M7 21l4-4M7 21l-4-4"/></svg></div>
+          <div class="m-row-main">
+            <div class="m-row-title">Deputation</div>
+            <div class="m-row-sub">Transfer user temporarily to another SOL</div>
+          </div>
+        </div>
+        <div class="m-row clickable" data-pick-mode="role">
+          <div class="m-av amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div class="m-row-main">
+            <div class="m-row-title">Role Change</div>
+            <div class="m-row-sub">Switch role (BO_MAKER ↔ BOM_CHECKER)</div>
+          </div>
+        </div>
+        <div class="m-row clickable" data-pick-mode="both">
+          <div class="m-av green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></div>
+          <div class="m-row-main">
+            <div class="m-row-title">Deputation + Role Change</div>
+            <div class="m-row-sub">Transfer SOL and update role together</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="m-pick-modal" role="dialog" aria-modal="true" aria-label="Select User for Request">
+    <div class="m-pick-sheet">
+      <div class="m-sheet-handle"></div>
+      <div class="m-pick-head">
+        <h3 id="m-pick-title">Raise Request · Select User</h3>
+        <button id="m-pick-close" class="m-icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div style="padding:10px 16px;border-bottom:1px solid var(--line);">
+        <div class="m-search-wrap">
+          <span class="m-search-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <input id="m-pick-q" class="m-search-inp" type="search" placeholder="Search eligible user by name, ID or SOL..." autocomplete="off">
+        </div>
+      </div>
+      <div id="m-pick-list" class="m-pick-list"></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="m-toast"></div>
+  <nav class="m-nav" aria-label="Mobile navigation">
+    {% if can_approve_requests or can_create_deputation %}
+    <button class="m-nav-item on" data-mnav="requests">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+        <span id="m-nav-req-badge" class="m-nav-badge">0</span>
+      </span>
+      <span>Requests</span>
+    </button>
+    {% endif %}
+    <button class="m-nav-item{% if not (can_approve_requests or can_create_deputation) %} on{% endif %}" data-mnav="users">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </span>
+      <span>Users</span>
+    </button>
+  </nav>
+</div>
 
 <!-- Branch Users Drawer -->
 <div id="ov" class="drawer" role="complementary" aria-label="Branch users"><div class="pop">
@@ -362,8 +689,18 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       </div>
       {% if can_update_role %}
       <div class="um-section">
-        <span class="um-slabel">Change Role</span>
+        <span class="um-slabel">Change Role (Direct)</span>
         <select id="um-role-sel" class="um-role-sel"></select>
+      </div>
+      {% endif %}
+      {% if can_create_deputation %}
+      <div class="um-section" id="um-actions-section" style="display:none;">
+        <span class="um-slabel">User Actions & Requests</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="m-btn" id="um-act-depute" style="justify-content:center;border-color:#99f6e4;background:#f0fdfa;color:#0f766e;font-weight:600;">Deputation</button>
+          <button type="button" class="m-btn" id="um-act-role" style="justify-content:center;border-color:#fde68a;background:#fffbeb;color:#b45309;font-weight:600;">Role Change</button>
+          <button type="button" class="m-btn" id="um-act-both" style="grid-column:1/-1;justify-content:center;border-color:#bbf7d0;background:#f0fdf4;color:#15803d;font-weight:600;">Deputation + Role Change</button>
+        </div>
       </div>
       {% endif %}
     </div>
@@ -395,42 +732,76 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         <input type="text" id="dm-user-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
         <input type="hidden" id="dm-user-id">
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="dm-field">
-          <label>Current Branch / SOL ID</label>
-          <input type="text" id="dm-current-sol-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
-          <input type="hidden" id="dm-current-sol">
-        </div>
-        <div class="dm-field" id="dm-depute-sol-wrap" style="position:relative;">
-          <label>Depute Branch / SOL ID *</label>
-          <input type="text" id="dm-depute-search" class="dm-input" placeholder="Search branch or SOL ID..." autocomplete="off">
-          <input type="hidden" id="dm-depute-sol">
-          <div id="dm-branch-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:190px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);z-index:110;margin-top:2px;"></div>
-        </div>
-      </div>
-      <div id="dm-dates-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="dm-field">
-          <label>From Date *</label>
-          <input type="date" id="dm-from-date" class="dm-input">
-        </div>
-        <div class="dm-field">
-          <label>To Date *</label>
-          <input type="date" id="dm-to-date" class="dm-input">
-        </div>
-      </div>
-      <div id="dm-role-wrap" style="display:none;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="dm-field">
-          <label>Current Role</label>
-          <input type="text" id="dm-old-role" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
-        </div>
-        <div class="dm-field" style="position:relative;">
-          <label for="dm-new-role-search">New Role *</label>
-          <div class="dm-select-wrap" id="dm-new-role-wrap">
-            <input type="text" id="dm-new-role-search" class="dm-input dm-select-input" placeholder="Search or select New Role..." autocomplete="off">
-            <span class="dm-select-arrow">▾</span>
+      <div id="dm-uber-route" class="dm-uber-route">
+        <div class="dm-uber-stop">
+          <div class="dm-uber-rail">
+            <span class="dm-uber-dot"></span>
+            <div id="dm-uber-line-v" class="dm-uber-line-v"><span class="dm-uber-pulse"></span></div>
           </div>
-          <input type="hidden" id="dm-new-role">
-          <div id="dm-new-role-dropdown" class="dm-dropdown" role="listbox"></div>
+          <div class="dm-field" style="flex:1;min-width:0;padding-bottom:10px;">
+            <label>Current Branch / SOL ID</label>
+            <input type="text" id="dm-current-sol-display" class="dm-input" readonly style="background:var(--surf);font-weight:600;">
+            <input type="hidden" id="dm-current-sol">
+          </div>
+        </div>
+        <div class="dm-uber-stop" id="dm-depute-sol-wrap">
+          <div class="dm-uber-rail" style="padding-top:24px;">
+            <span class="dm-uber-pin"></span>
+          </div>
+          <div class="dm-field" style="flex:1;min-width:0;position:relative;">
+            <label>Depute Branch / SOL ID *</label>
+            <input type="text" id="dm-depute-search" class="dm-input" placeholder="Search branch or SOL ID..." autocomplete="off" style="background:var(--surf);">
+            <input type="hidden" id="dm-depute-sol">
+            <div id="dm-branch-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:190px;overflow-y:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);z-index:110;margin-top:2px;"></div>
+          </div>
+        </div>
+      </div>
+      <div id="dm-dates-wrap" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:6px;align-items:end;">
+        <div class="dm-field" style="min-width:0;">
+          <label>From Date *</label>
+          <div class="dm-date-wrap">
+            <span id="dm-from-date-disp" class="dm-date-display empty">DD/MM/YYYY</span>
+            <input type="date" id="dm-from-date" class="dm-input">
+          </div>
+        </div>
+        <div class="dm-field" style="min-width:0;">
+          <label>To Date *</label>
+          <div class="dm-date-wrap">
+            <span id="dm-to-date-disp" class="dm-date-display empty">DD/MM/YYYY</span>
+            <input type="date" id="dm-to-date" class="dm-input">
+          </div>
+        </div>
+        <div id="dm-days-wrap" class="dm-field" style="min-width:0;">
+          <label>Days</label>
+          <div id="dm-days-pill" class="dm-days-pill" style="min-height:42px;justify-content:center;padding:0 6px;background:var(--bg);border-color:var(--line);color:var(--mute);">
+            <span id="dm-days-val" style="font-size:12px;font-weight:700;white-space:nowrap;">--</span>
+          </div>
+        </div>
+      </div>
+      <div id="dm-role-wrap" class="dm-uber-route" style="display:none;">
+        <div class="dm-uber-stop">
+          <div class="dm-uber-rail">
+            <span class="dm-uber-dot"></span>
+            <div class="dm-uber-line-v"><span class="dm-uber-pulse"></span></div>
+          </div>
+          <div class="dm-field" style="flex:1;min-width:0;padding-bottom:10px;">
+            <label>Current Role</label>
+            <input type="text" id="dm-old-role" class="dm-input" readonly style="background:var(--surf);font-weight:600;">
+          </div>
+        </div>
+        <div class="dm-uber-stop">
+          <div class="dm-uber-rail" style="padding-top:24px;">
+            <span class="dm-uber-pin"></span>
+          </div>
+          <div class="dm-field" style="flex:1;min-width:0;position:relative;">
+            <label for="dm-new-role-search">New Role *</label>
+            <div class="dm-select-wrap" id="dm-new-role-wrap">
+              <input type="text" id="dm-new-role-search" class="dm-input dm-select-input" placeholder="Search or select New Role..." autocomplete="off" style="background:var(--surf);">
+              <span class="dm-select-arrow">▾</span>
+            </div>
+            <input type="hidden" id="dm-new-role">
+            <div id="dm-new-role-dropdown" class="dm-dropdown" role="listbox"></div>
+          </div>
         </div>
       </div>
       <div class="dm-field" style="position:relative;">
@@ -555,7 +926,7 @@ const ROLE_PAIR_MAP = {
 };
 const USERS_CACHE = {};
 let RESIGNED_CACHE = null;
-let currentTab = "branches"; // 'branches' | 'users'
+let currentTab = "users"; // 'branches' | 'users'
 const A = {};
 
 BRANCHES.forEach(b => {
@@ -856,7 +1227,7 @@ $("q").addEventListener("input", () => {
 
 build();
 buildUsers();
-apply();
+switchView("users");
 
 (function() {
   const hdr = document.querySelector("header");
@@ -1248,10 +1619,9 @@ function formatDate(dStr) {
   const d = new Date(dStr);
   if (isNaN(d.getTime())) return dStr;
   const day = String(d.getDate()).padStart(2, '0');
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const mmm = months[d.getMonth()];
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
-  return `${day}-${mmm}-${yyyy}`;
+  return `${day}/${mm}/${yyyy}`;
 }
 //  it is the function for show revresed and extended date and time in the format of "dd-MMM-yyyy, hh:mm AM/PM"
 function formatDateTime(dStr) {
@@ -1491,6 +1861,9 @@ function openUserModal(uid, roleId, tr) {
     const uSol = String(u.sol_id || cur || '').trim();
     const showHist = !EXCLUDED_ACTION_SOLS.has(uSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
     $("um-history-btn").style.display = showHist ? "" : "none";
+    if ($("um-actions-section")) {
+      $("um-actions-section").style.display = (CAN_CREATE_DEPUTATION && showHist) ? "flex" : "none";
+    }
   }
 
   const btn = $("um-update");
@@ -1663,8 +2036,9 @@ function setDeputeModalMode(mode) {
   const isDep = dmActiveMode === "deputation" || dmActiveMode === "both";
   const isRole = dmActiveMode === "role" || dmActiveMode === "both";
   if ($("dm-depute-sol-wrap")) $("dm-depute-sol-wrap").style.display = isDep ? "flex" : "none";
+  if ($("dm-uber-line-v")) $("dm-uber-line-v").style.display = isDep ? "block" : "none";
   if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
-  if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "grid" : "none";
+  if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "flex" : "none";
   if ($("dm-modal-title")) {
     $("dm-modal-title").textContent = dmActiveMode === "role"
       ? "Finacle User Action · Role Update"
@@ -1721,7 +2095,8 @@ function renderCheckerDropdown(query = "") {
 }
 
 // openDeputeModal: Opens request modal (Deputation / Role / Both) and pre-fills user, SOL, current role, and checkers
-async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation") {
+async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation", lockMode = false) {
+  if ($("dm-mode-tabs")) $("dm-mode-tabs").style.display = lockMode ? "none" : "grid";
   $("dm-user-id").value = userId;
   $("dm-user-display").value = `${userName} (${userId})`;
   const baseSol = String(currentSol || cur || "").trim();
@@ -1735,8 +2110,15 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   $("dm-depute-search").value = "";
   $("dm-depute-sol").value = "";
   if ($("dm-branch-dropdown")) $("dm-branch-dropdown").style.display = "none";
-  $("dm-from-date").value = new Date().toISOString().split("T")[0];
+  const todayD = new Date();
+  const todayStr = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}-${String(todayD.getDate()).padStart(2, "0")}`;
+  $("dm-from-date").value = todayStr;
+  $("dm-from-date").min = todayStr;
   $("dm-to-date").value = "";
+  $("dm-to-date").min = todayStr;
+  if (typeof syncDmDateDisplays === "function") syncDmDateDisplays();
+  if (typeof syncDmTransferTrack === "function") syncDmTransferTrack();
+  if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
   $("dm-remarks").value = "";
 
   // Populate paired New Role options (BO_MAKER <-> BOM_CHECKER)
@@ -1967,8 +2349,14 @@ if ($("dm-submit")) {
       return;
     }
     if (doDep) {
+      const todayD = new Date();
+      const todayStr = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}-${String(todayD.getDate()).padStart(2, "0")}`;
       if (!deputeSol || !fromDate || !toDate) {
         showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
+        return;
+      }
+      if (fromDate < todayStr) {
+        showActionAlert("error", "Validation Failed", "From Date cannot be in the past.");
         return;
       }
       if (EXCLUDED_ACTION_SOLS.has(deputeSol)) {
@@ -2086,6 +2474,8 @@ async function fetchPendingApprovals() {
     updatePendingBadge(PENDING_CACHE.total, PENDING_CACHE.active_total || 0);
     if ($("ptab-pending-cnt")) $("ptab-pending-cnt").textContent = PENDING_CACHE.total || 0;
     if ($("ptab-active-cnt")) $("ptab-active-cnt").textContent = PENDING_CACHE.active_total || 0;
+    if (typeof renderMobileRequestsList === "function") renderMobileRequestsList();
+    if (typeof renderWebRequestsList === "function") renderWebRequestsList();
     return PENDING_CACHE;
   } catch (err) {
     return { requests: [], total: 0, active_deputations: [], active_total: 0 };
@@ -2102,6 +2492,8 @@ if ($("pending-tabs")) {
 }
 
 function renderPendingList() {
+  if (typeof renderMobileRequestsList === "function") renderMobileRequestsList();
+  if (typeof renderWebRequestsList === "function") renderWebRequestsList();
   const container = $("pending-list");
   if (!container) return;
   const isActiveTab = ACTIVE_CHECKER_TAB === "active";
@@ -2458,6 +2850,17 @@ if ($("um-history-btn")) {
   };
 }
 
+[["um-act-depute", "deputation"], ["um-act-role", "role"], ["um-act-both", "both"]].forEach(([btnId, mode]) => {
+  if ($(btnId)) {
+    $(btnId).onclick = () => {
+      if (!activeUser) return;
+      const u = activeUser;
+      closeUserModal();
+      openDeputeModal(u.user_id, u.name, u.sol_id, u.role_id || "", mode, true);
+    };
+  }
+});
+
 async function openHistoryModal(userId, userName) {
   if (!historyModal) return;
   $("hm-user-name").textContent = userName ? `${userName} (${userId})` : userId;
@@ -2588,12 +2991,644 @@ addEventListener("keydown", e => {
   }
 });
 
-// Auto-open branch drawer in split-mode for restricted BM / BOM
-if (IS_RESTRICTED_USER && BRANCHES.length > 0) {
+// Auto-open branch drawer in split-mode for restricted BM / BOM (desktop only)
+if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
   document.body.classList.add("split-mode");
   const defaultBranch = BRANCHES[0].code;
   open(defaultBranch);
 }
+
+// ==============================================================================
+// Frappe UI MobileShell Controller
+// ==============================================================================
+(function initMobileShell() {
+  const shell = $("mobile-shell");
+  if (!shell) return;
+
+  const hasRequestsTab = Boolean($("mob-requests-view"));
+  let mobNavTab = hasRequestsTab ? "requests" : "users";
+  let mobReqSub = CAN_APPROVE_REQUESTS ? "pending" : "active";
+  let mobUserSub = "users";
+  let mobQuery = "";
+  let mobUsersLimit = 80;
+
+  function initials(name) {
+    return String(name || "U").trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
+  }
+
+  function updateMobileHeader() {
+    const hdrText = $("m-hdr-text");
+    const hdrCnt = $("m-hdr-cnt");
+    if (!hdrText || !hdrCnt) return;
+    if (mobNavTab === "requests") {
+      hdrText.textContent = "Requests";
+      const p = (PENDING_CACHE && PENDING_CACHE.total) || 0;
+      const a = (PENDING_CACHE && PENDING_CACHE.active_total) || 0;
+      hdrCnt.textContent = mobReqSub === "pending" ? p : a;
+    } else {
+      hdrText.textContent = "Users";
+      hdrCnt.textContent = ALL_USERS.length;
+    }
+  }
+
+  window.renderMobileRequestsList = function() {
+    const listEl = $("mob-requests-list");
+    if (!listEl) return;
+    if (PENDING_CACHE === null) {
+      listEl.innerHTML = Array(4).fill(`<div class="m-skel"><div class="m-skel-av"></div><div class="m-skel-lines"><div class="m-skel-line" style="width:55%;"></div><div class="m-skel-line" style="width:80%;height:10px;"></div></div></div>`).join("");
+      return;
+    }
+    const pList = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+    const aList = (PENDING_CACHE && PENDING_CACHE.active_deputations) || [];
+    const pCnt = (PENDING_CACHE && PENDING_CACHE.total) || pList.length;
+    const aCnt = (PENDING_CACHE && PENDING_CACHE.active_total) || aList.length;
+
+    if ($("m-cnt-pending")) $("m-cnt-pending").textContent = pCnt;
+    if ($("m-cnt-active")) $("m-cnt-active").textContent = aCnt;
+    const navBadge = $("m-nav-req-badge");
+    if (navBadge) {
+      navBadge.textContent = pCnt > 99 ? "99+" : pCnt;
+      navBadge.style.display = pCnt > 0 ? "flex" : "none";
+    }
+    updateMobileHeader();
+
+    const isActive = mobReqSub === "active";
+    let items = isActive ? aList : pList;
+    if (mobQuery) {
+      const q = mobQuery.toLowerCase();
+      items = items.filter(it =>
+        String(it.employee_name || "").toLowerCase().includes(q) ||
+        String(it.employee || "").toLowerCase().includes(q) ||
+        String(it.user_id || "").toLowerCase().includes(q) ||
+        String(it.current_sol_id || "").toLowerCase().includes(q) ||
+        String(it.depute_sol_id || "").toLowerCase().includes(q) ||
+        String(it.current_branch_name || "").toLowerCase().includes(q) ||
+        String(it.depute_branch_name || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (!items.length) {
+      listEl.innerHTML = `<div class="m-empty">${isActive ? "No active deputations found." : "No pending approval requests."}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(item => {
+      const actionType = item.action_type || "Deputation";
+      const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
+      const hasRole = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
+      const name = item.employee_name || item.user_id || item.employee;
+      const curSol = item.current_sol_id || "N/A";
+      const depSol = item.depute_sol_id || "N/A";
+      const solLine = isDep
+        ? `${escapeHtml(item.employee || item.user_id)}`
+        : `${escapeHtml(item.employee || item.user_id)} · SOL ${escapeHtml(curSol)}`;
+      const depFlowHtml = isDep
+        ? `<div class="dep-flow"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
+        : "";
+      const dateLine = isDep
+        ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>`
+        : "";
+      const roleLine = hasRole
+        ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</span>`
+        : "";
+      const badgeHtml = isActive
+        ? `<span class="m-badge green">Active</span>`
+        : `<span class="m-badge amber">${escapeHtml(actionType === "Deputation" ? "Pending" : actionType)}</span>`;
+
+      const actionsHtml = isActive
+        ? `<button class="m-btn amber-outline" onclick="reversePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reverse</button>
+           <button class="m-btn blue-outline" onclick="extendPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Extend</button>`
+        : (CAN_APPROVE_REQUESTS
+          ? `<button class="m-btn danger-outline" onclick="rejectPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reject</button>
+             <button class="m-btn primary" onclick="approvePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Approve</button>`
+          : "");
+
+      return `
+      <div class="m-row">
+        <div class="m-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
+        <div class="m-row-main">
+          <div class="m-row-top">
+            <div class="m-row-title">${escapeHtml(name)}</div>
+            ${badgeHtml}
+          </div>
+          <div class="m-row-sub">${solLine}</div>
+          ${depFlowHtml}
+          ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
+          ${item.maker_name || item.maker_id ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(item.maker_name || item.maker_id)}</div>` : ""}
+          ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  window.renderMobileUsersList = function() {
+    const listEl = $("mob-users-list");
+    if (!listEl) return;
+    if ($("m-cnt-users")) $("m-cnt-users").textContent = ALL_USERS.length;
+    if ($("m-cnt-branches")) $("m-cnt-branches").textContent = BRANCHES.length;
+    updateMobileHeader();
+
+    const q = mobQuery.toLowerCase();
+    if (mobUserSub === "branches") {
+      let bList = BRANCHES;
+      if (q) {
+        bList = bList.filter(b =>
+          String(b.code || "").toLowerCase().includes(q) ||
+          String(b.name || "").toLowerCase().includes(q) ||
+          String(b.zone || "").toLowerCase().includes(q)
+        );
+      }
+      if (!bList.length) {
+        listEl.innerHTML = `<div class="m-empty">No branches found.</div>`;
+        return;
+      }
+      listEl.innerHTML = bList.slice(0, mobUsersLimit).map(b => {
+        const cnt = (b.users || []).length;
+        return `
+        <div class="m-row clickable" data-mob-branch="${escapeHtml(b.code)}">
+          <div class="m-av teal" style="font-size:11.5px;font-family:ui-monospace,monospace;">${escapeHtml(b.code)}</div>
+          <div class="m-row-main">
+            <div class="m-row-top">
+              <div class="m-row-title">${escapeHtml(b.name || b.code)}</div>
+              <span class="m-badge gray">${cnt} user${cnt === 1 ? "" : "s"}</span>
+            </div>
+            <div class="m-row-sub">SOL ${escapeHtml(b.code)} · ${escapeHtml(b.zone || "General")}</div>
+          </div>
+        </div>`;
+      }).join("");
+      return;
+    }
+
+    let uList = ALL_USERS;
+    if (q) {
+      uList = uList.filter(u =>
+        String(u.name || "").toLowerCase().includes(q) ||
+        String(u.user_id || "").toLowerCase().includes(q) ||
+        String(u.emp_id || "").toLowerCase().includes(q) ||
+        String(u.sol_id || "").toLowerCase().includes(q) ||
+        String(u.branch_name || "").toLowerCase().includes(q) ||
+        String(u.role_id || "").toLowerCase().includes(q)
+      );
+    }
+    if (!uList.length) {
+      listEl.innerHTML = `<div class="m-empty">No users found.</div>`;
+      return;
+    }
+    const slice = uList.slice(0, mobUsersLimit);
+    let html = slice.map(u => {
+      const name = u.name || u.user_id;
+      const role = u.role_id || "User";
+      const sub = `${escapeHtml(u.user_id)} · ${escapeHtml(u.branch_name ? `${u.branch_name} (${u.sol_id})` : (u.sol_id || "N/A"))}`;
+      return `
+      <div class="m-row clickable" data-mob-uid="${escapeHtml(u.user_id)}" data-mob-role="${escapeHtml(u.role_id || "")}">
+        <div class="m-av">${escapeHtml(initials(name))}</div>
+        <div class="m-row-main">
+          <div class="m-row-top">
+            <div class="m-row-title">${escapeHtml(name)}</div>
+            <span class="m-badge blue">${escapeHtml(role)}</span>
+          </div>
+          <div class="m-row-sub">${sub}</div>
+          ${u.designation || u.work_class ? `<div class="m-row-meta"><span class="m-meta-item">${escapeHtml(u.designation || "")}${u.designation && u.work_class ? " · " : ""}${u.work_class ? "WC " + escapeHtml(u.work_class) : ""}</span></div>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    if (uList.length > mobUsersLimit) {
+      html += `<div style="padding:12px 16px;text-align:center;"><button id="m-load-more" class="m-btn" style="width:100%;justify-content:center;">Load more (${uList.length - mobUsersLimit} remaining)</button></div>`;
+    }
+    listEl.innerHTML = html;
+  };
+
+  function switchMobileNav(tab) {
+    mobNavTab = tab;
+    shell.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === tab));
+    if ($("mob-requests-view")) $("mob-requests-view").style.display = tab === "requests" ? "block" : "none";
+    if ($("mob-users-view")) $("mob-users-view").style.display = tab === "users" ? "block" : "none";
+    updateMobileHeader();
+    if (tab === "requests") renderMobileRequestsList();
+    else renderMobileUsersList();
+  }
+
+  shell.querySelectorAll("[data-mnav]").forEach(btn => {
+    btn.addEventListener("click", () => switchMobileNav(btn.dataset.mnav));
+  });
+
+  if ($("m-req-tabs")) {
+    $("m-req-tabs").addEventListener("click", e => {
+      const btn = e.target.closest("[data-mreq]");
+      if (!btn) return;
+      mobReqSub = btn.dataset.mreq;
+      $("m-req-tabs").querySelectorAll("[data-mreq]").forEach(b => b.classList.toggle("on", b.dataset.mreq === mobReqSub));
+      renderMobileRequestsList();
+    });
+  }
+
+  if ($("m-user-tabs")) {
+    $("m-user-tabs").addEventListener("click", e => {
+      const btn = e.target.closest("[data-muser]");
+      if (!btn) return;
+      mobUserSub = btn.dataset.muser;
+      mobUsersLimit = 80;
+      $("m-user-tabs").querySelectorAll("[data-muser]").forEach(b => b.classList.toggle("on", b.dataset.muser === mobUserSub));
+      renderMobileUsersList();
+    });
+  }
+
+  if ($("mob-users-list")) {
+    $("mob-users-list").addEventListener("click", e => {
+      const loadBtn = e.target.closest("#m-load-more");
+      if (loadBtn) {
+        mobUsersLimit += 80;
+        renderMobileUsersList();
+        return;
+      }
+      const uRow = e.target.closest("[data-mob-uid]");
+      if (uRow) {
+        openUserModal(uRow.dataset.mobUid, uRow.dataset.mobRole);
+        return;
+      }
+      const bRow = e.target.closest("[data-mob-branch]");
+      if (bRow && typeof open === "function") {
+        open(bRow.dataset.mobBranch);
+      }
+    });
+  }
+
+  if ($("m-btn-search")) {
+    $("m-btn-search").addEventListener("click", () => {
+      const bar = $("m-search-bar");
+      if (!bar) return;
+      const openBar = bar.classList.toggle("on");
+      if (openBar && $("m-q")) $("m-q").focus();
+      else if (!openBar && $("m-q") && $("m-q").value) {
+        $("m-q").value = "";
+        mobQuery = "";
+        if (mobNavTab === "requests") renderMobileRequestsList();
+        else renderMobileUsersList();
+      }
+    });
+  }
+
+  if ($("m-q")) {
+    let mTimer;
+    $("m-q").addEventListener("input", e => {
+      clearTimeout(mTimer);
+      mTimer = setTimeout(() => {
+        mobQuery = e.target.value.trim();
+        mobUsersLimit = 80;
+        if (mobNavTab === "requests") renderMobileRequestsList();
+        else renderMobileUsersList();
+      }, 80);
+    });
+  }
+
+  if ($("m-btn-resigned") && $("btn-resigned")) {
+    $("m-btn-resigned").addEventListener("click", () => $("btn-resigned").click());
+  }
+
+  let toastTimer;
+  function showMobileToast(msg) {
+    const tEl = $("m-toast");
+    if (!tEl) return;
+    tEl.textContent = msg;
+    tEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => tEl.classList.remove("on"), 1800);
+  }
+
+  if ($("m-btn-refresh")) {
+    $("m-btn-refresh").addEventListener("click", async () => {
+      const btn = $("m-btn-refresh");
+      btn.classList.add("m-spin");
+      if (typeof fetchPendingApprovals === "function") await fetchPendingApprovals();
+      if (mobNavTab === "users") renderMobileUsersList();
+      setTimeout(() => {
+        btn.classList.remove("m-spin");
+        showMobileToast("Updated");
+      }, 300);
+    });
+  }
+
+  // WhatsApp-style Floating '+' button to Raise Request
+  const pickModal = $("m-pick-modal");
+  function renderPickUsers(qStr) {
+    const pickList = $("m-pick-list");
+    if (!pickList) return;
+    const q = (qStr || "").trim().toLowerCase();
+    let eligible = ALL_USERS.filter(u => {
+      const sol = String(u.sol_id || "").trim();
+      const role = String(u.role_id || "").trim().toUpperCase();
+      return !EXCLUDED_ACTION_SOLS.has(sol) && ACTION_ELIGIBLE_ROLES.has(role);
+    });
+    if (q) {
+      eligible = eligible.filter(u =>
+        String(u.name || "").toLowerCase().includes(q) ||
+        String(u.user_id || "").toLowerCase().includes(q) ||
+        String(u.sol_id || "").toLowerCase().includes(q) ||
+        String(u.branch_name || "").toLowerCase().includes(q)
+      );
+    }
+    if (!eligible.length) {
+      pickList.innerHTML = `<div class="m-empty">No eligible users found (BO_MAKER / BOM_CHECKER).</div>`;
+      return;
+    }
+    pickList.innerHTML = eligible.slice(0, 60).map(u => {
+      const name = u.name || u.user_id;
+      return `
+      <div class="m-row clickable" data-pick-uid="${escapeHtml(u.user_id)}" data-pick-name="${escapeHtml(name)}" data-pick-sol="${escapeHtml(u.sol_id || "")}" data-pick-role="${escapeHtml(u.role_id || "")}">
+        <div class="m-av teal">${escapeHtml(initials(name))}</div>
+        <div class="m-row-main">
+          <div class="m-row-top">
+            <div class="m-row-title">${escapeHtml(name)}</div>
+            <span class="m-badge blue">${escapeHtml(u.role_id || "")}</span>
+          </div>
+          <div class="m-row-sub">${escapeHtml(u.user_id)} · ${escapeHtml(u.branch_name ? `${u.branch_name} (${u.sol_id})` : (u.sol_id || "N/A"))}</div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  const actionSheet = $("m-action-sheet");
+  let selectedPickMode = "deputation";
+  const modeTitleMap = {
+    deputation: "Deputation · Select User",
+    role: "Role Change · Select User",
+    both: "Deputation + Role · Select User",
+  };
+
+  if ($("m-fab-req") && pickModal && actionSheet) {
+    $("m-fab-req").addEventListener("click", () => {
+      actionSheet.classList.add("on");
+    });
+    if ($("m-action-close")) $("m-action-close").addEventListener("click", () => actionSheet.classList.remove("on"));
+    actionSheet.addEventListener("click", e => {
+      if (e.target === actionSheet) { actionSheet.classList.remove("on"); return; }
+      const opt = e.target.closest("[data-pick-mode]");
+      if (!opt) return;
+      selectedPickMode = opt.dataset.pickMode || "deputation";
+      actionSheet.classList.remove("on");
+      if ($("m-pick-title")) $("m-pick-title").textContent = modeTitleMap[selectedPickMode] || "Raise Request · Select User";
+      if ($("m-pick-q")) $("m-pick-q").value = "";
+      renderPickUsers("");
+      pickModal.classList.add("on");
+      setTimeout(() => { if ($("m-pick-q")) $("m-pick-q").focus(); }, 80);
+    });
+    if ($("m-pick-close")) $("m-pick-close").addEventListener("click", () => pickModal.classList.remove("on"));
+    pickModal.addEventListener("click", e => { if (e.target === pickModal) pickModal.classList.remove("on"); });
+    if ($("m-pick-q")) {
+      let pt;
+      $("m-pick-q").addEventListener("input", e => {
+        clearTimeout(pt);
+        pt = setTimeout(() => renderPickUsers(e.target.value), 60);
+      });
+    }
+    if ($("m-pick-list")) {
+      $("m-pick-list").addEventListener("click", e => {
+        const row = e.target.closest("[data-pick-uid]");
+        if (!row) return;
+        pickModal.classList.remove("on");
+        openDeputeModal(row.dataset.pickUid, row.dataset.pickName, row.dataset.pickSol, row.dataset.pickRole, selectedPickMode, true);
+      });
+    }
+  }
+
+  window.syncDmRoleTrack = function() {
+    const route = $("dm-role-wrap");
+    if (!route) return;
+    const newRole = ($("dm-new-role") && $("dm-new-role").value.trim()) || "";
+    route.classList.toggle("active", Boolean(newRole));
+  };
+  if ($("dm-new-role-dropdown")) {
+    $("dm-new-role-dropdown").addEventListener("click", () => setTimeout(syncDmRoleTrack, 20));
+  }
+  if ($("dm-new-role-search")) {
+    $("dm-new-role-search").addEventListener("input", () => setTimeout(syncDmRoleTrack, 20));
+  }
+
+  window.syncDmTransferTrack = function() {
+    const route = $("dm-uber-route");
+    if (!route) return;
+    const toSol = ($("dm-depute-sol") && $("dm-depute-sol").value.trim()) || "";
+    route.classList.toggle("active", Boolean(toSol));
+  };
+  if ($("dm-branch-dropdown")) {
+    $("dm-branch-dropdown").addEventListener("click", () => setTimeout(syncDmTransferTrack, 20));
+  }
+  if ($("dm-depute-search")) {
+    $("dm-depute-search").addEventListener("input", () => setTimeout(syncDmTransferTrack, 20));
+  }
+
+  window.syncDmDateDisplays = function() {
+    [["dm-from-date", "dm-from-date-disp"], ["dm-to-date", "dm-to-date-disp"]].forEach(([inpId, dispId]) => {
+      const inp = $(inpId);
+      const disp = $(dispId);
+      if (!inp || !disp) return;
+      const v = inp.value;
+      if (!v) {
+        disp.textContent = "DD/MM/YYYY";
+        disp.classList.add("empty");
+      } else {
+        const parts = v.split("-");
+        disp.textContent = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : v;
+        disp.classList.remove("empty");
+      }
+    });
+    const daysWrap = $("dm-days-wrap");
+    const daysPill = $("dm-days-pill");
+    const daysVal = $("dm-days-val");
+    const fVal = $("dm-from-date") ? $("dm-from-date").value : "";
+    const tVal = $("dm-to-date") ? $("dm-to-date").value : "";
+    if (daysWrap && daysPill && daysVal) {
+      if (fVal && tVal && tVal >= fVal) {
+        const days = Math.round((new Date(tVal + "T00:00:00") - new Date(fVal + "T00:00:00")) / 86400000) + 1;
+        daysVal.textContent = `${days} Day${days === 1 ? "" : "s"}`;
+        daysPill.style.background = "#f0fdf4";
+        daysPill.style.borderColor = "#bbf7d0";
+        daysPill.style.color = "#15803d";
+        daysPill.classList.remove("pop");
+        void daysPill.offsetWidth;
+        daysPill.classList.add("pop");
+      } else {
+        daysVal.textContent = "--";
+        daysPill.style.background = "var(--bg)";
+        daysPill.style.borderColor = "var(--line)";
+        daysPill.style.color = "var(--mute)";
+        daysPill.classList.remove("pop");
+      }
+    }
+  };
+
+  if ($("dm-from-date") && $("dm-to-date")) {
+    $("dm-from-date").addEventListener("change", () => {
+      const todayD = new Date();
+      const todayStr = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}-${String(todayD.getDate()).padStart(2, "0")}`;
+      const fromVal = $("dm-from-date").value;
+      if (fromVal && fromVal < todayStr) {
+        $("dm-from-date").value = todayStr;
+      }
+      const effectiveFrom = $("dm-from-date").value || todayStr;
+      $("dm-to-date").min = effectiveFrom;
+      if ($("dm-to-date").value && $("dm-to-date").value < effectiveFrom) {
+        $("dm-to-date").value = effectiveFrom;
+      }
+      syncDmDateDisplays();
+    });
+    $("dm-to-date").addEventListener("change", syncDmDateDisplays);
+    ["dm-from-date", "dm-to-date"].forEach(id => {
+      $(id).addEventListener("click", () => {
+        if (typeof $(id).showPicker === "function") {
+          try { $(id).showPicker(); } catch (_) {}
+        }
+      });
+    });
+    syncDmDateDisplays();
+  }
+
+  // Initial render
+  renderMobileRequestsList();
+  renderMobileUsersList();
+})();
+
+// ==============================================================================
+// Frappe UI Desktop Sidebar Controller
+// ==============================================================================
+(function initWebSidebar() {
+  const sidebar = $("web-sidebar");
+  if (!sidebar) return;
+
+  let webNav = "users";
+  let webReqSub = CAN_APPROVE_REQUESTS ? "pending" : "active";
+  let webReqQ = "";
+
+  if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
+
+  function initials(name) {
+    return String(name || "U").trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
+  }
+
+  window.renderWebRequestsList = function() {
+    const pList = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+    const aList = (PENDING_CACHE && PENDING_CACHE.active_deputations) || [];
+    const pCnt = (PENDING_CACHE && PENDING_CACHE.total) || pList.length;
+    const aCnt = (PENDING_CACHE && PENDING_CACHE.active_total) || aList.length;
+
+    if ($("wr-cnt-pending")) $("wr-cnt-pending").textContent = pCnt;
+    if ($("wr-cnt-active")) $("wr-cnt-active").textContent = aCnt;
+    const wsBadge = $("ws-req-badge");
+    if (wsBadge) {
+      wsBadge.textContent = pCnt;
+      wsBadge.classList.toggle("alert", pCnt > 0);
+    }
+
+    const listEl = $("wr-list");
+    if (!listEl) return;
+    if (PENDING_CACHE === null) {
+      listEl.innerHTML = `<div class="none">Loading requests...</div>`;
+      return;
+    }
+
+    const isActive = webReqSub === "active";
+    let items = isActive ? aList : pList;
+    if (webReqQ) {
+      const q = webReqQ.toLowerCase();
+      items = items.filter(it =>
+        String(it.employee_name || "").toLowerCase().includes(q) ||
+        String(it.employee || "").toLowerCase().includes(q) ||
+        String(it.user_id || "").toLowerCase().includes(q) ||
+        String(it.current_sol_id || "").toLowerCase().includes(q) ||
+        String(it.depute_sol_id || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (!items.length) {
+      listEl.innerHTML = `<div class="none">${isActive ? "No active deputations found." : "No pending approval requests."}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(item => {
+      const actionType = item.action_type || "Deputation";
+      const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
+      const hasRole = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
+      const name = item.employee_name || item.user_id || item.employee;
+      const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+      const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+      const badge = isActive
+        ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
+        : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
+      const actions = isActive
+        ? `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;background:#fffbeb;color:#b45309;border-color:#fde68a;" onclick="reversePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reverse</button>
+           <button class="btn-update" style="padding:5px 12px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Extend</button>`
+        : (CAN_APPROVE_REQUESTS
+          ? `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reject</button>
+             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Approve</button>`
+          : "");
+
+      return `
+      <div class="wr-row">
+        <div class="wr-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
+        <div class="wr-main">
+          <div class="wr-top">
+            <span class="wr-title">${escapeHtml(name)}</span>
+            <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || item.user_id)})</span>
+          </div>
+          <div class="wr-sub">${isDep ? `<div class="dep-flow" style="max-width:340px;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `SOL: ${escapeHtml(curBranch)}`}</div>
+          <div class="wr-meta">
+            ${isDep ? `<span>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>` : ""}
+            ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
+            ${item.maker_name || item.maker_id ? `<span>Maker: ${escapeHtml(item.maker_name || item.maker_id)}</span>` : ""}
+          </div>
+        </div>
+        <div class="wr-right">
+          ${badge}
+          ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  function switchWebNav(nav) {
+    webNav = nav;
+    sidebar.querySelectorAll("[data-wnav]").forEach(b => b.classList.toggle("on", b.dataset.wnav === nav));
+    const reqView = $("web-requests-view");
+    if (nav === "requests") {
+      if (reqView) reqView.style.display = "block";
+      grid.style.display = "none";
+      usersView.style.display = "none";
+      $("empty").style.display = "none";
+      if (typeof closeBranchDrawer === "function") closeBranchDrawer();
+      renderWebRequestsList();
+    } else {
+      if (reqView) reqView.style.display = "none";
+      switchView(currentTab);
+    }
+  }
+
+  sidebar.querySelectorAll("[data-wnav]").forEach(btn => {
+    btn.addEventListener("click", () => switchWebNav(btn.dataset.wnav));
+  });
+
+  if ($("wr-tabs")) {
+    $("wr-tabs").addEventListener("click", e => {
+      const btn = e.target.closest("[data-wreq]");
+      if (!btn) return;
+      webReqSub = btn.dataset.wreq;
+      $("wr-tabs").querySelectorAll("[data-wreq]").forEach(b => b.classList.toggle("on", b.dataset.wreq === webReqSub));
+      renderWebRequestsList();
+    });
+  }
+
+  if ($("wr-q")) {
+    let wt;
+    $("wr-q").addEventListener("input", e => {
+      clearTimeout(wt);
+      wt = setTimeout(() => {
+        webReqQ = e.target.value.trim();
+        renderWebRequestsList();
+      }, 80);
+    });
+  }
+
+  renderWebRequestsList();
+})();
 </script>
 </body>
 </html>
