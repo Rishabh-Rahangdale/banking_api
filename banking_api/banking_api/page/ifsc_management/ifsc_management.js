@@ -19,125 +19,131 @@ function initialize_ifsc_management(page) {
     const roles = frappe.user_roles || [];
     const user = frappe.session.user;
 
-    // Existing role validation
-    // Existing role validation
+    // --------------------------------------------------
+    // Role Validation
+    // --------------------------------------------------
+
     if (
         user !== "Administrator" &&
         !roles.includes("IFSC Code Management User") &&
         !roles.includes("System Manager")
     ) {
         page.main.html(`
-        <style>
-            .ifsc-access-wrapper {
-                min-height: 65vh;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 30px 15px;
-            }
+            <style>
+                .ifsc-access-wrapper {
+                    min-height: 65vh;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 30px 15px;
+                }
 
-            .ifsc-access-card {
-                width: 100%;
-                max-width: 480px;
-                padding: 40px 30px;
-                text-align: center;
-                background: var(--card-bg);
-                border: 1px solid var(--border-color);
-                border-radius: 14px;
-                box-shadow: var(--shadow-sm);
-            }
-
-            .ifsc-access-icon {
-                width: 76px;
-                height: 76px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                margin: 0 auto 22px;
-                border-radius: 50%;
-                background: var(--bg-red);
-                color: var(--text-red);
-                font-size: 32px;
-            }
-
-            .ifsc-access-card h3 {
-                font-size: 21px;
-                font-weight: 650;
-                color: var(--heading-color);
-                margin: 0 0 12px;
-            }
-
-            .ifsc-access-card p {
-                font-size: 13px;
-                line-height: 1.7;
-                color: var(--text-muted);
-                margin: 0 0 22px;
-            }
-
-            .ifsc-access-badge {
-                display: inline-flex;
-                align-items: center;
-                gap: 7px;
-                padding: 7px 13px;
-                border-radius: 20px;
-                background: var(--subtle-fg);
-                color: var(--text-color);
-                font-size: 12px;
-                font-weight: 600;
-            }
-
-            .ifsc-access-footer {
-                border-top: 1px solid var(--border-color);
-                margin-top: 25px;
-                padding-top: 18px;
-                font-size: 12px;
-                color: var(--text-muted);
-            }
-
-            @media (max-width: 600px) {
                 .ifsc-access-card {
-                    padding: 30px 20px;
+                    width: 100%;
+                    max-width: 480px;
+                    padding: 40px 30px;
+                    text-align: center;
+                    background: var(--card-bg);
+                    border: 1px solid var(--border-color);
+                    border-radius: 14px;
+                    box-shadow: var(--shadow-sm);
+                }
+
+                .ifsc-access-icon {
+                    width: 76px;
+                    height: 76px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    margin: 0 auto 22px;
+                    border-radius: 50%;
+                    background: var(--bg-red);
+                    color: var(--text-red);
+                    font-size: 32px;
                 }
 
                 .ifsc-access-card h3 {
-                    font-size: 18px;
+                    font-size: 21px;
+                    font-weight: 650;
+                    color: var(--heading-color);
+                    margin: 0 0 12px;
                 }
-            }
-        </style>
 
-        <div class="ifsc-access-wrapper">
-            <div class="ifsc-access-card">
+                .ifsc-access-card p {
+                    font-size: 13px;
+                    line-height: 1.7;
+                    color: var(--text-muted);
+                    margin: 0 0 22px;
+                }
 
-                <div class="ifsc-access-icon">
-                    <i class="fa fa-lock"></i>
+                .ifsc-access-badge {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    padding: 7px 13px;
+                    border-radius: 20px;
+                    background: var(--subtle-fg);
+                    color: var(--text-color);
+                    font-size: 12px;
+                    font-weight: 600;
+                }
+
+                .ifsc-access-footer {
+                    border-top: 1px solid var(--border-color);
+                    margin-top: 25px;
+                    padding-top: 18px;
+                    font-size: 12px;
+                    color: var(--text-muted);
+                }
+
+                @media (max-width: 600px) {
+                    .ifsc-access-card {
+                        padding: 30px 20px;
+                    }
+
+                    .ifsc-access-card h3 {
+                        font-size: 18px;
+                    }
+                }
+            </style>
+
+            <div class="ifsc-access-wrapper">
+                <div class="ifsc-access-card">
+
+                    <div class="ifsc-access-icon">
+                        <i class="fa fa-lock"></i>
+                    </div>
+
+                    <h3>Access Restricted</h3>
+
+                    <p>
+                        You don't have permission to access the
+                        <strong>IFSC Management</strong> module.
+                        Please contact your system administrator
+                        to request the required access.
+                    </p>
+
+                    <div class="ifsc-access-badge">
+                        <i class="fa fa-shield"></i>
+                        Authorization Required
+                    </div>
+
+                    <div class="ifsc-access-footer">
+                        IFSC Management · Restricted Module
+                    </div>
+
                 </div>
-
-                <h3>Access Restricted</h3>
-
-                <p>
-                    You don't have permission to access the
-                    <strong>IFSC Management</strong> module.
-                    Please contact your system administrator
-                    to request the required access.
-                </p>
-
-                <div class="ifsc-access-badge">
-                    <i class="fa fa-shield"></i>
-                    Authorization Required
-                </div>
-
-                <div class="ifsc-access-footer">
-                    IFSC Management · Restricted Module
-                </div>
-
             </div>
-        </div>
-    `);
+        `);
 
         return;
     }
 
-    // Add database connection status to the Frappe page header
+
+    // --------------------------------------------------
+    // Database Status in Frappe Page Header
+    // --------------------------------------------------
+
     const status_html = `
         <span
             id="ifsc-database-status"
@@ -156,8 +162,16 @@ function initialize_ifsc_management(page) {
     page_actions.append(status_html);
 
 
+    // --------------------------------------------------
+    // Page HTML
+    // --------------------------------------------------
+
     const page_html = `
-        <div id="ifsc-management-app" v-scope="IFSCManagement()" @vue:mounted="mounted()">
+        <div
+            id="ifsc-management-app"
+            v-scope="IFSCManagement()"
+            @vue:mounted="mounted()"
+        >
 
             <div class="ifsc-wrapper">
 
@@ -167,12 +181,16 @@ function initialize_ifsc_management(page) {
                     <div class="ifsc-section-header">
                         <div>
                             <h4>IFSC Management</h4>
-                            <p>Enter Bank Code, Branch Code and IFSC Code to fetch records from all three tables.</p>
+                            <p>
+                                Enter Bank Code, Branch Code and IFSC Code
+                                to fetch records from all three tables.
+                            </p>
                         </div>
                     </div>
 
                     <div class="ifsc-form-grid">
 
+                        <!-- Bank Code -->
                         <div class="ifsc-form-group">
                             <label>
                                 Bank Code
@@ -188,6 +206,7 @@ function initialize_ifsc_management(page) {
                             />
                         </div>
 
+                        <!-- Branch Code -->
                         <div class="ifsc-form-group">
                             <label>
                                 Branch Code
@@ -203,6 +222,7 @@ function initialize_ifsc_management(page) {
                             />
                         </div>
 
+                        <!-- IFSC Code -->
                         <div class="ifsc-form-group">
                             <label>
                                 IFSC Code
@@ -221,6 +241,7 @@ function initialize_ifsc_management(page) {
 
                     </div>
 
+                    <!-- Buttons -->
                     <div class="ifsc-actions">
 
                         <button
@@ -253,24 +274,37 @@ function initialize_ifsc_management(page) {
                 </div>
 
 
-                <!-- Results Section -->
-                <div v-if="hasFetched" class="ifsc-results-wrapper">
+                <!-- Results -->
+                <div
+                    v-if="hasFetched"
+                    class="ifsc-results-wrapper"
+                >
 
-                    <!-- BCT Results -->
+                    <!-- ================================== -->
+                    <!-- BCT RESULTS -->
+                    <!-- ================================== -->
+
                     <div class="ifsc-section">
 
                         <div class="ifsc-result-header">
+
                             <div>
                                 <h4>1. BCT Records</h4>
-                                <p>Bank Code and Branch Code matching records</p>
+                                <p>
+                                    Bank Code and Branch Code matching records
+                                </p>
                             </div>
 
                             <span class="ifsc-record-count">
                                 {{ results.bct.data.length }} Records
                             </span>
+
                         </div>
 
-                        <div v-if="results.bct.data.length" class="ifsc-table-wrapper">
+                        <div
+                            v-if="results.bct.data.length"
+                            class="ifsc-table-wrapper"
+                        >
 
                             <table class="table table-bordered table-hover ifsc-result-table">
 
@@ -303,28 +337,41 @@ function initialize_ifsc_management(page) {
 
                         </div>
 
-                        <div v-else class="ifsc-no-records">
+                        <div
+                            v-else
+                            class="ifsc-no-records"
+                        >
                             No BCT records found.
                         </div>
 
                     </div>
 
 
-                    <!-- NDT Results -->
+                    <!-- ================================== -->
+                    <!-- NDT RESULTS -->
+                    <!-- ================================== -->
+
                     <div class="ifsc-section">
 
                         <div class="ifsc-result-header">
+
                             <div>
                                 <h4>2. NDT Records</h4>
-                                <p>IFSC Code, Bank Code and Branch Code matching records</p>
+                                <p>
+                                    IFSC Code, Bank Code and Branch Code matching records
+                                </p>
                             </div>
 
                             <span class="ifsc-record-count">
                                 {{ results.ndt.data.length }} Records
                             </span>
+
                         </div>
 
-                        <div v-if="results.ndt.data.length" class="ifsc-table-wrapper">
+                        <div
+                            v-if="results.ndt.data.length"
+                            class="ifsc-table-wrapper"
+                        >
 
                             <table class="table table-bordered table-hover ifsc-result-table">
 
@@ -357,28 +404,63 @@ function initialize_ifsc_management(page) {
 
                         </div>
 
-                        <div v-else class="ifsc-no-records">
+                        <div
+                            v-else
+                            class="ifsc-no-records"
+                        >
                             No NDT records found.
                         </div>
 
                     </div>
 
 
-                    <!-- BRBIC Results -->
+                    <!-- ================================== -->
+                    <!-- BRBIC RESULTS -->
+                    <!-- ================================== -->
+
                     <div class="ifsc-section">
 
                         <div class="ifsc-result-header">
+
                             <div>
                                 <h4>3. BRBIC Records</h4>
-                                <p>IFSC Code matching records</p>
+                                <p>
+                                    IFSC Code matching records
+                                </p>
                             </div>
 
-                            <span class="ifsc-record-count">
-                                {{ results.brbic.data.length }} Records
-                            </span>
+                            <!-- Delete All + Record Count -->
+                            <div class="ifsc-brbic-actions">
+
+                                <button
+                                    v-if="results.brbic.data.length"
+                                    class="btn btn-danger btn-sm ifsc-delete-all-btn"
+                                    @click="deleteAllRecords()"
+                                    :disabled="deleting || loading"
+                                >
+                                    <span v-if="deleting">
+                                        <i class="fa fa-spinner fa-spin"></i>
+                                        Deleting...
+                                    </span>
+
+                                    <span v-else>
+                                        <i class="fa fa-trash"></i>
+                                        Delete All
+                                    </span>
+                                </button>
+
+                                <span class="ifsc-record-count">
+                                    {{ results.brbic.data.length }} Records
+                                </span>
+
+                            </div>
+
                         </div>
 
-                        <div v-if="results.brbic.data.length" class="ifsc-table-wrapper">
+                        <div
+                            v-if="results.brbic.data.length"
+                            class="ifsc-table-wrapper"
+                        >
 
                             <table class="table table-bordered table-hover ifsc-result-table">
 
@@ -389,10 +471,6 @@ function initialize_ifsc_management(page) {
                                             :key="column"
                                         >
                                             {{ formatColumn(column) }}
-                                        </th>
-
-                                        <th class="ifsc-action-column">
-                                            Action
                                         </th>
                                     </tr>
                                 </thead>
@@ -408,25 +486,6 @@ function initialize_ifsc_management(page) {
                                         >
                                             {{ displayValue(row[column]) }}
                                         </td>
-
-                                        <td class="ifsc-action-column">
-
-                                            <button
-                                                class="btn btn-danger btn-xs"
-                                                @click="deleteRecord(row)"
-                                                :disabled="deleting || loading"
-                                            >
-                                                <span v-if="deleting">
-                                                    <i class="fa fa-spinner fa-spin"></i>
-                                                </span>
-
-                                                <span v-else>
-                                                    <i class="fa fa-trash"></i>
-                                                    Delete
-                                                </span>
-                                            </button>
-
-                                        </td>
                                     </tr>
                                 </tbody>
 
@@ -434,7 +493,10 @@ function initialize_ifsc_management(page) {
 
                         </div>
 
-                        <div v-else class="ifsc-no-records">
+                        <div
+                            v-else
+                            class="ifsc-no-records"
+                        >
                             No BRBIC records found.
                         </div>
 
@@ -444,7 +506,11 @@ function initialize_ifsc_management(page) {
 
 
                 <!-- Initial State -->
-                <div v-if="!hasFetched" class="ifsc-empty-state">
+                <div
+                    v-if="!hasFetched"
+                    class="ifsc-empty-state"
+                >
+
                     <div class="ifsc-empty-icon">
                         <i class="fa fa-database"></i>
                     </div>
@@ -455,6 +521,7 @@ function initialize_ifsc_management(page) {
                         Enter all three required details and click Fetch
                         to view BCT, NDT and BRBIC records.
                     </p>
+
                 </div>
 
             </div>
@@ -462,6 +529,10 @@ function initialize_ifsc_management(page) {
         </div>
     `;
 
+
+    // --------------------------------------------------
+    // CSS
+    // --------------------------------------------------
 
     const page_css = `
         <style>
@@ -515,6 +586,8 @@ function initialize_ifsc_management(page) {
                 color: var(--text-muted);
             }
 
+            /* Input Fields */
+
             .ifsc-form-grid {
                 display: grid;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -552,6 +625,8 @@ function initialize_ifsc_management(page) {
                 margin-left: 2px;
             }
 
+            /* Form Buttons */
+
             .ifsc-actions {
                 display: flex;
                 gap: 10px;
@@ -567,6 +642,8 @@ function initialize_ifsc_management(page) {
                 font-weight: 500;
             }
 
+            /* Results */
+
             .ifsc-results-wrapper {
                 display: flex;
                 flex-direction: column;
@@ -577,6 +654,8 @@ function initialize_ifsc_management(page) {
             .ifsc-result-header {
                 margin-bottom: 15px;
             }
+
+            /* Record Count */
 
             .ifsc-record-count {
                 font-size: 12px;
@@ -591,7 +670,26 @@ function initialize_ifsc_management(page) {
                 gap: 6px;
             }
 
-            /* Database connection status */
+            /* BRBIC Header Actions */
+
+            .ifsc-brbic-actions {
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 10px;
+                flex-shrink: 0;
+            }
+
+            .ifsc-delete-all-btn {
+                font-size: 12px;
+                font-weight: 500;
+                border-radius: 6px;
+                padding: 5px 12px;
+                white-space: nowrap;
+            }
+
+            /* Database Status */
+
             #ifsc-database-status {
                 margin-right: 10px;
             }
@@ -610,6 +708,8 @@ function initialize_ifsc_management(page) {
                 background: var(--subtle-fg);
                 color: var(--text-muted);
             }
+
+            /* Tables */
 
             .ifsc-table-wrapper {
                 width: 100%;
@@ -653,24 +753,7 @@ function initialize_ifsc_management(page) {
                 background: var(--control-bg);
             }
 
-            .ifsc-action-column {
-                text-align: center;
-                min-width: 100px;
-                position: sticky;
-                right: 0;
-                background: var(--card-bg);
-            }
-
-            .ifsc-result-table thead .ifsc-action-column {
-                z-index: 3;
-                background: var(--subtle-fg);
-            }
-
-            .ifsc-action-column button {
-                border-radius: 5px;
-                font-size: 11px;
-                padding: 4px 10px;
-            }
+            /* No Records */
 
             .ifsc-no-records {
                 padding: 22px;
@@ -681,6 +764,8 @@ function initialize_ifsc_management(page) {
                 font-size: 13px;
                 background: var(--control-bg);
             }
+
+            /* Initial State */
 
             .ifsc-empty-state {
                 padding: 45px 20px;
@@ -709,16 +794,7 @@ function initialize_ifsc_management(page) {
                 margin: 0;
             }
 
-            .ifsc-access-denied {
-                padding: 30px;
-                text-align: center;
-                color: var(--text-color);
-            }
-
-            .ifsc-access-denied h4 {
-                color: var(--red-500);
-                font-weight: 600;
-            }
+            /* Responsive */
 
             @media (max-width: 900px) {
                 .ifsc-form-grid {
@@ -757,6 +833,11 @@ function initialize_ifsc_management(page) {
                     max-height: 60vh;
                 }
 
+                .ifsc-brbic-actions {
+                    flex-wrap: wrap;
+                    gap: 6px;
+                }
+
                 #ifsc-database-status {
                     font-size: 10px;
                     padding: 4px 7px;
@@ -768,10 +849,17 @@ function initialize_ifsc_management(page) {
     `;
 
 
+    // --------------------------------------------------
+    // Render Page
+    // --------------------------------------------------
+
     page.main.html(page_css + page_html);
 
 
-    // Petite-Vue application
+    // --------------------------------------------------
+    // Petite-Vue Application
+    // --------------------------------------------------
+
     const IFSCManagement = function () {
         return {
 
@@ -788,10 +876,12 @@ function initialize_ifsc_management(page) {
                     columns: [],
                     data: []
                 },
+
                 ndt: {
                     columns: [],
                     data: []
                 },
+
                 brbic: {
                     columns: [],
                     data: []
@@ -799,15 +889,21 @@ function initialize_ifsc_management(page) {
             },
 
 
+            // ------------------------------------------
+            // Mounted
+            // ------------------------------------------
+
             mounted() {
                 console.log("IFSC Management initialized");
 
-                // Check database connection when page loads
                 this.checkDatabaseConnection();
             },
 
 
-            // Check selected IFSC database connection
+            // ------------------------------------------
+            // Database Connection Status
+            // ------------------------------------------
+
             checkDatabaseConnection() {
                 const status_element = $("#ifsc-database-status");
 
@@ -832,6 +928,7 @@ function initialize_ifsc_management(page) {
                         const result = r.message || {};
 
                         if (result.status === "success") {
+
                             status_element
                                 .removeClass(
                                     "ifsc-status-checking ifsc-status-disconnected"
@@ -847,6 +944,7 @@ function initialize_ifsc_management(page) {
                                 );
 
                         } else {
+
                             status_element
                                 .removeClass(
                                     "ifsc-status-checking ifsc-status-connected"
@@ -860,6 +958,7 @@ function initialize_ifsc_management(page) {
                                     "title",
                                     result.message || "Database connection failed."
                                 );
+
                         }
                     },
 
@@ -882,17 +981,22 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Reset result data
+            // ------------------------------------------
+            // Empty Results
+            // ------------------------------------------
+
             emptyResults() {
                 return {
                     bct: {
                         columns: [],
                         data: []
                     },
+
                     ndt: {
                         columns: [],
                         data: []
                     },
+
                     brbic: {
                         columns: [],
                         data: []
@@ -901,7 +1005,10 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Clear all inputs and results
+            // ------------------------------------------
+            // Clear Form
+            // ------------------------------------------
+
             clearForm() {
                 this.bank_code = "";
                 this.branch_code = "";
@@ -910,12 +1017,13 @@ function initialize_ifsc_management(page) {
                 this.results = this.emptyResults();
 
                 this.hasFetched = false;
-                this.loading = false;
-                this.deleting = false;
             },
 
 
-            // Display database column names
+            // ------------------------------------------
+            // Format Column Names
+            // ------------------------------------------
+
             formatColumn(column) {
                 if (!column) {
                     return "";
@@ -929,9 +1037,16 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Display null values properly
+            // ------------------------------------------
+            // Display Values
+            // ------------------------------------------
+
             displayValue(value) {
-                if (value === null || value === undefined || value === "") {
+                if (
+                    value === null ||
+                    value === undefined ||
+                    value === ""
+                ) {
                     return "-";
                 }
 
@@ -939,15 +1054,24 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Validate all required inputs
-            validateInputs() {
-                this.bank_code = String(this.bank_code || "").trim();
-                this.branch_code = String(this.branch_code || "").trim();
+            // ------------------------------------------
+            // Validate Inputs
+            // ------------------------------------------
 
-                // IFSC must always be uppercase
-                this.ifsc_code = String(this.ifsc_code || "")
-                    .trim()
-                    .toUpperCase();
+            validateInputs() {
+                this.bank_code = String(
+                    this.bank_code || ""
+                ).trim();
+
+                this.branch_code = String(
+                    this.branch_code || ""
+                ).trim();
+
+                // Always convert IFSC to uppercase
+                this.ifsc_code = String(
+                    this.ifsc_code || ""
+                ).trim().toUpperCase();
+
 
                 if (!this.bank_code) {
                     frappe.msgprint({
@@ -955,8 +1079,10 @@ function initialize_ifsc_management(page) {
                         indicator: "red",
                         message: "Please enter Bank Code."
                     });
+
                     return false;
                 }
+
 
                 if (!this.branch_code) {
                     frappe.msgprint({
@@ -964,8 +1090,10 @@ function initialize_ifsc_management(page) {
                         indicator: "red",
                         message: "Please enter Branch Code."
                     });
+
                     return false;
                 }
+
 
                 if (!this.ifsc_code) {
                     frappe.msgprint({
@@ -973,25 +1101,34 @@ function initialize_ifsc_management(page) {
                         indicator: "red",
                         message: "Please enter IFSC Code."
                     });
+
                     return false;
                 }
 
+
                 // Existing protected-record validation
-                if (this.bank_code.toLowerCase() === "smsc") {
+                if (
+                    this.bank_code.toLowerCase() === "smsc"
+                ) {
                     frappe.msgprint({
                         title: "Operation Restricted",
                         indicator: "red",
                         message: "Bank Code SMSC is protected and cannot be fetched."
                     });
+
                     return false;
                 }
 
-                if (this.ifsc_code.toLowerCase() === "icic0000104") {
+
+                if (
+                    this.ifsc_code.toLowerCase() === "icic0000104"
+                ) {
                     frappe.msgprint({
                         title: "Operation Restricted",
                         indicator: "red",
                         message: "IFSC Code ICIC0000104 is protected and cannot be fetched."
                     });
+
                     return false;
                 }
 
@@ -999,7 +1136,10 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Fetch all three tables in one API call
+            // ------------------------------------------
+            // Fetch All Three Tables
+            // ------------------------------------------
+
             fetchAllData() {
                 if (this.loading || this.deleting) {
                     return;
@@ -1062,6 +1202,7 @@ function initialize_ifsc_management(page) {
                             });
 
                         } else {
+
                             this.results = this.emptyResults();
                             this.hasFetched = true;
 
@@ -1070,13 +1211,17 @@ function initialize_ifsc_management(page) {
                                 indicator: "red",
                                 message: "Unable to fetch IFSC records."
                             });
+
                         }
                     },
 
                     error: (error) => {
                         this.loading = false;
 
-                        console.error("IFSC Fetch Error:", error);
+                        console.error(
+                            "IFSC Fetch Error:",
+                            error
+                        );
 
                         frappe.msgprint({
                             title: "Fetch Failed",
@@ -1088,15 +1233,32 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Delete BRBIC record
-            deleteRecord(row) {
+            // ------------------------------------------
+            // Delete All BRBIC Records
+            // ------------------------------------------
+
+            deleteAllRecords() {
                 if (this.deleting || this.loading) {
                     return;
                 }
 
+                const records = this.results.brbic.data;
+
+                if (!records.length) {
+                    frappe.msgprint({
+                        title: "No Records",
+                        indicator: "orange",
+                        message: "There are no BRBIC records available to delete."
+                    });
+
+                    return;
+                }
+
+                // Get IFSC from fetched BRBIC records
                 const ifsc = String(
-                    row.bank_identifier || this.ifsc_code || ""
+                    records[0].bank_identifier || this.ifsc_code || ""
                 ).trim().toUpperCase();
+
 
                 if (!ifsc) {
                     frappe.msgprint({
@@ -1104,8 +1266,10 @@ function initialize_ifsc_management(page) {
                         indicator: "red",
                         message: "Unable to identify the BRBIC record."
                     });
+
                     return;
                 }
+
 
                 // Existing protected-record validation
                 if (ifsc.toLowerCase() === "icic0000104") {
@@ -1114,11 +1278,15 @@ function initialize_ifsc_management(page) {
                         indicator: "red",
                         message: "IFSC Code ICIC0000104 is protected and cannot be deleted."
                     });
+
                     return;
                 }
 
+
+                const record_count = records.length;
+
                 frappe.confirm(
-                    `Are you sure you want to delete BRBIC record for IFSC Code <b>${frappe.utils.escape_html(ifsc)}</b>?`,
+                    `Are you sure you want to delete all ${record_count} BRBIC record(s) for IFSC Code <b>${frappe.utils.escape_html(ifsc)}</b>?`,
 
                     () => {
                         this.performDelete(ifsc);
@@ -1127,7 +1295,10 @@ function initialize_ifsc_management(page) {
             },
 
 
-            // Perform BRBIC deletion
+            // ------------------------------------------
+            // Perform BRBIC Deletion
+            // ------------------------------------------
+
             performDelete(ifsc) {
                 this.deleting = true;
 
@@ -1141,53 +1312,69 @@ function initialize_ifsc_management(page) {
                     callback: (r) => {
                         this.deleting = false;
 
-                        if (r.message && r.message.success) {
+                        if (
+                            r.message &&
+                            r.message.success
+                        ) {
 
-                            // Remove deleted BRBIC records from the UI
+                            // Remove all deleted BRBIC records from UI
                             this.results.brbic.data =
                                 this.results.brbic.data.filter(
                                     row =>
-                                        String(row.bank_identifier || "")
+                                        String(
+                                            row.bank_identifier || ""
+                                        )
                                             .trim()
                                             .toUpperCase() !== ifsc
                                 );
 
+
                             if (r.message.audit_logged) {
+
                                 frappe.msgprint({
                                     title: "Deletion Successful",
                                     indicator: "green",
                                     message: r.message.message ||
-                                        "BRBIC record deleted successfully and audit log created."
+                                        "BRBIC records deleted successfully and audit log created."
                                 });
+
                             } else {
+
                                 frappe.msgprint({
                                     title: "Deletion Successful",
                                     indicator: "orange",
                                     message: r.message.message ||
-                                        "BRBIC record deleted successfully, but audit logging failed. Please check Error Log."
+                                        "BRBIC records deleted successfully, but audit logging failed. Please check Error Log."
                                 });
+
                             }
 
                         } else {
+
                             frappe.msgprint({
                                 title: "Deletion Failed",
                                 indicator: "red",
                                 message: (
-                                    r.message && r.message.message
-                                ) || "Unable to delete BRBIC record."
+                                    r.message &&
+                                    r.message.message
+                                ) || "Unable to delete BRBIC records."
                             });
+
                         }
                     },
 
                     error: (error) => {
                         this.deleting = false;
 
-                        console.error("BRBIC Delete Error:", error);
+                        console.error(
+                            "BRBIC Delete Error:",
+                            error
+                        );
 
                         frappe.msgprint({
                             title: "Deletion Failed",
                             indicator: "red",
-                            message: "An error occurred while deleting the BRBIC record. Please check the Error Log."
+                            message: "An error occurred while deleting BRBIC records. Please check the Error Log."
                         });
                     }
                 });
@@ -1197,7 +1384,10 @@ function initialize_ifsc_management(page) {
     };
 
 
+    // --------------------------------------------------
     // Mount Petite-Vue
+    // --------------------------------------------------
+
     const app = PetiteVue.createApp({
         IFSCManagement
     });
