@@ -548,11 +548,10 @@ function getCookie(name) {
 }
 const CSRF_TOKEN = _INIT_DATA.csrf_token || (window.frappe && frappe.csrf_token) || getCookie("csrf_token") || "";
 const EXCLUDED_ACTION_SOLS = new Set(["1000"]);
-const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BO_CHECKER", "BOM_CHECKER"]);
+const ACTION_ELIGIBLE_ROLES = new Set(["BO_MAKER", "BOM_CHECKER"]);
 const ROLE_PAIR_MAP = {
   "BO_MAKER": ["BOM_CHECKER"],
   "BOM_CHECKER": ["BO_MAKER"],
-  "BO_CHECKER": ["BOM_CHECKER", "BO_MAKER"],
 };
 const USERS_CACHE = {};
 let RESIGNED_CACHE = null;
