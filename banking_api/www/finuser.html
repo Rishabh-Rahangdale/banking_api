@@ -891,6 +891,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   "can_approve_requests": {{ (can_approve_requests or false) | tojson }},
   "is_restricted_user": {{ (is_restricted_user or false) | tojson }},
   "allowed_sol_ids": {{ (allowed_sol_ids or []) | tojson }},
+  "current_user": {{ (current_user or '') | tojson }},
   "csrf_token": {{ (csrf_token or (frappe.session and frappe.session.csrf_token) or '') | tojson }}
 }
 </script>
@@ -907,6 +908,7 @@ const CAN_CREATE_DEPUTATION = _INIT_DATA.can_create_deputation;
 const CAN_APPROVE_REQUESTS = _INIT_DATA.can_approve_requests;
 const IS_RESTRICTED_USER = _INIT_DATA.is_restricted_user;
 const ALLOWED_SOL_IDS = _INIT_DATA.allowed_sol_ids || [];
+const CURRENT_USER = _INIT_DATA.current_user || "";
 function getCookie(name) {
   const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
   return v ? v[2] : null;
@@ -1983,6 +1985,7 @@ let dmCheckersList = [];
 let dmCheckerSelectedLabel = "";
 let dmNewRolesList = [];
 let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
+let dmEditContext = null; // { employee, row_name, item } when Maker edits a pending record
 
 function setCustomDropdownOpen(ddId, wrapId, open) {
   const dd = $(ddId);
@@ -2034,9 +2037,10 @@ function setDeputeModalMode(mode) {
   if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
   if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "flex" : "none";
   if ($("dm-modal-title")) {
-    $("dm-modal-title").textContent = dmActiveMode === "role"
+    const modeTitle = dmActiveMode === "role"
       ? "Finacle User Action · Role Update"
       : (dmActiveMode === "both" ? "Finacle User Action · Deputation & Role" : "Finacle User Action · Deputation");
+    $("dm-modal-title").textContent = dmEditContext ? `Edit Request · ${modeTitle.replace("Finacle User Action · ", "")}` : modeTitle;
   }
   if ($("dm-mode-tabs")) {
     $("dm-mode-tabs").querySelectorAll(".dm-mode-btn").forEach(btn => {
@@ -2088,47 +2092,58 @@ function renderCheckerDropdown(query = "") {
   setCheckerDropdownOpen(true);
 }
 
-// openDeputeModal: Opens request modal (Deputation / Role / Both) and pre-fills user, SOL, current role, and checkers
-async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation", lockMode = false) {
+// openDeputeModal: Opens request modal (Create or Edit Pending Request) and pre-fills user, SOL, current role, and checkers
+async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation", lockMode = false, editItem = null) {
+  dmEditContext = editItem ? { employee: editItem.employee, row_name: editItem.row_name, item: editItem } : null;
   if ($("dm-mode-tabs")) $("dm-mode-tabs").style.display = lockMode ? "none" : "grid";
-  $("dm-user-id").value = userId;
-  $("dm-user-display").value = `${userName} (${userId})`;
+  if ($("dm-submit")) $("dm-submit").textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
+  $("dm-user-id").value = userId || (editItem && editItem.employee) || "";
+  $("dm-user-display").value = userId ? `${userName} (${userId})` : userName;
   const baseSol = String(currentSol || cur || "").trim();
   $("dm-current-sol").value = baseSol;
-  
+
   // Find current branch name
   const curBranch = ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === baseSol);
   const curBranchName = curBranch ? curBranch.name : "";
   $("dm-current-sol-display").value = curBranchName ? `${curBranchName} (${baseSol})` : baseSol;
 
-  $("dm-depute-search").value = "";
-  $("dm-depute-sol").value = "";
+  const depSolVal = editItem && editItem.depute_sol_id ? String(editItem.depute_sol_id).trim() : "";
+  const depBranch = depSolVal ? ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === depSolVal) : null;
+  $("dm-depute-sol").value = depSolVal;
+  $("dm-depute-search").value = depSolVal ? (depBranch ? `${depBranch.name} (${depBranch.code})` : depSolVal) : "";
   if ($("dm-branch-dropdown")) $("dm-branch-dropdown").style.display = "none";
   const todayD = new Date();
   const todayStr = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}-${String(todayD.getDate()).padStart(2, "0")}`;
-  $("dm-from-date").value = todayStr;
-  $("dm-from-date").min = todayStr;
-  $("dm-to-date").value = "";
-  $("dm-to-date").min = todayStr;
+  const editFromStr = editItem && editItem.from_date ? String(editItem.from_date).slice(0, 10) : "";
+  const editToStr = editItem && editItem.to_date ? String(editItem.to_date).slice(0, 10) : "";
+  const fromVal = editFromStr || todayStr;
+  $("dm-from-date").value = fromVal;
+  $("dm-from-date").min = (editFromStr && editFromStr < todayStr) ? editFromStr : todayStr;
+  $("dm-to-date").value = editToStr;
+  $("dm-to-date").min = fromVal;
   if (typeof syncDmDateDisplays === "function") syncDmDateDisplays();
   if (typeof syncDmTransferTrack === "function") syncDmTransferTrack();
-  if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
-  $("dm-remarks").value = "";
+  $("dm-remarks").value = (editItem && editItem.remarks) || "";
 
   // Populate paired New Role options (BO_MAKER <-> BOM_CHECKER)
-  const userObj = ALL_USERS.find(x => x.user_id === userId) || {};
+  const userObj = ALL_USERS.find(x => (userId && x.user_id === userId) || (editItem && x.emp_id === editItem.employee)) || {};
   const resolvedRole = String(currentRole || userObj.role_id || "").trim();
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
   const resolvedUpper = resolvedRole.toUpperCase();
   dmNewRolesList = ROLE_PAIR_MAP[resolvedUpper] ? [...ROLE_PAIR_MAP[resolvedUpper]] : [];
-  if ($("dm-new-role")) $("dm-new-role").value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+  const initNewRole = (editItem && editItem.new_role_id && editItem.new_role_id !== editItem.old_role_id)
+    ? String(editItem.new_role_id).trim()
+    : (dmNewRolesList.length === 1 ? dmNewRolesList[0] : "");
+  if (initNewRole && !dmNewRolesList.includes(initNewRole)) dmNewRolesList.push(initNewRole);
+  if ($("dm-new-role")) $("dm-new-role").value = initNewRole;
   const newRoleInput = $("dm-new-role-search");
   if (newRoleInput) {
-    newRoleInput.value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+    newRoleInput.value = initNewRole;
     newRoleInput.placeholder = dmNewRolesList.length ? "Search or select New Role..." : "No paired role available";
     newRoleInput.disabled = !dmNewRolesList.length;
   }
   setNewRoleDropdownOpen(false);
+  if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
   setDeputeModalMode(mode);
 
   dmCheckersList = [];
@@ -2154,9 +2169,11 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
       } else {
         checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM)...";
         checkerInput.disabled = false;
-        if (dmCheckersList.length === 1) {
-          $("dm-checker").value = dmCheckersList[0].user_id;
-          dmCheckerSelectedLabel = formatCheckerLabel(dmCheckersList[0]);
+        const preselected = (editItem && editItem.checker_id && dmCheckersList.find(c => c.user_id === editItem.checker_id))
+          || (dmCheckersList.length === 1 ? dmCheckersList[0] : null);
+        if (preselected) {
+          $("dm-checker").value = preselected.user_id;
+          dmCheckerSelectedLabel = formatCheckerLabel(preselected);
           checkerInput.value = dmCheckerSelectedLabel;
         }
       }
@@ -2313,7 +2330,9 @@ document.addEventListener("click", (e) => {
 
 // closeDeputeModal: Closes deputation modal dialog
 function closeDeputeModal() {
+  dmEditContext = null;
   if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
+  if ($("dm-submit")) $("dm-submit").textContent = "Submit to Checker";
   setNewRoleDropdownOpen(false);
   setCheckerDropdownOpen(false);
   deputeModal.classList.remove("on");
@@ -2323,9 +2342,10 @@ function closeDeputeModal() {
 if ($("dm-close")) $("dm-close").onclick = closeDeputeModal;
 if ($("dm-cancel")) $("dm-cancel").onclick = closeDeputeModal;
 
-// dm-submit click: Validates input fields and submits Deputation, Role Update, or Both to checker
+// dm-submit click: Validates input fields and submits (or updates) Deputation, Role Update, or Both
 if ($("dm-submit")) {
   $("dm-submit").onclick = async () => {
+    const isEdit = Boolean(dmEditContext);
     const userId = $("dm-user-id").value;
     const currentSol = $("dm-current-sol").value;
     const deputeSol = $("dm-depute-sol").value.trim();
@@ -2349,7 +2369,7 @@ if ($("dm-submit")) {
         showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
         return;
       }
-      if (fromDate < todayStr) {
+      if (!isEdit && fromDate < todayStr) {
         showActionAlert("error", "Validation Failed", "From Date cannot be in the past.");
         return;
       }
@@ -2387,7 +2407,7 @@ if ($("dm-submit")) {
 
     const btn = $("dm-submit");
     btn.disabled = true;
-    btn.textContent = "Submitting...";
+    btn.textContent = isEdit ? "Saving..." : "Submitting...";
 
     const postReq = async (url, payload) => {
       const res = await fetch(url, {
@@ -2401,7 +2421,21 @@ if ($("dm-submit")) {
 
     try {
       let res, data, result, failDefault;
-      if (doDep) {
+      if (isEdit) {
+        ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.update_pending_maker_item", {
+          employee: dmEditContext.employee,
+          row_name: dmEditContext.row_name,
+          mode: dmActiveMode,
+          depute_sol_id: doDep ? deputeSol : "",
+          from_date: doDep ? fromDate : "",
+          to_date: doDep ? toDate : "",
+          old_role_id: doRole ? oldRole : "",
+          new_role_id: doRole ? newRole : "",
+          checker_id: checkerId,
+          remarks,
+        }));
+        failDefault = "Failed to update pending request.";
+      } else if (doDep) {
         const depPayload = {
           user_id: userId, current_sol_id: currentSol, depute_sol_id: deputeSol,
           from_date: fromDate, to_date: toDate, checker_id: checkerId, remarks
@@ -2420,16 +2454,18 @@ if ($("dm-submit")) {
         failDefault = "Failed to submit role update request.";
       }
       if (!res.ok || result.status !== "success") {
-        showActionAlert("error", "Submission Failed", parseServerErrorMessage(data, failDefault));
+        showActionAlert("error", isEdit ? "Update Failed" : "Submission Failed", parseServerErrorMessage(data, failDefault));
         return;
       }
       closeDeputeModal();
-      showActionAlert("success", "Request Submitted", result.message || "Request submitted to Checker successfully.");
+      showActionAlert("success", isEdit ? "Request Updated" : "Request Submitted", result.message || (isEdit ? "Pending request updated successfully." : "Request submitted to Checker successfully."));
+      await fetchPendingApprovals();
+      renderPendingList();
     } catch (err) {
       showActionAlert("error", "Network / Submission Error", err.message || "Something went wrong.");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Submit to Checker";
+      btn.textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
     }
   };
 }
@@ -2485,6 +2521,54 @@ if ($("pending-tabs")) {
   });
 }
 
+function getLastModifiedText(item) {
+  const ts = item.modified || item.maker_datetime || item.creation;
+  return ts ? formatDateTime(ts) : "";
+}
+
+function getRequestActionButtons(item, isActive, variant = "web") {
+  const canMakerEdit = Boolean(!isActive && CAN_CREATE_DEPUTATION && CURRENT_USER && item.maker_id === CURRENT_USER);
+  const canCheckerAct = Boolean(CAN_APPROVE_REQUESTS && (isActive || !CURRENT_USER || item.maker_id !== CURRENT_USER));
+  const emp = escapeHtml(item.employee);
+  const row = escapeHtml(item.row_name);
+
+  if (canMakerEdit) {
+    if (variant === "mobile") {
+      return `<button class="m-btn" style="border-color:#cbd5e1;color:var(--ink);" onclick="editPendingItem('${emp}','${row}')">Edit</button>
+              <button class="m-btn danger-outline" onclick="deletePendingItem('${emp}','${row}')">Delete</button>`;
+    }
+    return `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="editPendingItem('${emp}','${row}')">Edit</button>
+            <button class="btn-cancel" style="padding:5px 12px;font-size:12px;color:#b91c1c;border-color:#fca5a5;background:#fef2f2;" onclick="deletePendingItem('${emp}','${row}')">Delete</button>`;
+  }
+  if (!canCheckerAct) return "";
+  if (variant === "mobile") {
+    return isActive
+      ? `<button class="m-btn amber-outline" onclick="reversePendingItem('${emp}','${row}')">Reverse</button>
+         <button class="m-btn blue-outline" onclick="extendPendingItem('${emp}','${row}')">Extend</button>`
+      : `<button class="m-btn danger-outline" onclick="rejectPendingItem('${emp}','${row}')">Reject</button>
+         <button class="m-btn primary" onclick="approvePendingItem('${emp}','${row}')">Approve</button>`;
+  }
+  const revBg = variant === "drawer" ? "#fef3c7;border-color:#f59e0b;font-weight:600;padding:5px 14px" : "#fffbeb;border-color:#fde68a;padding:5px 12px";
+  return isActive
+    ? `<button class="btn-cancel" style="font-size:12px;color:#b45309;background:${revBg};" onclick="reversePendingItem('${emp}','${row}')">Reverse${variant === "drawer" ? " Deputation" : ""}</button>
+       <button class="btn-update" style="padding:5px ${variant === "drawer" ? 14 : 12}px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${emp}','${row}')">Extend</button>`
+    : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${emp}','${row}')">Reject</button>
+       <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${emp}','${row}')">Approve</button>`;
+}
+
+function editPendingItem(employee, rowName) {
+  const list = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+  const item = list.find(x => x.employee === employee && x.row_name === rowName);
+  if (!item) return;
+  const act = item.action_type || "Deputation";
+  const mode = act === "Deputation & Role Update" ? "both" : (act.includes("Role") || act.includes("Work Class") ? "role" : "deputation");
+  openDeputeModal(item.user_id || item.employee, item.employee_name || item.user_id || item.employee, item.current_sol_id, item.old_role_id || "", mode, false, item);
+}
+
+function deletePendingItem(employee, rowName) {
+  openCheckerActionModal("delete", employee, rowName);
+}
+
 function renderPendingList() {
   if (typeof renderMobileRequestsList === "function") renderMobileRequestsList();
   if (typeof renderWebRequestsList === "function") renderWebRequestsList();
@@ -2518,6 +2602,8 @@ function renderPendingList() {
          </div>
          ${roleLine}`
       : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
+    const actionsHtml = getRequestActionButtons(item, isActiveTab, "drawer");
+    const modText = getLastModifiedText(item);
 
     return `
     <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
@@ -2536,13 +2622,8 @@ function renderPendingList() {
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
       ${isActiveTab && item.checker_id ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : item.checker_id)}</b></div>` : ''}
-      ${CAN_APPROVE_REQUESTS ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">
-        ${isActiveTab
-          ? `<button class="btn-cancel" style="padding:5px 14px;font-size:12px;background:#fef3c7;color:#b45309;border-color:#f59e0b;font-weight:600;" onclick="reversePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reverse Deputation</button>
-             <button class="btn-update" style="padding:5px 14px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Extend</button>`
-          : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
-             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>`}
-      </div>` : ''}
+      ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
+      ${modText ? `<div style="display:flex;justify-content:flex-end;margin-top:2px;"><span style="font-size:10.5px;color:var(--mute);">Last Modified: ${escapeHtml(modText)}</span></div>` : ''}
     </div>`;
   }).join("");
 }
@@ -2625,6 +2706,21 @@ const CHECKER_ACTION_CONFIG = {
     failTitle: "Extension Failed",
     valMsg: "Extension remarks are mandatory.",
     note: '<div style="margin-top:6px;font-size:11.5px;color:#1d4ed8;font-weight:600;">Deputation validity (To Date) will be updated immediately.</div>'
+  },
+  delete: {
+    title: "Delete Pending Request",
+    color: "#b91c1c",
+    label: "",
+    placeholder: "",
+    btnText: "Confirm & Delete",
+    busyText: "Deleting...",
+    btnBg: "#dc2626",
+    endpoint: "/api/method/banking_api.www.finuser.delete_pending_maker_item",
+    successTitle: "Request Deleted",
+    failTitle: "Deletion Failed",
+    valMsg: "",
+    skipRemarks: true,
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#b91c1c;font-weight:600;">This pending request will be permanently deleted before Checker action.</div>'
   }
 };
 
@@ -2654,6 +2750,8 @@ function openCheckerActionModal(action, employee, rowName) {
   remarksLabel.textContent = cfg.label;
   remarksInput.placeholder = cfg.placeholder;
   remarksInput.value = "";
+  const remarksWrap = remarksInput.closest(".dm-field");
+  if (remarksWrap) remarksWrap.style.display = cfg.skipRemarks ? "none" : "block";
 
   if (extendWrap && newToInput) {
     if (action === "extend") {
@@ -2677,8 +2775,8 @@ function openCheckerActionModal(action, employee, rowName) {
   const actionType = item.action_type || "Deputation";
   const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
   const isCombined = actionType === "Deputation & Role Update";
-  if ((action === "approve" || action === "reject") && actionType !== "Deputation") {
-    title.textContent = action === "approve" ? `Approve ${actionType}` : `Reject ${actionType}`;
+  if ((action === "approve" || action === "reject" || action === "delete") && actionType !== "Deputation") {
+    title.textContent = action === "approve" ? `Approve ${actionType}` : (action === "reject" ? `Reject ${actionType}` : `Delete ${actionType}`);
   }
 
   const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
@@ -2690,7 +2788,7 @@ function openCheckerActionModal(action, employee, rowName) {
   const routeLine = isDeputation
     ? (action === "reverse"
         ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
-        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${action === "approve" || action === "reject" ? roleDiffLine : ""}`)
+        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${(action === "approve" || action === "reject" || action === "delete") ? roleDiffLine : ""}`)
     : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>${roleDiffLine}`;
   const durationLine = isDeputation
     ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
@@ -2711,7 +2809,7 @@ function openCheckerActionModal(action, employee, rowName) {
   checkerActionModal.style.display = "flex";
   setTimeout(() => {
     if (action === "extend" && newToInput) newToInput.focus();
-    else if (remarksInput) remarksInput.focus();
+    else if (!cfg.skipRemarks && remarksInput) remarksInput.focus();
   }, 50);
 }
 
@@ -2734,7 +2832,7 @@ if ($("cam-confirm-btn")) {
       }
     }
 
-    if (!remarks) {
+    if (!cfg.skipRemarks && !remarks) {
       showActionAlert("error", "Validation Failed", cfg.valMsg);
       return;
     }
@@ -2744,7 +2842,7 @@ if ($("cam-confirm-btn")) {
     btn.textContent = cfg.busyText;
 
     try {
-      const payload = { employee: employee, row_name: rowName, remarks: remarks };
+      const payload = cfg.skipRemarks ? { employee: employee, row_name: rowName } : { employee: employee, row_name: rowName, remarks: remarks };
       if (action === "extend") payload.new_to_date = newToDate;
 
       const res = await fetch(cfg.endpoint, {
@@ -3089,13 +3187,8 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         ? `<span class="m-badge green">Active</span>`
         : `<span class="m-badge amber">${escapeHtml(actionType === "Deputation" ? "Pending" : actionType)}</span>`;
 
-      const actionsHtml = CAN_APPROVE_REQUESTS
-        ? (isActive
-          ? `<button class="m-btn amber-outline" onclick="reversePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reverse</button>
-             <button class="m-btn blue-outline" onclick="extendPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Extend</button>`
-          : `<button class="m-btn danger-outline" onclick="rejectPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reject</button>
-             <button class="m-btn primary" onclick="approvePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Approve</button>`)
-        : "";
+      const actionsHtml = getRequestActionButtons(item, isActive, "mobile");
+      const modText = getLastModifiedText(item);
 
       return `
       <div class="m-row">
@@ -3110,6 +3203,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
           ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
           ${item.maker_name || item.maker_id ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(item.maker_name || item.maker_id)}</div>` : ""}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
+          ${modText ? `<div style="display:flex;justify-content:flex-end;margin-top:6px;"><span style="font-size:10.5px;color:var(--mute);">Last Modified: ${escapeHtml(modText)}</span></div>` : ""}
         </div>
       </div>`;
     }).join("");
@@ -3548,16 +3642,11 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       const badge = isActive
         ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
         : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
-      const actions = CAN_APPROVE_REQUESTS
-        ? (isActive
-          ? `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;background:#fffbeb;color:#b45309;border-color:#fde68a;" onclick="reversePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reverse</button>
-             <button class="btn-update" style="padding:5px 12px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Extend</button>`
-          : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reject</button>
-             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Approve</button>`)
-        : "";
+      const actions = getRequestActionButtons(item, isActive, "web");
+      const modText = getLastModifiedText(item);
 
       return `
-      <div class="wr-row">
+      <div class="wr-row" style="align-items:stretch;">
         <div class="wr-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
         <div class="wr-main">
           <div class="wr-top">
@@ -3574,6 +3663,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         <div class="wr-right">
           ${badge}
           ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
+          ${modText ? `<div style="font-size:10.5px;color:var(--mute);margin-top:auto;white-space:nowrap;">Last Modified: ${escapeHtml(modText)}</div>` : ""}
         </div>
       </div>`;
     }).join("");

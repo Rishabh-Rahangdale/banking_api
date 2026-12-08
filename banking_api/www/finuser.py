@@ -373,6 +373,7 @@ def get_context(context):
     context.all_users = all_users_list
     context.is_restricted_user = True if allowed_sol_ids is not None else False
     context.allowed_sol_ids = allowed_sol_ids or []
+    context.current_user = frappe.session.user
 
     return context
 
@@ -1154,6 +1155,141 @@ def create_role_workclass_request(
     }
 
 
+def _validate_maker_pending_row(employee, row_name, action_label="modify"):
+    """Validates Maker ownership and Pending Checker Approval state for a FinUser Items row."""
+    check_access()
+    if not can_create_deputation():
+        frappe.throw(_("Permission Denied: Only Branch Manager or authorized FinUser Maker can {0} pending requests.").format(action_label), frappe.PermissionError)
+
+    if not employee or not row_name:
+        frappe.throw(_("Missing employee or item row identifier."))
+
+    emp_doc = frappe.get_doc("Employee", employee)
+    target_row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
+    if not target_row:
+        frappe.throw(_("Pending request row not found."))
+
+    if target_row.status != "Pending Checker Approval":
+        frappe.throw(_("Cannot {0} this request because Checker has already updated its status to '{1}'.").format(action_label, target_row.status))
+
+    if target_row.maker_id != frappe.session.user:
+        frappe.throw(_("Permission Denied: Only the Maker who raised this request can {0} it.").format(action_label), frappe.PermissionError)
+
+    allowed_sols = get_user_allowed_sol_ids()
+    if allowed_sols is not None and str(target_row.current_sol_id or "").strip() not in allowed_sols:
+        frappe.throw(_("Permission Denied: You can only {0} requests within your authorized branch.").format(action_label), frappe.PermissionError)
+
+    return emp_doc, target_row
+
+
+@frappe.whitelist()
+def update_pending_maker_item(
+    employee,
+    row_name,
+    mode="deputation",
+    depute_sol_id=None,
+    from_date=None,
+    to_date=None,
+    old_role_id=None,
+    new_role_id=None,
+    checker_id=None,
+    remarks=None,
+):
+    """Updates an un-actioned Pending Checker Approval request raised by the logged-in Maker."""
+    emp_doc, target_row = _validate_maker_pending_row(employee, row_name, "edit")
+    user_id = str(emp_doc.user_id or "").strip() or None
+    current_sol_id, clean_checker, clean_remarks = _validate_maker_submission(
+        target_row.current_sol_id, checker_id, remarks, user_id=user_id
+    )
+
+    clean_mode = str(mode or "deputation").strip().lower()
+    if clean_mode not in ("deputation", "role", "both"):
+        clean_mode = "deputation"
+
+    do_dep = clean_mode in ("deputation", "both")
+    do_role = clean_mode in ("role", "both")
+
+    if do_dep:
+        clean_dep_sol = str(depute_sol_id or "").strip()
+        if not clean_dep_sol or not from_date or not to_date:
+            frappe.throw(_("Please provide Depute SOL ID, From Date, and To Date."))
+        if clean_dep_sol in EXCLUDED_ACTION_SOLS:
+            frappe.throw(_("Head Office (SOL {0}) cannot be selected as Depute Branch.").format(clean_dep_sol))
+        if clean_dep_sol == current_sol_id:
+            frappe.throw(_("Depute SOL ID cannot be identical to Current SOL ID."))
+        if str(to_date) < str(from_date):
+            frappe.throw(_("To Date cannot be before From Date."))
+        target_row.depute_sol_id = clean_dep_sol
+        target_row.from_date = from_date
+        target_row.to_date = to_date
+    else:
+        target_row.depute_sol_id = ""
+        target_row.from_date = None
+        target_row.to_date = None
+
+    if do_role:
+        old_role = str(old_role_id or target_row.old_role_id or "").strip() or (_get_finacle_user_role(user_id) if user_id else "")
+        new_role = str(new_role_id or "").strip()
+        if not new_role or new_role.upper() == old_role.upper():
+            frappe.throw(_("Please select a valid New Role different from Current Role."))
+        _validate_bo_bom_role_transition(old_role, new_role)
+        old_wc = str(target_row.old_work_class or "").strip() or (_get_finacle_current_work_class(user_id) if user_id else "")
+        new_wc = _resolve_work_class_for_role(new_role) or old_wc
+        if clean_mode == "role":
+            duplicate = next(
+                (r for r in emp_doc.finuser_items if r.name != target_row.name and r.action_type in ROLE_WORKCLASS_ACTIONS and r.status == "Pending Checker Approval"),
+                None,
+            )
+            if duplicate:
+                frappe.throw(_("Another Role / Work Class update request is already pending Checker approval for this user."))
+        target_row.old_role_id = old_role
+        target_row.new_role_id = new_role
+        target_row.old_work_class = old_wc
+        target_row.new_work_class = new_wc
+        target_row.action_type = "Deputation & Role Update" if do_dep else "Role Update"
+    else:
+        target_row.old_role_id = ""
+        target_row.new_role_id = ""
+        target_row.old_work_class = ""
+        target_row.new_work_class = ""
+        target_row.action_type = "Deputation"
+
+    target_row.checker_id = clean_checker
+    target_row.remarks = clean_remarks
+    target_row.maker_datetime = frappe.utils.now_datetime()
+    emp_doc.save(ignore_permissions=True)
+
+    emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    _notify_deputation_users(
+        recipients=[clean_checker],
+        subject=_("{0} Updated (Pending): {1}").format(target_row.action_type, emp_title),
+        message=_("Pending {0} request for {1} was updated by Maker {2}. Remarks: {3}").format(
+            target_row.action_type, emp_title, frappe.session.user, clean_remarks
+        ),
+        reference_name=emp_doc.name,
+    )
+
+    return {
+        "status": "success",
+        "message": _("{0} request for {1} updated successfully.").format(target_row.action_type, emp_title),
+    }
+
+
+@frappe.whitelist()
+def delete_pending_maker_item(employee, row_name):
+    """Deletes an un-actioned Pending Checker Approval request raised by the logged-in Maker."""
+    emp_doc, target_row = _validate_maker_pending_row(employee, row_name, "delete")
+    action_type = target_row.action_type or "Deputation"
+    emp_title = emp_doc.employee_name or emp_doc.user_id or employee
+    emp_doc.remove(target_row)
+    emp_doc.save(ignore_permissions=True)
+
+    return {
+        "status": "success",
+        "message": _("Pending {0} request for {1} has been deleted.").format(action_type, emp_title),
+    }
+
+
 def _validate_checker_pending_row(employee, row_name, remarks, action_word):
     """Validates Checker permissions, mandatory remarks, pending state, and assigned checker."""
     check_access()
@@ -1720,6 +1856,7 @@ def _fetch_checker_deputation_items(status, allowed_sols):
             item.checker_id,
             item.checker_datetime,
             item.creation,
+            item.modified,
             maker_emp.employee_name as maker_name,
             maker_emp.name as maker_emp_id,
             checker_emp.employee_name as checker_name,
