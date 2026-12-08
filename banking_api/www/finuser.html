@@ -424,13 +424,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 {% endif %}
 {% if can_approve_requests or can_create_deputation %}
 <button id="btn-pending" class="f" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;">
-  {% if can_approve_requests %}
   Pending <span id="pending-cnt" class="badge-cnt" style="background:#fde68a;color:#78350f;margin-left:2px;">0</span>
   <span style="opacity:.4;margin:0 2px;">|</span>
   Active <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
-  {% else %}
-  Active Deputations <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
-  {% endif %}
 </button>
 {% endif %}
 <button id="exp" class="f">Export</button>
@@ -443,10 +439,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <section id="web-requests-view">
   <div class="wr-head">
     <div class="wr-tabs" id="wr-tabs">
-      <button class="wr-tab{% if can_approve_requests %} on{% endif %}" data-wreq="pending">
+      <button class="wr-tab on" data-wreq="pending">
         Pending <span id="wr-cnt-pending" class="ws-badge">0</span>
       </button>
-      <button class="wr-tab{% if not can_approve_requests %} on{% endif %}" data-wreq="active">
+      <button class="wr-tab" data-wreq="active">
         Active <span id="wr-cnt-active" class="ws-badge">0</span>
       </button>
     </div>
@@ -493,10 +489,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     <section id="mob-requests-view">
       <div class="m-tabs-wrap">
         <div class="m-tabs" id="m-req-tabs">
-          <button class="m-tab{% if can_approve_requests %} on{% endif %}" data-mreq="pending">
+          <button class="m-tab on" data-mreq="pending">
             Pending <span id="m-cnt-pending" class="m-tab-cnt">0</span>
           </button>
-          <button class="m-tab{% if not can_approve_requests %} on{% endif %}" data-mreq="active">
+          <button class="m-tab" data-mreq="active">
             Active <span id="m-cnt-active" class="m-tab-cnt">0</span>
           </button>
         </div>
@@ -652,17 +648,15 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="ov-pending" class="drawer" role="complementary" aria-label="Deputation Management"><div class="pop">
 <div class="ph">
   <div style="flex:1;min-width:0;">
-    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>{% if can_approve_requests %}Deputation Checker{% else %}Active Deputations{% endif %}</h2>
-    <p id="pending-sub">{% if can_approve_requests %}Review pending requests & manage active deputations{% else %}View active deputations in your branch{% endif %}</p>
+    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>{% if can_approve_requests %}Deputation Checker{% else %}Deputation Requests{% endif %}</h2>
+    <p id="pending-sub">{% if can_approve_requests %}Review pending requests & manage active deputations{% else %}View pending requests & active deputations in your branch{% endif %}</p>
   </div>
   <button id="x-pending" aria-label="Close">✕</button>
 </div>
-{% if can_approve_requests %}
 <div class="tabs" id="pending-tabs" style="padding:10px 16px 6px;border-bottom:1px solid var(--line);">
-  <button class="tab on" data-ptab="pending">Pending Approvals (<span id="ptab-pending-cnt">0</span>)</button>
+  <button class="tab on" data-ptab="pending">{% if can_approve_requests %}Pending Approvals{% else %}Pending Requests{% endif %} (<span id="ptab-pending-cnt">0</span>)</button>
   <button class="tab" data-ptab="active">Active Deputations (<span id="ptab-active-cnt">0</span>)</button>
 </div>
-{% endif %}
 <div id="pending-list" class="drawer-list" style="margin-top:10px;"></div>
 </div></div>
 {% endif %}
@@ -2444,7 +2438,7 @@ if ($("dm-submit")) {
 // Pending Approvals Drawer Logic (for Checker / BOM)
 // ==============================================================================
 let PENDING_CACHE = null;
-let ACTIVE_CHECKER_TAB = CAN_APPROVE_REQUESTS ? "pending" : "active"; // "pending" | "active"
+let ACTIVE_CHECKER_TAB = "pending"; // "pending" | "active"
 
 function updatePendingBadge(pendingCount, activeCount) {
   const badge = $("pending-cnt");
@@ -2460,7 +2454,7 @@ function updatePendingBadge(pendingCount, activeCount) {
 }
 
 function setCheckerTab(tab) {
-  ACTIVE_CHECKER_TAB = (CAN_APPROVE_REQUESTS && tab !== "active") ? "pending" : "active";
+  ACTIVE_CHECKER_TAB = (tab !== "active") ? "pending" : "active";
   if ($("pending-tabs")) {
     $("pending-tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.ptab === ACTIVE_CHECKER_TAB));
   }
@@ -3007,7 +3001,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
 
   const hasRequestsTab = Boolean($("mob-requests-view"));
   let mobNavTab = hasRequestsTab ? "requests" : "users";
-  let mobReqSub = CAN_APPROVE_REQUESTS ? "pending" : "active";
+  let mobReqSub = "pending";
   let mobUserSub = "users";
   let mobQuery = "";
   let mobUsersLimit = 80;
@@ -3496,7 +3490,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
   if (!sidebar) return;
 
   let webNav = "users";
-  let webReqSub = CAN_APPROVE_REQUESTS ? "pending" : "active";
+  let webReqSub = "pending";
   let webReqQ = "";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;

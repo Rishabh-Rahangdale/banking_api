@@ -1737,10 +1737,15 @@ def _fetch_checker_deputation_items(status, allowed_sols):
     params = {"status": status, "current_user": frappe.session.user}
     user_roles = set(frappe.get_roles(frappe.session.user))
     is_admin_or_ho = frappe.session.user == "Administrator" or bool(user_roles & ALL_BRANCH_ROLES)
+    is_checker = can_approve_requests()
 
     if status == "Pending Checker Approval" and not is_admin_or_ho:
-        # Selected checker sees requests assigned to them (legacy rows with blank checker_id still respect branch)
-        query += " AND (IFNULL(item.checker_id, '') = '' OR item.checker_id = %(current_user)s) "
+        if is_checker:
+            # Selected checker sees requests assigned to them (legacy rows with blank checker_id still respect branch) or raised by them
+            query += " AND (IFNULL(item.checker_id, '') = '' OR item.checker_id = %(current_user)s OR item.maker_id = %(current_user)s) "
+        else:
+            # Makers see pending requests they raised (view-only; approve/reject remain checker-only)
+            query += " AND item.maker_id = %(current_user)s "
 
     if allowed_sols is not None:
         if status == "Active":
@@ -1749,9 +1754,9 @@ def _fetch_checker_deputation_items(status, allowed_sols):
             query += " AND (item.depute_sol_id IN %(sols)s OR item.current_sol_id IN %(sols)s) "
         else:
             if allowed_sols:
-                query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s OR item.checker_id = %(current_user)s) "
+                query += " AND (item.current_sol_id IN %(sols)s OR item.depute_sol_id IN %(sols)s OR item.checker_id = %(current_user)s OR item.maker_id = %(current_user)s) "
             else:
-                query += " AND item.checker_id = %(current_user)s "
+                query += " AND (item.checker_id = %(current_user)s OR item.maker_id = %(current_user)s) "
         if allowed_sols:
             params["sols"] = tuple(allowed_sols)
 
@@ -1759,7 +1764,7 @@ def _fetch_checker_deputation_items(status, allowed_sols):
     return frappe.db.sql(query, params, as_dict=True)
 
 
-# get_pending_approvals: Fetches pending (Checker) & active (Checker/Maker) deputation requests
+# get_pending_approvals: Fetches pending & active deputation requests (Checker & Maker)
 @frappe.whitelist()
 def get_pending_approvals():
     check_access()
@@ -1769,7 +1774,7 @@ def get_pending_approvals():
         return {"requests": [], "total": 0, "active_deputations": [], "active_total": 0}
 
     allowed_sols = get_user_allowed_sol_ids()
-    pending_rows = _fetch_checker_deputation_items("Pending Checker Approval", allowed_sols) if is_checker else []
+    pending_rows = _fetch_checker_deputation_items("Pending Checker Approval", allowed_sols)
     active_rows = _fetch_checker_deputation_items("Active", allowed_sols)
 
     return {
