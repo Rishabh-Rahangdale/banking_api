@@ -1677,13 +1677,9 @@ const closeResignedDrawer = () => {
 $("x").onclick = closeBranchDrawer;
 if ($("x-resigned")) $("x-resigned").onclick = closeResignedDrawer;
 
-// Close branch drawer when clicking outside (unless restricted BM/BOM single branch mode)
+// Close branch drawer when clicking outside
 document.addEventListener("pointerdown", e => {
   if (ov && ov.classList.contains("on")) {
-    if (IS_RESTRICTED_USER && BRANCHES.length <= 1) {
-      // Keep open permanently for single branch BM/BOM
-      return;
-    }
     const isInsideDrawer = e.composedPath ? e.composedPath().includes(ov) : ov.contains(e.target);
     const isBranchBtn = e.target.closest && e.target.closest(".cap");
     if (!isInsideDrawer && !isBranchBtn) {
@@ -3168,13 +3164,6 @@ addEventListener("keydown", e => {
     confirmModal.classList.remove("on");
   }
 });
-
-// Auto-open branch drawer in split-mode for restricted BM / BOM (desktop only)
-if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
-  document.body.classList.add("split-mode");
-  const defaultBranch = BRANCHES[0].code;
-  open(defaultBranch);
-}
 
 // ==============================================================================
 // Frappe UI MobileShell Controller
