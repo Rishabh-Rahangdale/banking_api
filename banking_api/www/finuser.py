@@ -1277,8 +1277,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     """
     check_access()
 
-    if not (can_approve_requests() or can_create_deputation()):
-        frappe.throw(_("Permission Denied: Only authorized BM, COM, ROM, ZOM, Maker, or FinUser Checker can reverse deputations."), frappe.PermissionError)
+    if not can_approve_requests():
+        frappe.throw(_("Permission Denied: Only COM / ROM / ZOM or authorized FinUser Checker can reverse deputations."), frappe.PermissionError)
 
     if not remarks or not str(remarks).strip():
         frappe.throw(_("Reversal remarks are required."))
@@ -1290,7 +1290,7 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/COM/ROM/ZOM or Admin can reverse this deputation."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only the home or deputed branch COM/ROM/ZOM Checker or Admin can reverse this deputation."), frappe.PermissionError)
 
     row.is_reversed = 1
     row.reversal_date = frappe.utils.now_datetime()
@@ -1327,8 +1327,8 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
     """
     check_access()
 
-    if not (can_approve_requests() or can_create_deputation()):
-        frappe.throw(_("Permission Denied: Only authorized BM, COM, ROM, ZOM, Maker, or FinUser Checker can extend deputations."), frappe.PermissionError)
+    if not can_approve_requests():
+        frappe.throw(_("Permission Denied: Only COM / ROM / ZOM or authorized FinUser Checker can extend deputations."), frappe.PermissionError)
 
     if not new_to_date:
         frappe.throw(_("New To Date is required."))
@@ -1343,7 +1343,7 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the home or deputed branch BM/COM/ROM/ZOM or Admin can extend this deputation."), frappe.PermissionError)
+        frappe.throw(_("Permission Denied: Only the home or deputed branch COM/ROM/ZOM Checker or Admin can extend this deputation."), frappe.PermissionError)
 
     from frappe.utils import getdate, today
     old_to = getdate(row.to_date)
