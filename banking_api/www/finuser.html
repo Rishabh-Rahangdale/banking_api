@@ -2545,6 +2545,24 @@ function formatActorLabel(name, empId, rawId) {
   return rawId && !String(rawId).includes("@") ? rawId : "";
 }
 
+function getAutoReverseDateText(toDateStr) {
+  if (!toDateStr) return "";
+  const parts = String(toDateStr).slice(0, 10).split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return "";
+  const d = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+  return isNaN(d.getTime()) ? "" : formatDate(d);
+}
+
+function getAutoReverseNoteHtml(item, isDep, isActive) {
+  if (isActive || !isDep || !item.to_date) return "";
+  const revDate = getAutoReverseDateText(item.to_date);
+  if (!revDate) return "";
+  const baseBranch = item.current_branch_name
+    ? `${item.current_branch_name} - SOL ${item.current_sol_id || "N/A"}`
+    : `SOL ${item.current_sol_id || "N/A"}`;
+  return `<div style="font-size:11.5px;color:#dc2626;font-weight:500;margin-top:4px;line-height:1.4;">On date <b>${escapeHtml(revDate)} 12:00 AM</b>, this record will be auto-reversed to base branch (${escapeHtml(baseBranch)}).</div>`;
+}
+
 function closeAllReqMenus() {
   document.querySelectorAll(".req-menu.on").forEach(m => m.classList.remove("on", "up"));
 }
@@ -2670,6 +2688,7 @@ function renderPendingList() {
       : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
     const actionsHtml = getRequestActionButtons(item, isActiveTab, "drawer");
     const modText = getLastModifiedText(item);
+    const autoRevHtml = getAutoReverseNoteHtml(item, isDeputation, isActiveTab);
 
     return `
     <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
@@ -2687,6 +2706,7 @@ function renderPendingList() {
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       ${formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id) ? `<div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id))}</b></div>` : ''}
+      ${autoRevHtml}
       ${isActiveTab && item.checker_id && formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id) ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id))}</b></div>` : ''}
       ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
       ${modText ? `<div style="display:flex;justify-content:flex-end;margin-top:2px;"><span style="font-size:10.5px;color:var(--mute);">Last Modified: ${escapeHtml(modText)}</span></div>` : ''}
@@ -3254,6 +3274,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       const actionsHtml = dotsHtml ? "" : getCheckerActionButtons(item, isActive, "mobile");
       const modText = getLastModifiedText(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+      const autoRevHtml = getAutoReverseNoteHtml(item, isDep, isActive);
       const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
       const trackerRowHtml = isDep
         ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">${depFlowHtml}${dotsHtml}</div>`
@@ -3270,6 +3291,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
           ${trackerRowHtml}
           ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
           ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
+          ${autoRevHtml}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
           ${modText ? `<div style="display:flex;justify-content:flex-end;margin-top:6px;"><span style="font-size:10.5px;color:var(--mute);">Last Modified: ${escapeHtml(modText)}</span></div>` : ""}
         </div>
@@ -3715,6 +3737,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       const actions = dotsHtml ? "" : getCheckerActionButtons(item, isActive, "web");
       const modText = getLastModifiedText(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+      const autoRevHtml = getAutoReverseNoteHtml(item, isDep, isActive);
 
       return `
       <div class="wr-row" style="align-items:stretch;">
@@ -3730,6 +3753,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
             ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
             ${makerTxt ? `<span>Maker: ${escapeHtml(makerTxt)}</span>` : ""}
           </div>
+          ${autoRevHtml}
         </div>
         <div class="wr-right">
           ${badge}
