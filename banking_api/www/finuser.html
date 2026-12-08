@@ -2628,7 +2628,7 @@ function editPendingItem(employee, rowName) {
   const mode = act === "Deputation & Role Update" ? "both" : (act.includes("Role") || act.includes("Work Class") ? "role" : "deputation");
   const uObj = ALL_USERS.find(x => x.emp_id === item.employee) || {};
   const finUid = uObj.user_id || (!String(item.user_id || "").includes("@") ? item.user_id : "") || item.employee;
-  openDeputeModal(finUid, item.employee_name || item.employee, item.current_sol_id, item.old_role_id || "", mode, false, item);
+  openDeputeModal(finUid, item.employee_name || item.employee, item.current_sol_id, item.old_role_id || "", mode, true, item);
 }
 
 function deletePendingItem(employee, rowName) {
