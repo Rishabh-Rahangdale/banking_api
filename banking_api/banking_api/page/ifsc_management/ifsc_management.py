@@ -700,7 +700,8 @@ def delete_ifsc_record(ifsc_code):
             "bank_code": str(bank_code),
             "branch_code": str(branch_code),
             "delete_by_user": delete_by_user,
-            "deleted_by_user_name": deleted_by_user_name or delete_by_user
+            "deleted_by_user_name": deleted_by_user_name or delete_by_user,
+            "delete_from_table": "tbaadm.brbic"
         })
 
         log.flags.ignore_permissions = True
