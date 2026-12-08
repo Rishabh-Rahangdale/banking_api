@@ -1,6 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "IFSC-.###",
  "creation": "2026-12-04 11:51:35.851227",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -33,6 +34,7 @@
   {
    "fieldname": "ifsc_code",
    "fieldtype": "Data",
+   "in_standard_filter": 1,
    "label": "IFSC Code"
   },
   {
@@ -47,11 +49,13 @@
   {
    "fieldname": "branch_code",
    "fieldtype": "Data",
+   "in_standard_filter": 1,
    "label": "Branch Code"
   },
   {
    "fieldname": "delete_by_user",
    "fieldtype": "Data",
+   "in_standard_filter": 1,
    "label": "Delete By User"
   },
   {
@@ -69,10 +73,11 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-08 10:47:48.650278",
+ "modified": "2026-12-08 10:56:31.271783",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "IFSC Code Managment Log",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
