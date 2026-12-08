@@ -1071,7 +1071,7 @@ function buildUsers() {
   ALL_USERS.forEach(u => {
     const tr = document.createElement("tr");
     tr.className = "user-row";
-    tr.dataset.s = (String(u.user_id||"")+" "+String(u.name||"")+" "+String(u.designation||"")+" "+String(u.work_class||"")+" "+String(u.sol_id||"")+" "+String(u.branch_name||"")+" "+String(u.role_id||"")).toLowerCase();
+    tr.dataset.s = (String(u.user_id||"")+" "+String(u.emp_id||"")+" "+String(u.name||"")+" "+String(u.designation||"")+" "+String(u.work_class||"")+" "+String(u.sol_id||"")+" "+String(u.branch_name||"")+" "+String(u.role_id||"")).toLowerCase();
     tr.dataset.uid = u.user_id || "";
     tr.dataset.role = u.role_id || "";
     tr.dataset.workclass = u.work_class || "N/A";
@@ -1080,7 +1080,7 @@ function buildUsers() {
     const initials = escapeHtml((u.name || u.user_id || "U").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase());
     tr.innerHTML = `
       <td><span class="tbl-uid">${escapeHtml(u.user_id)}</span></td>
-      <td><span class="tbl-name"><span class="av">${initials}</span>${escapeHtml(u.name)}</span></td>
+      <td><span class="tbl-name"><span class="av">${initials}</span>${escapeHtml(u.name)}${u.emp_id ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.emp_id)})</span>` : ""}</span></td>
       <td>${escapeHtml(u.designation||'N/A')}</td>
       <td>${escapeHtml(u.work_class||'N/A')}</td>
       <td><span class="tbl-sol">${escapeHtml(u.sol_id||'N/A')}</span></td>
@@ -1360,11 +1360,12 @@ function render() {
     const initials = (u.name || u.user_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
     const userSol = String(u.sol_id || cur || '').trim();
     const isBoBom = !EXCLUDED_ACTION_SOLS.has(userSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
+    const empId = u.emp_id || (ALL_USERS.find(x => x.user_id === u.user_id) || {}).emp_id || "";
     return `
       <div class="u">
         <div class="av">${initials}</div>
         <div style="flex:1;min-width:0;">
-          <div class="n">${escapeHtml(u.name)} <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.user_id)})</span></div>
+          <div class="n">${escapeHtml(u.name)} <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(empId || u.user_id)})</span></div>
           <div class="m">${escapeHtml(u.designation || 'N/A')}</div>
           <div class="m" style="font-size:11px;color:var(--mute);">Work Class: <b>${escapeHtml(u.work_class || 'N/A')}</b></div>
         </div>
@@ -1850,7 +1851,7 @@ function openUserModal(uid, roleId, tr) {
 
   const initials = (u.name || u.user_id || "U").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   $("um-av").textContent = initials;
-  $("um-name").textContent = u.name || u.user_id;
+  $("um-name").textContent = u.emp_id ? `${u.name || u.user_id} (${u.emp_id})` : (u.name || u.user_id);
   $("um-uid").textContent = u.user_id;
   $("um-sol").textContent = u.sol_id || "N/A";
   $("um-branch").textContent = u.branch_name || "N/A";
@@ -2538,6 +2539,12 @@ function getLastModifiedText(item) {
   return ts ? formatDateTime(ts) : "";
 }
 
+function formatActorLabel(name, empId, rawId) {
+  if (name) return empId ? `${name} (${empId})` : name;
+  if (empId) return empId;
+  return rawId && !String(rawId).includes("@") ? rawId : "";
+}
+
 function closeAllReqMenus() {
   document.querySelectorAll(".req-menu.on").forEach(m => m.classList.remove("on", "up"));
 }
@@ -2610,7 +2617,9 @@ function editPendingItem(employee, rowName) {
   if (!item) return;
   const act = item.action_type || "Deputation";
   const mode = act === "Deputation & Role Update" ? "both" : (act.includes("Role") || act.includes("Work Class") ? "role" : "deputation");
-  openDeputeModal(item.user_id || item.employee, item.employee_name || item.user_id || item.employee, item.current_sol_id, item.old_role_id || "", mode, false, item);
+  const uObj = ALL_USERS.find(x => x.emp_id === item.employee) || {};
+  const finUid = uObj.user_id || (!String(item.user_id || "").includes("@") ? item.user_id : "") || item.employee;
+  openDeputeModal(finUid, item.employee_name || item.employee, item.current_sol_id, item.old_role_id || "", mode, false, item);
 }
 
 function deletePendingItem(employee, rowName) {
@@ -2668,8 +2677,8 @@ function renderPendingList() {
         ${bodyDetails}
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
-      <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
-      ${isActiveTab && item.checker_id ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : item.checker_id)}</b></div>` : ''}
+      ${formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id) ? `<div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id))}</b></div>` : ''}
+      ${isActiveTab && item.checker_id && formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id) ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id))}</b></div>` : ''}
       ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
       ${modText ? `<div style="display:flex;justify-content:flex-end;margin-top:2px;"><span style="font-size:10.5px;color:var(--mute);">Last Modified: ${escapeHtml(modText)}</span></div>` : ''}
     </div>`;
@@ -3216,12 +3225,9 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       const actionType = item.action_type || "Deputation";
       const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
       const hasRole = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
-      const name = item.employee_name || item.user_id || item.employee;
+      const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
       const curSol = item.current_sol_id || "N/A";
       const depSol = item.depute_sol_id || "N/A";
-      const solLine = isDep
-        ? `${escapeHtml(item.employee || item.user_id)}`
-        : `${escapeHtml(item.employee || item.user_id)} · SOL ${escapeHtml(curSol)}`;
       const depFlowHtml = isDep
         ? `<div class="dep-flow"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
         : "";
@@ -3237,19 +3243,21 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
 
       const actionsHtml = getRequestActionButtons(item, isActive, "mobile");
       const modText = getLastModifiedText(item);
+      const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+      const subBranchLine = isDep ? "" : `<div class="m-row-sub">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
 
       return `
       <div class="m-row">
         <div class="m-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}</div>
+            <div class="m-row-title">${escapeHtml(name)}${item.employee ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(item.employee)})</span>` : ""}</div>
             ${badgeHtml}
           </div>
-          <div class="m-row-sub">${solLine}</div>
+          ${subBranchLine}
           ${depFlowHtml}
           ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
-          ${item.maker_name || item.maker_id ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(item.maker_name || item.maker_id)}</div>` : ""}
+          ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
           ${modText ? `<div style="display:flex;justify-content:flex-end;margin-top:6px;"><span style="font-size:10.5px;color:var(--mute);">Last Modified: ${escapeHtml(modText)}</span></div>` : ""}
         </div>
@@ -3320,7 +3328,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         <div class="m-av">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}</div>
+            <div class="m-row-title">${escapeHtml(name)}${u.emp_id ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.emp_id)})</span>` : ""}</div>
             <span class="m-badge blue">${escapeHtml(role)}</span>
           </div>
           <div class="m-row-sub">${sub}</div>
@@ -3459,6 +3467,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       eligible = eligible.filter(u =>
         String(u.name || "").toLowerCase().includes(q) ||
         String(u.user_id || "").toLowerCase().includes(q) ||
+        String(u.emp_id || "").toLowerCase().includes(q) ||
         String(u.sol_id || "").toLowerCase().includes(q) ||
         String(u.branch_name || "").toLowerCase().includes(q)
       );
@@ -3474,7 +3483,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         <div class="m-av teal">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}</div>
+            <div class="m-row-title">${escapeHtml(name)}${u.emp_id ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.emp_id)})</span>` : ""}</div>
             <span class="m-badge blue">${escapeHtml(u.role_id || "")}</span>
           </div>
           <div class="m-row-sub">${escapeHtml(u.user_id)} · ${escapeHtml(u.branch_name ? `${u.branch_name} (${u.sol_id})` : (u.sol_id || "N/A"))}</div>
@@ -3684,7 +3693,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       const actionType = item.action_type || "Deputation";
       const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
       const hasRole = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
-      const name = item.employee_name || item.user_id || item.employee;
+      const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
       const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
       const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
       const badge = isActive
@@ -3692,6 +3701,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
       const actions = getRequestActionButtons(item, isActive, "web");
       const modText = getLastModifiedText(item);
+      const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
 
       return `
       <div class="wr-row" style="align-items:stretch;">
@@ -3699,13 +3709,13 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         <div class="wr-main">
           <div class="wr-top">
             <span class="wr-title">${escapeHtml(name)}</span>
-            <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || item.user_id)})</span>
+            <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
           </div>
           <div class="wr-sub">${isDep ? `<div class="dep-flow" style="max-width:340px;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `SOL: ${escapeHtml(curBranch)}`}</div>
           <div class="wr-meta">
             ${isDep ? `<span>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>` : ""}
             ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
-            ${item.maker_name || item.maker_id ? `<span>Maker: ${escapeHtml(item.maker_name || item.maker_id)}</span>` : ""}
+            ${makerTxt ? `<span>Maker: ${escapeHtml(makerTxt)}</span>` : ""}
           </div>
         </div>
         <div class="wr-right">
