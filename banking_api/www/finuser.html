@@ -1626,6 +1626,16 @@ function formatDate(dStr) {
   const yyyy = d.getFullYear();
   return `${day}/${mm}/${yyyy}`;
 }
+function formatShortDate(dStr) {
+  if (!dStr) return "N/A";
+  const parts = String(dStr).slice(0, 10).split("-");
+  if (parts.length === 3 && /^\d{4}$/.test(parts[0])) {
+    return `${parts[2].padStart(2, "0")}/${parts[1].padStart(2, "0")}`;
+  }
+  const d = new Date(dStr);
+  if (isNaN(d.getTime())) return dStr;
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
 //  it is the function for show revresed and extended date and time in the format of "dd-MMM-yyyy, hh:mm AM/PM"
 function formatDateTime(dStr) {
   if (!dStr) return "N/A";
@@ -3244,8 +3254,8 @@ addEventListener("keydown", e => {
       const depFlowHtml = isDep
         ? `<div class="dep-flow" style="flex:1;min-width:0;margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
         : "";
-      const dateLine = isDep
-        ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>`
+      const topDateLine = isDep
+        ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}</span></div>`
         : "";
       const roleLine = hasRole
         ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</span>`
@@ -3260,7 +3270,7 @@ addEventListener("keydown", e => {
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
       const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
       const trackerRowHtml = isDep
-        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">${depFlowHtml}${prettyModHtml}</div>`
+        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">${depFlowHtml}${prettyModHtml}</div>`
         : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;">${subBranchLine}${prettyModHtml}</div>`;
       const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"` : "";
 
@@ -3272,8 +3282,9 @@ addEventListener("keydown", e => {
             <div class="m-row-title">${escapeHtml(name)}${item.employee ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(item.employee)})</span>` : ""}</div>
             ${badgeHtml}
           </div>
+          ${topDateLine}
           ${trackerRowHtml}
-          ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
+          ${roleLine ? `<div class="m-row-meta">${roleLine}</div>` : ""}
           ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
         </div>
@@ -3740,6 +3751,7 @@ addEventListener("keydown", e => {
       const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
       const prettyModHtml = getPrettyModifiedBadgeHtml(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+      const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;"><span>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}</span></div>` : "";
       const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
       return `
@@ -3750,12 +3762,12 @@ addEventListener("keydown", e => {
             <span class="wr-title">${escapeHtml(name)}</span>
             <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
           </div>
+          ${topDateLine}
           <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${isDep ? `<div class="dep-flow" style="width:fit-content;max-width:calc(100% - 76px);min-width:min(280px,calc(100% - 76px));margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `<span>SOL: ${escapeHtml(curBranch)}</span>`}${prettyModHtml}</div>
-          <div class="wr-meta">
-            ${isDep ? `<span>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>` : ""}
+          ${(hasRole || makerTxt) ? `<div class="wr-meta">
             ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
             ${makerTxt ? `<span>Maker: ${escapeHtml(makerTxt)}</span>` : ""}
-          </div>
+          </div>` : ""}
         </div>
         <div class="wr-right">
           ${badge}
