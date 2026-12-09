@@ -366,16 +366,19 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .ws-item.on .ws-badge{background:var(--surf);color:var(--ink)}
   .ws-badge.alert{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
   header,main#grid,#users-view,#empty,#web-requests-view{margin-left:216px}
-  #web-requests-view{padding:20px 24px 40px;max-width:960px}
+  #web-requests-view{padding:20px 24px 40px}
   .wr-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
-  .wr-tabs{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--surf-2);padding:3px;border-radius:9px;gap:2px;min-width:260px}
-  .wr-tab{border:none;background:transparent;color:var(--mute);padding:6px 14px;border-radius:7px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
-  .wr-tab.on{background:var(--surf);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-  .wr-list{background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:visible}
-  .wr-row{display:flex;align-items:flex-start;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);transition:background .12s}
-  .wr-row:first-child{border-radius:12px 12px 0 0}
-  .wr-row:last-child{border-bottom:none;border-radius:0 0 12px 12px}
-  .wr-row:only-child{border-radius:12px}
+  .wr-head-title{font-size:15px;font-weight:700;color:var(--ink)}
+  .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .wr-panel{background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+  .wr-panel-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--surf-2);border-bottom:1px solid var(--line)}
+  .wr-panel-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}
+  .wr-panel-dot{width:8px;height:8px;border-radius:99px;flex-shrink:0}
+  .wr-panel-dot.amber{background:#d97706}
+  .wr-panel-dot.green{background:#16a34a}
+  .wr-list{overflow:visible}
+  .wr-row{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);transition:background .12s}
+  .wr-row:last-child{border-bottom:none}
   .wr-row:hover{background:var(--bg)}
   .wr-av{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0;border:1px solid var(--line)}
   .wr-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
@@ -446,17 +449,25 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 {% if can_approve_requests or can_create_deputation %}
 <section id="web-requests-view">
   <div class="wr-head">
-    <div class="wr-tabs" id="wr-tabs">
-      <button class="wr-tab on" data-wreq="pending">
-        Pending <span id="wr-cnt-pending" class="ws-badge">0</span>
-      </button>
-      <button class="wr-tab" data-wreq="active">
-        Active <span id="wr-cnt-active" class="ws-badge">0</span>
-      </button>
-    </div>
+    <div class="wr-head-title">Requests &amp; Deputations</div>
     <input id="wr-q" type="search" placeholder="Search requests by employee, ID or SOL..." style="padding:7px 14px;border-radius:8px;border:1px solid var(--line-2);background:var(--surf);color:var(--ink);font:inherit;width:280px;outline:none;">
   </div>
-  <div id="wr-list" class="wr-list"></div>
+  <div class="wr-split">
+    <div class="wr-panel">
+      <div class="wr-panel-hd">
+        <div class="wr-panel-title"><span class="wr-panel-dot amber"></span>Pending Requests</div>
+        <span id="wr-cnt-pending" class="ws-badge">0</span>
+      </div>
+      <div id="wr-list-pending" class="wr-list"></div>
+    </div>
+    <div class="wr-panel">
+      <div class="wr-panel-hd">
+        <div class="wr-panel-title"><span class="wr-panel-dot green"></span>Active Deputations</div>
+        <span id="wr-cnt-active" class="ws-badge">0</span>
+      </div>
+      <div id="wr-list-active" class="wr-list"></div>
+    </div>
+  </div>
 </section>
 {% endif %}
 
@@ -3808,13 +3819,77 @@ addEventListener("keydown", e => {
   if (!sidebar) return;
 
   let webNav = "users";
-  let webReqSub = "pending";
   let webReqQ = "";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
 
   function initials(name) {
     return String(name || "U").trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
+  }
+
+  function filterWebRequests(list, q) {
+    if (!q) return list;
+    const ql = q.toLowerCase();
+    return list.filter(it =>
+      String(it.employee_name || "").toLowerCase().includes(ql) ||
+      String(it.employee || "").toLowerCase().includes(ql) ||
+      String(it.user_id || "").toLowerCase().includes(ql) ||
+      String(it.current_sol_id || "").toLowerCase().includes(ql) ||
+      String(it.depute_sol_id || "").toLowerCase().includes(ql)
+    );
+  }
+
+  function buildWebRequestCard(item, idx, isActive, avPalette) {
+    const actionType = item.action_type || "Deputation";
+    const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
+    const roleInfo = resolveItemRole(item);
+    const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
+    const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+    const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+    const badge = isActive
+      ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
+      : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
+    const isMakerEditable = isMakerPendingEditable(item, isActive);
+    const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
+    const prettyModHtml = getPrettyModifiedBadgeHtml(item);
+    const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+    const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
+    const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
+    const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
+
+    return `
+    <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:stretch;"${rowClickAttrs}>
+      <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
+      <div class="wr-main">
+        <div class="wr-top">
+          <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
+          <span class="wr-title">${escapeHtml(name)}</span>
+        </div>
+        ${roleInfo.label ? `<div class="wr-meta" style="margin-top:3px;margin-bottom:2px;"><span>Role: <b>${roleInfo.hasChange ? `${escapeHtml(roleInfo.oldRole)} → ${escapeHtml(roleInfo.newRole)}` : escapeHtml(roleInfo.label)}</b></span></div>` : ""}
+        ${topDateLine}
+        <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${isDep ? `<div class="dep-flow" style="width:fit-content;max-width:calc(100% - 76px);min-width:min(240px,calc(100% - 76px));margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `<span>SOL: ${escapeHtml(curBranch)}</span>`}${prettyModHtml}</div>
+        ${makerTxt ? `<div class="wr-meta"><span>Maker: ${escapeHtml(makerTxt)}</span></div>` : ""}
+      </div>
+      <div class="wr-right">
+        ${badge}
+        ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function renderWebRequestPanel(listEl, items, isActive, emptyMsg) {
+    if (!listEl) return;
+    if (PENDING_CACHE === null) {
+      listEl.innerHTML = `<div class="none">Loading requests...</div>`;
+      return;
+    }
+    const filtered = filterWebRequests(items, webReqQ);
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="none">${emptyMsg}</div>`;
+      return;
+    }
+    const avPalette = getShuffledAvatarPalette();
+    listEl.innerHTML = filtered.map((item, idx) => buildWebRequestCard(item, idx, isActive, avPalette)).join("");
   }
 
   window.renderWebRequestsList = function() {
@@ -3831,69 +3906,8 @@ addEventListener("keydown", e => {
       wsBadge.classList.toggle("alert", pCnt > 0);
     }
 
-    const listEl = $("wr-list");
-    if (!listEl) return;
-    if (PENDING_CACHE === null) {
-      listEl.innerHTML = `<div class="none">Loading requests...</div>`;
-      return;
-    }
-
-    const isActive = webReqSub === "active";
-    let items = isActive ? aList : pList;
-    if (webReqQ) {
-      const q = webReqQ.toLowerCase();
-      items = items.filter(it =>
-        String(it.employee_name || "").toLowerCase().includes(q) ||
-        String(it.employee || "").toLowerCase().includes(q) ||
-        String(it.user_id || "").toLowerCase().includes(q) ||
-        String(it.current_sol_id || "").toLowerCase().includes(q) ||
-        String(it.depute_sol_id || "").toLowerCase().includes(q)
-      );
-    }
-
-    if (!items.length) {
-      listEl.innerHTML = `<div class="none">${isActive ? "No active deputations found." : "No pending approval requests."}</div>`;
-      return;
-    }
-
-    const avPalette = getShuffledAvatarPalette();
-    listEl.innerHTML = items.map((item, idx) => {
-      const actionType = item.action_type || "Deputation";
-      const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
-      const roleInfo = resolveItemRole(item);
-      const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
-      const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
-      const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
-      const badge = isActive
-        ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
-        : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
-      const isMakerEditable = isMakerPendingEditable(item, isActive);
-      const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
-      const prettyModHtml = getPrettyModifiedBadgeHtml(item);
-      const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
-      const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
-      const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
-      const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
-
-      return `
-      <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:stretch;"${rowClickAttrs}>
-        <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
-        <div class="wr-main">
-          <div class="wr-top">
-            <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
-            <span class="wr-title">${escapeHtml(name)}</span>
-          </div>
-          ${roleInfo.label ? `<div class="wr-meta" style="margin-top:3px;margin-bottom:2px;"><span>Role: <b>${roleInfo.hasChange ? `${escapeHtml(roleInfo.oldRole)} → ${escapeHtml(roleInfo.newRole)}` : escapeHtml(roleInfo.label)}</b></span></div>` : ""}
-          ${topDateLine}
-          <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${isDep ? `<div class="dep-flow" style="width:fit-content;max-width:calc(100% - 76px);min-width:min(280px,calc(100% - 76px));margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `<span>SOL: ${escapeHtml(curBranch)}</span>`}${prettyModHtml}</div>
-          ${makerTxt ? `<div class="wr-meta"><span>Maker: ${escapeHtml(makerTxt)}</span></div>` : ""}
-        </div>
-        <div class="wr-right">
-          ${badge}
-          ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
-        </div>
-      </div>`;
-    }).join("");
+    renderWebRequestPanel($("wr-list-pending"), pList, false, "No pending approval requests.");
+    renderWebRequestPanel($("wr-list-active"), aList, true, "No active deputations found.");
   };
 
   function switchWebNav(nav) {
@@ -3916,16 +3930,6 @@ addEventListener("keydown", e => {
   sidebar.querySelectorAll("[data-wnav]").forEach(btn => {
     btn.addEventListener("click", () => switchWebNav(btn.dataset.wnav));
   });
-
-  if ($("wr-tabs")) {
-    $("wr-tabs").addEventListener("click", e => {
-      const btn = e.target.closest("[data-wreq]");
-      if (!btn) return;
-      webReqSub = btn.dataset.wreq;
-      $("wr-tabs").querySelectorAll("[data-wreq]").forEach(b => b.classList.toggle("on", b.dataset.wreq === webReqSub));
-      renderWebRequestsList();
-    });
-  }
 
   if ($("wr-q")) {
     let wt;
