@@ -970,6 +970,7 @@ def create_deputation_request(
         "depute_sol_id": str(depute_sol_id).strip(),
         "from_date": from_date,
         "to_date": to_date,
+        "old_role_id": old_role,
         "remarks": clean_remarks,
         "maker_id": frappe.session.user,
         "maker_datetime": frappe.utils.now_datetime(),
@@ -977,7 +978,6 @@ def create_deputation_request(
     }
     if include_role:
         item_row.update({
-            "old_role_id": old_role,
             "new_role_id": new_role,
             "old_work_class": old_wc,
             "new_work_class": new_wc,
@@ -1248,7 +1248,8 @@ def update_pending_maker_item(
         target_row.new_work_class = new_wc
         target_row.action_type = "Deputation & Role Update" if do_dep else "Role Update"
     else:
-        target_row.old_role_id = ""
+        old_role = str(old_role_id or target_row.old_role_id or "").strip() or (_get_finacle_user_role(user_id) if user_id else "")
+        target_row.old_role_id = old_role
         target_row.new_role_id = ""
         target_row.old_work_class = ""
         target_row.new_work_class = ""
@@ -1898,7 +1899,32 @@ def _fetch_checker_deputation_items(status, allowed_sols):
             params["sols"] = tuple(allowed_sols)
 
     query += " ORDER BY item.creation DESC "
-    return frappe.db.sql(query, params, as_dict=True)
+    rows = frappe.db.sql(query, params, as_dict=True)
+    role_by_digits = {}
+    need_role = [r for r in rows if not r.get("old_role_id") and not r.get("new_role_id")]
+    if need_role:
+        conn = None
+        try:
+            conn = get_finacle_dr_connection()
+            if conn:
+                cur = conn.cursor()
+                cur.execute("SELECT TRIM(user_id), TRIM(role_id) FROM finfadm.urm_user_role_tbl WHERE role_id IS NOT NULL")
+                for uid, rid in cur.fetchall():
+                    if uid and rid:
+                        d = re.sub(r"^[^\d]*0*", "", str(uid).strip())
+                        if d:
+                            role_by_digits[d] = str(rid).strip()
+                conn.close()
+        except Exception:
+            if conn:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+    for r in rows:
+        digits = re.sub(r"^[^\d]*0*", "", str(r.get("employee") or "").strip())
+        r["user_role"] = str(r.get("new_role_id") or r.get("old_role_id") or role_by_digits.get(digits, "") or "").strip()
+    return rows
 
 
 # get_pending_approvals: Fetches pending & active deputation requests (Checker & Maker)
