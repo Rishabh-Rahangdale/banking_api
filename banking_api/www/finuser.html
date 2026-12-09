@@ -3162,6 +3162,15 @@ addEventListener("keydown", e => {
   let mobNavTab = hasRequestsTab ? "requests" : "users";
   let mobReqSub = "pending";
   let mobUserSub = "users";
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("finuser_mob_reload_state") || "null");
+    sessionStorage.removeItem("finuser_mob_reload_state");
+    if (saved) {
+      if (saved.mobNavTab && (saved.mobNavTab !== "requests" || hasRequestsTab)) mobNavTab = saved.mobNavTab;
+      if (saved.mobReqSub) mobReqSub = saved.mobReqSub;
+      if (saved.mobUserSub) mobUserSub = saved.mobUserSub;
+    }
+  } catch (e) {}
   let mobQuery = "";
   let mobUsersLimit = 80;
 
@@ -3447,15 +3456,15 @@ addEventListener("keydown", e => {
   }
 
   if ($("m-btn-refresh")) {
-    $("m-btn-refresh").addEventListener("click", async () => {
+    $("m-btn-refresh").addEventListener("click", () => {
       const btn = $("m-btn-refresh");
+      btn.disabled = true;
       btn.classList.add("m-spin");
-      if (typeof fetchPendingApprovals === "function") await fetchPendingApprovals();
-      if (mobNavTab === "users") renderMobileUsersList();
-      setTimeout(() => {
-        btn.classList.remove("m-spin");
-        showMobileToast("Updated");
-      }, 300);
+      showMobileToast("Refreshing...");
+      try {
+        sessionStorage.setItem("finuser_mob_reload_state", JSON.stringify({ mobNavTab, mobReqSub, mobUserSub }));
+      } catch (e) {}
+      window.location.reload();
     });
   }
 
@@ -3650,9 +3659,15 @@ addEventListener("keydown", e => {
     syncDmDateDisplays();
   }
 
-  // Initial render
-  renderMobileRequestsList();
-  renderMobileUsersList();
+  // Initial render (restores saved tab state after refresh if present)
+  if ($("m-req-tabs")) {
+    $("m-req-tabs").querySelectorAll("[data-mreq]").forEach(b => b.classList.toggle("on", b.dataset.mreq === mobReqSub));
+  }
+  if ($("m-user-tabs")) {
+    $("m-user-tabs").querySelectorAll("[data-muser]").forEach(b => b.classList.toggle("on", b.dataset.muser === mobUserSub));
+  }
+  switchMobileNav(mobNavTab);
+  if (mobNavTab === "requests") renderMobileUsersList();
 })();
 
 // ==============================================================================
