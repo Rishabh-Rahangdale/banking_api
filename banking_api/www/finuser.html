@@ -384,12 +384,11 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .wr-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
   .wr-av.green{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
   .wr-main{flex:1;min-width:0}
-  .wr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .wr-title{font-size:14.5px;font-weight:600;color:var(--ink)}
   .wr-sub{font-size:12.5px;color:var(--mute);margin-top:3px}
   .wr-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12px;color:var(--mute)}
-  .wr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
-  .wr-actions{display:flex;gap:8px}
+  .wr-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 }
 .wr-row.clickable,.u.clickable{cursor:pointer}
 .u.clickable:hover{background:var(--bg)}
@@ -3957,20 +3956,20 @@ addEventListener("keydown", e => {
       : `<span>SOL: ${escapeHtml(curBranch)}</span>`;
 
     return `
-    <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:stretch;"${rowClickAttrs}>
+    <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:flex-start;"${rowClickAttrs}>
       <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
       <div class="wr-main">
         <div class="wr-top">
-          <span style="font-size:13px;font-weight:700;color:var(--ink);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
-          <span class="wr-title">${escapeHtml(name)}</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
+            <span style="font-size:13px;font-weight:700;color:var(--ink);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
+            <span class="wr-title">${escapeHtml(name)}</span>
+          </div>
+          ${badge}
         </div>
         ${roleLineHtml}
         ${topDateLine}
         <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${branchFlowHtml}${prettyModHtml}</div>
         ${actorLinesHtml}
-      </div>
-      <div class="wr-right">
-        ${badge}
         ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
       </div>
     </div>`;
