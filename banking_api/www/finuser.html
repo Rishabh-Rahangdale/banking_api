@@ -2603,6 +2603,33 @@ function formatActorLabel(name, empId, rawId) {
   return rawId && !String(rawId).includes("@") ? rawId : "";
 }
 
+const AVATAR_PALETTE = [
+  { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+  { bg: "#f5f3ff", color: "#6d28d9", border: "#ddd6fe" },
+  { bg: "#fdf2f8", color: "#be185d", border: "#fbcfe8" },
+  { bg: "#ecfeff", color: "#0e7490", border: "#a5f3fc" },
+  { bg: "#f0fdfa", color: "#0f766e", border: "#99f6e4" },
+  { bg: "#fff7ed", color: "#c2410c", border: "#fed7aa" },
+  { bg: "#fefce8", color: "#a16207", border: "#fde047" },
+  { bg: "#f0fdf4", color: "#15803d", border: "#bbf7d0" },
+  { bg: "#eef2ff", color: "#4338ca", border: "#c7d2fe" },
+  { bg: "#fff1f2", color: "#be123c", border: "#fecdd3" },
+];
+
+function getShuffledAvatarPalette() {
+  const arr = AVATAR_PALETTE.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getAvatarStyleFromPalette(palette, idx) {
+  const c = palette[idx % palette.length];
+  return `background:${c.bg};color:${c.color};border-color:${c.border};`;
+}
+
 function getRemainingReverseDaysBadgeHtml(item, isDep, isActive) {
   if (!isActive || !isDep || !item.to_date) return "";
   const parts = String(item.to_date).slice(0, 10).split("-").map(Number);
@@ -3326,7 +3353,8 @@ addEventListener("keydown", e => {
       return;
     }
 
-    listEl.innerHTML = items.map(item => {
+    const avPalette = getShuffledAvatarPalette();
+    listEl.innerHTML = items.map((item, idx) => {
       const actionType = item.action_type || "Deputation";
       const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
       const roleInfo = resolveItemRole(item);
@@ -3359,7 +3387,7 @@ addEventListener("keydown", e => {
 
       return `
       <div class="m-row${isMakerEditable ? " clickable" : ""}"${rowClickAttrs}>
-        <div class="m-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
+        <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
             <div class="m-row-title">${formatEmpNameHtml(item.employee, name)}</div>
@@ -3820,7 +3848,8 @@ addEventListener("keydown", e => {
       return;
     }
 
-    listEl.innerHTML = items.map(item => {
+    const avPalette = getShuffledAvatarPalette();
+    listEl.innerHTML = items.map((item, idx) => {
       const actionType = item.action_type || "Deputation";
       const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
       const roleInfo = resolveItemRole(item);
@@ -3840,7 +3869,7 @@ addEventListener("keydown", e => {
 
       return `
       <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:stretch;"${rowClickAttrs}>
-        <div class="wr-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
+        <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
         <div class="wr-main">
           <div class="wr-top">
             <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
