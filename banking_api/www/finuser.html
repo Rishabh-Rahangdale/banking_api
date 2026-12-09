@@ -2575,6 +2575,39 @@ function formatActorLabel(name, empId, rawId) {
   return rawId && !String(rawId).includes("@") ? rawId : "";
 }
 
+function getRemainingReverseDaysBadgeHtml(item, isDep, isActive) {
+  if (!isActive || !isDep || !item.to_date) return "";
+  const parts = String(item.to_date).slice(0, 10).split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return "";
+  const revDate = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+  if (isNaN(revDate.getTime())) return "";
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((revDate - today) / 86400000);
+  const revText = formatDate(revDate);
+  let label, bg, color, border;
+  if (diffDays <= 0) {
+    label = "Reversing today";
+    bg = "#fef2f2"; color = "#dc2626"; border = "#fecaca";
+  } else if (diffDays <= 3) {
+    label = `${diffDays} day${diffDays === 1 ? "" : "s"} left`;
+    bg = "#fffbeb"; color = "#b45309"; border = "#fde68a";
+  } else {
+    label = `${diffDays} days left`;
+    bg = "#f0fdf4"; color = "#15803d"; border = "#bbf7d0";
+  }
+  return `<span title="Auto-reverses on ${escapeHtml(revText)} 12:00 AM" style="display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;background:${bg};color:${color};border:1px solid ${border};margin-left:6px;white-space:nowrap;">${escapeHtml(label)}</span>`;
+}
+
+(function scheduleMidnightReverseCounterRefresh() {
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+  setTimeout(() => {
+    if (typeof renderPendingList === "function") renderPendingList();
+    scheduleMidnightReverseCounterRefresh();
+  }, Math.max(1000, nextMidnight.getTime() - now.getTime()));
+})();
+
 function getAutoReverseDateText(toDateStr) {
   if (!toDateStr) return "";
   const parts = String(toDateStr).slice(0, 10).split("-").map(Number);
@@ -2656,12 +2689,13 @@ function renderPendingList() {
     const roleLine = hasRoleChange
       ? `<div${isDeputation ? ' style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;"' : ''}>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>`
       : "";
+    const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDeputation, isActiveTab);
     const bodyDetails = isDeputation
       ? `<div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(curBranch)}</b></div>
          <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(depBranch)}</b></div>
-         <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+         <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
            <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
-           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
+           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b>${remDaysBadge}</div>
          </div>
          ${roleLine}`
       : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
@@ -3254,8 +3288,9 @@ addEventListener("keydown", e => {
       const depFlowHtml = isDep
         ? `<div class="dep-flow" style="flex:1;min-width:0;margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
         : "";
+      const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
       const topDateLine = isDep
-        ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}</span></div>`
+        ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>`
         : "";
       const roleLine = hasRole
         ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</span>`
@@ -3751,7 +3786,8 @@ addEventListener("keydown", e => {
       const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
       const prettyModHtml = getPrettyModifiedBadgeHtml(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
-      const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;"><span>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}</span></div>` : "";
+      const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
+      const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
       const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
       return `
