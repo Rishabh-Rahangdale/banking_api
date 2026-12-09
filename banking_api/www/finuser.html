@@ -366,20 +366,20 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .ws-item.on .ws-badge{background:var(--surf);color:var(--ink)}
   .ws-badge.alert{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
   header,main#grid,#users-view,#empty,#web-requests-view{margin-left:216px}
-  #web-requests-view{padding:20px 24px 40px}
-  .wr-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
-  .wr-head-title{font-size:15px;font-weight:700;color:var(--ink)}
-  .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-  .wr-panel{background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
-  .wr-panel-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--surf-2);border-bottom:1px solid var(--line)}
+  #web-requests-view{padding:0;background:var(--bg);min-height:calc(100vh - var(--hdr-h,51px))}
+  .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:stretch;min-height:calc(100vh - var(--hdr-h,51px))}
+  .wr-panel{background:var(--bg);border:none;border-radius:0;min-width:0;display:flex;flex-direction:column}
+  .wr-panel:first-child{border-right:1px solid var(--line)}
+  .wr-panel-hd{position:sticky;top:var(--hdr-h,51px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
   .wr-panel-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}
   .wr-panel-dot{width:8px;height:8px;border-radius:99px;flex-shrink:0}
   .wr-panel-dot.amber{background:#d97706}
   .wr-panel-dot.green{background:#16a34a}
   .wr-list{overflow:visible}
-  .wr-row{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);transition:background .12s}
-  .wr-row:last-child{border-bottom:none}
-  .wr-row:hover{background:var(--bg)}
+  .wr-row{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:none;background:transparent;transition:background .12s}
+  .wr-row:not(:last-child)::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:var(--line-2);pointer-events:none}
+  .wr-row:hover{background:rgba(255,255,255,.72)}
+  #web-requests-view .dep-flow{background:var(--surf)}
   .wr-av{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0;border:1px solid var(--line)}
   .wr-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
   .wr-av.green{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
@@ -392,7 +392,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .wr-actions{display:flex;gap:8px}
 }
 .wr-row.clickable,.u.clickable{cursor:pointer}
-.wr-row.clickable:hover,.u.clickable:hover{background:var(--bg)}
+.u.clickable:hover{background:var(--bg)}
+.wr-row.clickable:hover{background:rgba(255,255,255,.72)}
 </style>
 </head>
 <body>
@@ -448,10 +449,6 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 
 {% if can_approve_requests or can_create_deputation %}
 <section id="web-requests-view">
-  <div class="wr-head">
-    <div class="wr-head-title">Requests &amp; Deputations</div>
-    <input id="wr-q" type="search" placeholder="Search requests by employee, ID or SOL..." style="padding:7px 14px;border-radius:8px;border:1px solid var(--line-2);background:var(--surf);color:var(--ink);font:inherit;width:280px;outline:none;">
-  </div>
   <div class="wr-split">
     <div class="wr-panel">
       <div class="wr-panel-hd">
@@ -1162,6 +1159,11 @@ grid.addEventListener("click", e => {
 
 let t;
 function apply() {
+  if (window.isWebRequestsActive && window.isWebRequestsActive()) {
+    $("empty").style.display = "none";
+    if (typeof renderWebRequestsList === "function") renderWebRequestsList();
+    return;
+  }
   const v = $("q").value.trim().toLowerCase();
   
   if (currentTab === "branches") {
@@ -2761,6 +2763,51 @@ function resolveItemRole(item) {
   return { hasChange: false, oldRole: single, newRole: "", label: single };
 }
 
+function filterRequestsByQuery(list, q) {
+  const clean = String(q || "").trim().toLowerCase();
+  if (!clean) return list;
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  return list.filter(it => {
+    const roleInfo = resolveItemRole(it);
+    const hay = [
+      it.employee_name,
+      it.employee,
+      it.user_id,
+      it.current_sol_id,
+      it.depute_sol_id,
+      it.current_branch_name,
+      it.depute_branch_name,
+      it.action_type,
+      it.status,
+      it.old_role_id,
+      it.new_role_id,
+      it.user_role,
+      roleInfo.label,
+      roleInfo.oldRole,
+      roleInfo.newRole,
+      it.old_work_class,
+      it.new_work_class,
+      it.maker_name,
+      it.maker_emp_id,
+      it.maker_id,
+      it.maker_designation,
+      it.checker_name,
+      it.checker_emp_id,
+      it.checker_id,
+      it.checker_designation,
+      it.from_date,
+      it.to_date,
+      it.from_date ? formatShortDate(it.from_date) : "",
+      it.to_date ? formatShortDate(it.to_date) : "",
+      it.from_date ? formatDate(it.from_date) : "",
+      it.to_date ? formatDate(it.to_date) : "",
+      it.remarks,
+      it.checker_remarks,
+    ].map(v => String(v || "")).join(" ").toLowerCase();
+    return tokens.every(tok => hay.includes(tok));
+  });
+}
+
 function buildFlowTrackerHtml(fromText, toText, extraStyle = "") {
   const fromStr = String(fromText || "N/A");
   const toStr = String(toText || "N/A");
@@ -3421,19 +3468,7 @@ addEventListener("keydown", e => {
     updateMobileHeader();
 
     const isActive = mobReqSub === "active";
-    let items = isActive ? aList : pList;
-    if (mobQuery) {
-      const q = mobQuery.toLowerCase();
-      items = items.filter(it =>
-        String(it.employee_name || "").toLowerCase().includes(q) ||
-        String(it.employee || "").toLowerCase().includes(q) ||
-        String(it.user_id || "").toLowerCase().includes(q) ||
-        String(it.current_sol_id || "").toLowerCase().includes(q) ||
-        String(it.depute_sol_id || "").toLowerCase().includes(q) ||
-        String(it.current_branch_name || "").toLowerCase().includes(q) ||
-        String(it.depute_branch_name || "").toLowerCase().includes(q)
-      );
-    }
+    const items = filterRequestsByQuery(isActive ? aList : pList, mobQuery);
 
     if (!items.length) {
       listEl.innerHTML = `<div class="m-empty">${isActive ? "No active deputations found." : "No pending approval requests."}</div>`;
@@ -3888,24 +3923,12 @@ addEventListener("keydown", e => {
   if (!sidebar) return;
 
   let webNav = "users";
-  let webReqQ = "";
+  window.isWebRequestsActive = () => webNav === "requests";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
 
   function initials(name) {
     return String(name || "U").trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
-  }
-
-  function filterWebRequests(list, q) {
-    if (!q) return list;
-    const ql = q.toLowerCase();
-    return list.filter(it =>
-      String(it.employee_name || "").toLowerCase().includes(ql) ||
-      String(it.employee || "").toLowerCase().includes(ql) ||
-      String(it.user_id || "").toLowerCase().includes(ql) ||
-      String(it.current_sol_id || "").toLowerCase().includes(ql) ||
-      String(it.depute_sol_id || "").toLowerCase().includes(ql)
-    );
   }
 
   function buildWebRequestCard(item, idx, isActive, avPalette) {
@@ -3959,7 +3982,8 @@ addEventListener("keydown", e => {
       listEl.innerHTML = `<div class="none">Loading requests...</div>`;
       return;
     }
-    const filtered = filterWebRequests(items, webReqQ);
+    const qVal = $("q") ? $("q").value.trim() : "";
+    const filtered = filterRequestsByQuery(items, qVal);
     if (!filtered.length) {
       listEl.innerHTML = `<div class="none">${emptyMsg}</div>`;
       return;
@@ -3995,6 +4019,7 @@ addEventListener("keydown", e => {
       grid.style.display = "none";
       usersView.style.display = "none";
       $("empty").style.display = "none";
+      if ($("q")) $("q").placeholder = "Search requests by name, ID, SOL, role, maker, checker or date...";
       if (typeof closeBranchDrawer === "function") closeBranchDrawer();
       renderWebRequestsList();
     } else {
@@ -4006,17 +4031,6 @@ addEventListener("keydown", e => {
   sidebar.querySelectorAll("[data-wnav]").forEach(btn => {
     btn.addEventListener("click", () => switchWebNav(btn.dataset.wnav));
   });
-
-  if ($("wr-q")) {
-    let wt;
-    $("wr-q").addEventListener("input", e => {
-      clearTimeout(wt);
-      wt = setTimeout(() => {
-        webReqQ = e.target.value.trim();
-        renderWebRequestsList();
-      }, 80);
-    });
-  }
 
   renderWebRequestsList();
 })();
