@@ -1860,8 +1860,10 @@ def _fetch_checker_deputation_items(status, allowed_sols):
             item.modified,
             maker_emp.employee_name as maker_name,
             maker_emp.name as maker_emp_id,
+            maker_emp.designation as maker_designation,
             checker_emp.employee_name as checker_name,
-            checker_emp.name as checker_emp_id
+            checker_emp.name as checker_emp_id,
+            checker_emp.designation as checker_designation
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
         LEFT JOIN `tabSahayog Branch` cur_br ON cur_br.sol_id = item.current_sol_id
@@ -1988,8 +1990,10 @@ def get_user_history(user_id=None, employee=None):
             item.creation,
             maker_emp.employee_name as maker_name,
             maker_emp.name as maker_emp_id,
+            maker_emp.designation as maker_designation,
             checker_emp.employee_name as checker_name,
-            checker_emp.name as checker_emp_id
+            checker_emp.name as checker_emp_id,
+            checker_emp.designation as checker_designation
         FROM `tabFinUser Items` item
         LEFT JOIN `tabSahayog Branch` cur_br ON cur_br.sol_id = item.current_sol_id
         LEFT JOIN `tabSahayog Branch` dep_br ON dep_br.sol_id = item.depute_sol_id

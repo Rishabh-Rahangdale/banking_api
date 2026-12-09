@@ -2620,7 +2620,68 @@ function formatEmpNameHtml(empId, name, empStyle = "font-weight:400;color:var(--
 function formatActorLabel(name, empId, rawId) {
   if (name) return empId ? `(${empId}) ${name}` : name;
   if (empId) return empId;
+  if (rawId === "Administrator") return "Administrator";
   return rawId && !String(rawId).includes("@") ? rawId : "";
+}
+
+function isActorCurrentUser(rawId, empId) {
+  if (!CURRENT_USER) return false;
+  if (rawId && rawId === CURRENT_USER) return true;
+  const cuPrefix = String(CURRENT_USER).split("@")[0].replace(/^0+/, "");
+  const eid = String(empId || "").replace(/^0+/, "");
+  return Boolean(cuPrefix && eid && cuPrefix === eid && /^\d+$/.test(eid));
+}
+
+function resolveActorDesignation(explicitDesig, empId, rawId) {
+  if (explicitDesig) return String(explicitDesig).trim();
+  const u = ALL_USERS.find(x =>
+    (empId && x.emp_id === empId) ||
+    (rawId && (x.email === rawId || x.user_id === rawId || x.emp_id === rawId))
+  );
+  return u && u.designation ? String(u.designation).trim() : "";
+}
+
+function formatActorDetailsHtml(name, empId, rawId, explicitDesig) {
+  const label = formatActorLabel(name, empId, rawId);
+  if (!label) return "";
+  const isYou = isActorCurrentUser(rawId, empId);
+  const desig = resolveActorDesignation(explicitDesig, empId, rawId);
+  const youBadge = isYou ? ` <span style="color:var(--acc);font-weight:700;">(You)</span>` : "";
+  const desigPart = desig ? ` <span style="color:#374151;font-weight:600;">· ${escapeHtml(desig)}</span>` : "";
+  return `<b style="color:var(--ink);">${escapeHtml(label)}</b>${youBadge}${desigPart}`;
+}
+
+function buildActorLinesHtml(item, isActive, variant = "web") {
+  const makerHtml = formatActorDetailsHtml(item.maker_name, item.maker_emp_id, item.maker_id, item.maker_designation);
+  const checkerDetails = formatActorDetailsHtml(item.checker_name, item.checker_emp_id, item.checker_id, item.checker_designation);
+  const isApproved = isActive || (item.status && item.status !== "Pending Checker Approval");
+  const actionTime = isApproved && item.checker_datetime ? formatDateTime(item.checker_datetime) : "";
+
+  let checkerHtml = "";
+  if (checkerDetails) {
+    const statusSuffix = !isApproved
+      ? ` <span style="font-style:italic;color:#b45309;font-weight:600;">(Awaiting Approval)</span>`
+      : (actionTime ? ` <span style="color:#4b5563;font-weight:500;">· ${escapeHtml(actionTime)}</span>` : "");
+    checkerHtml = `${checkerDetails}${statusSuffix}`;
+  } else if (!isApproved) {
+    checkerHtml = `<span style="font-style:italic;color:#4b5563;">Awaiting Checker Approval</span>`;
+  } else if (actionTime) {
+    checkerHtml = `<span style="color:#4b5563;font-weight:500;">${escapeHtml(actionTime)}</span>`;
+  }
+
+  if (!makerHtml && !checkerHtml) return "";
+  const lines = [];
+  const lblStyle = "color:#374151;font-weight:600;";
+  if (makerHtml) lines.push(`<div><span style="${lblStyle}">Maker:</span> ${makerHtml}</div>`);
+  if (checkerHtml) lines.push(`<div><span style="${lblStyle}">Checker:</span> ${checkerHtml}</div>`);
+
+  if (variant === "mobile") {
+    return `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;display:flex;flex-direction:column;gap:2px;color:#374151;">${lines.join("")}</div>`;
+  }
+  if (variant === "drawer") {
+    return `<div style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:#374151;">${lines.join("")}</div>`;
+  }
+  return `<div class="wr-meta" style="flex-direction:column;gap:2px;margin-top:6px;color:#374151;">${lines.join("")}</div>`;
 }
 
 const AVATAR_PALETTE = [
@@ -2651,7 +2712,7 @@ function getAvatarStyleFromPalette(palette, idx) {
 }
 
 function getRemainingReverseDaysBadgeHtml(item, isDep, isActive) {
-  if (!isActive || !isDep || !item.to_date) return "";
+  if (!isDep || !item.to_date) return "";
   const parts = String(item.to_date).slice(0, 10).split("-").map(Number);
   if (parts.length !== 3 || parts.some(isNaN)) return "";
   const revDate = new Date(parts[0], parts[1] - 1, parts[2] + 1);
@@ -2786,30 +2847,30 @@ function renderPendingList() {
     const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
     const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
     const roleLine = roleInfo.hasChange
-      ? `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);"><span style="flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "flex:1;min-width:0;margin-top:0;")}</div>`
+      ? `<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#374151;font-weight:600;"><span style="flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "flex:1;min-width:0;margin-top:0;")}</div>`
       : (roleInfo.label
-        ? `<div style="font-size:12px;color:var(--mute);">Role: <b style="color:var(--ink);">${escapeHtml(roleInfo.label)}</b></div>`
+        ? `<div style="font-size:12px;color:#374151;font-weight:600;">Role: <span>${escapeHtml(roleInfo.label)}</span></div>`
         : "");
     const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDeputation, isActiveTab);
     const bodyDetails = isDeputation
       ? `<div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(curBranch)}</b></div>
          <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(depBranch)}</b></div>
          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
-           <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
-           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b>${remDaysBadge}</div>
+           <div>From: <span style="color:#374151;font-weight:600;">${escapeHtml(formatDate(item.from_date))}</span></div>
+           <div>To: <span style="color:#374151;font-weight:600;">${escapeHtml(formatDate(item.to_date))}</span>${remDaysBadge}</div>
          </div>`
       : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>`;
     const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
     const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
     const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
-    const makerLabel = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+    const actorLinesHtml = buildActorLinesHtml(item, isActiveTab, "drawer");
 
     return `
     <div class="u${isMakerEditable ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
-          <span style="font-size:12px;color:var(--mute);margin-right:4px;">(${escapeHtml(item.employee)})</span>
+          <span style="font-size:12.5px;font-weight:700;color:var(--ink);margin-right:4px;">(${escapeHtml(item.employee)})</span>
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
         </div>
         ${isActiveTab
@@ -2821,8 +2882,7 @@ function renderPendingList() {
         ${bodyDetails}
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
-      ${(makerLabel || prettyModHtml) ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">${makerLabel ? `<div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(makerLabel)}</b></div>` : '<span></span>'}${prettyModHtml}</div>` : ''}
-      ${isActiveTab && item.checker_id && formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id) ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id))}</b></div>` : ''}
+      ${(actorLinesHtml || prettyModHtml) ? `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">${actorLinesHtml || '<span></span>'}${prettyModHtml}</div>` : ''}
       ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
     </div>`;
   }).join("");
@@ -3393,12 +3453,12 @@ addEventListener("keydown", e => {
         : "";
       const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
       const topDateLine = isDep
-        ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>`
+        ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item" style="font-weight:600;color:#374151;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>`
         : "";
       const roleLine = roleInfo.hasChange
-        ? `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;"><span style="font-size:11.5px;color:var(--mute);flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "flex:1;min-width:0;margin-top:0;")}</div>`
+        ? `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;"><span style="font-size:11.5px;color:#374151;font-weight:600;flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "flex:1;min-width:0;margin-top:0;")}</div>`
         : (roleInfo.label
-          ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(roleInfo.label)}</span></div>`
+          ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item" style="font-weight:600;color:#374151;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(roleInfo.label)}</span></div>`
           : "");
       const badgeHtml = isActive
         ? `<span class="m-badge green">Active</span>`
@@ -3407,7 +3467,7 @@ addEventListener("keydown", e => {
       const isMakerEditable = isMakerPendingEditable(item, isActive);
       const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
       const prettyModHtml = getPrettyModifiedBadgeHtml(item);
-      const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+      const actorLinesHtml = buildActorLinesHtml(item, isActive, "mobile");
       const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
       const trackerRowHtml = isDep
         ? `<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">${depFlowHtml}${prettyModHtml}</div>`
@@ -3419,13 +3479,13 @@ addEventListener("keydown", e => {
         <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${formatEmpNameHtml(item.employee, name)}</div>
+            <div class="m-row-title">${formatEmpNameHtml(item.employee, name, "font-weight:700;color:var(--ink);font-size:13px;")}</div>
             ${badgeHtml}
           </div>
           ${roleLine}
           ${topDateLine}
           ${trackerRowHtml}
-          ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
+          ${actorLinesHtml}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
         </div>
       </div>`;
@@ -3861,14 +3921,14 @@ addEventListener("keydown", e => {
     const isMakerEditable = isMakerPendingEditable(item, isActive);
     const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
-    const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
+    const actorLinesHtml = buildActorLinesHtml(item, isActive, "web");
     const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
-    const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
+    const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span style="display:inline-flex;align-items:center;flex-wrap:wrap;font-weight:600;color:#374151;">${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
     const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
     const roleLineHtml = roleInfo.hasChange
-      ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;gap:8px;flex-wrap:nowrap;"><span style="flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "width:fit-content;max-width:calc(100% - 42px);min-width:min(200px,calc(100% - 42px));margin-top:0;")}</div>`
-      : (roleInfo.label ? `<div class="wr-meta" style="margin-top:3px;margin-bottom:2px;"><span>Role: <b>${escapeHtml(roleInfo.label)}</b></span></div>` : "");
+      ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;gap:8px;flex-wrap:nowrap;"><span style="flex-shrink:0;font-weight:600;color:#374151;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "width:fit-content;max-width:calc(100% - 42px);min-width:min(200px,calc(100% - 42px));margin-top:0;")}</div>`
+      : (roleInfo.label ? `<div class="wr-meta" style="margin-top:3px;margin-bottom:2px;"><span style="color:#374151;font-weight:600;">Role: <span>${escapeHtml(roleInfo.label)}</span></span></div>` : "");
     const branchFlowHtml = isDep
       ? buildFlowTrackerHtml(curBranch, depBranch, "width:fit-content;max-width:calc(100% - 76px);min-width:min(240px,calc(100% - 76px));margin-top:0;")
       : `<span>SOL: ${escapeHtml(curBranch)}</span>`;
@@ -3878,13 +3938,13 @@ addEventListener("keydown", e => {
       <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
       <div class="wr-main">
         <div class="wr-top">
-          <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
+          <span style="font-size:13px;font-weight:700;color:var(--ink);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
           <span class="wr-title">${escapeHtml(name)}</span>
         </div>
         ${roleLineHtml}
         ${topDateLine}
         <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${branchFlowHtml}${prettyModHtml}</div>
-        ${makerTxt ? `<div class="wr-meta"><span>Maker: ${escapeHtml(makerTxt)}</span></div>` : ""}
+        ${actorLinesHtml}
       </div>
       <div class="wr-right">
         ${badge}
