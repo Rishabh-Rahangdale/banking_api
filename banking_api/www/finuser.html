@@ -1084,7 +1084,7 @@ function buildUsers() {
     const initials = escapeHtml((u.name || u.user_id || "U").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase());
     tr.innerHTML = `
       <td><span class="tbl-uid">${escapeHtml(u.user_id)}</span></td>
-      <td><span class="tbl-name"><span class="av">${initials}</span>${formatEmpNameHtml(u.emp_id, u.name)}</span></td>
+      <td><span class="tbl-name"><span class="av">${initials}</span>${escapeHtml(u.name)}</span></td>
       <td>${escapeHtml(u.designation||'N/A')}</td>
       <td>${escapeHtml(u.work_class||'N/A')}</td>
       <td><span class="tbl-sol">${escapeHtml(u.sol_id||'N/A')}</span></td>
@@ -1364,12 +1364,11 @@ function render() {
     const initials = (u.name || u.user_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
     const userSol = String(u.sol_id || cur || '').trim();
     const isBoBom = !EXCLUDED_ACTION_SOLS.has(userSol) && ACTION_ELIGIBLE_ROLES.has(String(u.role_id || '').trim().toUpperCase());
-    const empId = u.emp_id || (ALL_USERS.find(x => x.user_id === u.user_id) || {}).emp_id || "";
     return `
       <div class="u">
         <div class="av">${initials}</div>
         <div style="flex:1;min-width:0;">
-          <div class="n">${formatEmpNameHtml(empId || u.user_id, u.name)}</div>
+          <div class="n">${escapeHtml(u.name)} <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.user_id)})</span></div>
           <div class="m">${escapeHtml(u.designation || 'N/A')}</div>
           <div class="m" style="font-size:11px;color:var(--mute);">Work Class: <b>${escapeHtml(u.work_class || 'N/A')}</b></div>
         </div>
@@ -1861,7 +1860,7 @@ function openUserModal(uid, roleId, tr) {
 
   const initials = (u.name || u.user_id || "U").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   $("um-av").textContent = initials;
-  $("um-name").textContent = u.emp_id ? `(${u.emp_id}) ${u.name || u.user_id}` : (u.name || u.user_id);
+  $("um-name").textContent = u.name || u.user_id;
   $("um-uid").textContent = u.user_id;
   $("um-sol").textContent = u.sol_id || "N/A";
   $("um-branch").textContent = u.branch_name || "N/A";
@@ -3473,7 +3472,7 @@ addEventListener("keydown", e => {
         <div class="m-av">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${formatEmpNameHtml(u.emp_id, name)}</div>
+            <div class="m-row-title">${escapeHtml(name)}</div>
             <span class="m-badge blue">${escapeHtml(role)}</span>
           </div>
           <div class="m-row-sub">${sub}</div>
@@ -3628,7 +3627,7 @@ addEventListener("keydown", e => {
         <div class="m-av teal">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${formatEmpNameHtml(u.emp_id, name)}</div>
+            <div class="m-row-title">${escapeHtml(name)}</div>
             <span class="m-badge blue">${escapeHtml(u.role_id || "")}</span>
           </div>
           <div class="m-row-sub">${escapeHtml(u.user_id)} · ${escapeHtml(u.branch_name ? `${u.branch_name} (${u.sol_id})` : (u.sol_id || "N/A"))}</div>
