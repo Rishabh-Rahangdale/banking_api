@@ -2633,28 +2633,17 @@ function isActorCurrentUser(rawId, empId) {
   return Boolean(cuPrefix && eid && cuPrefix === eid && /^\d+$/.test(eid));
 }
 
-function resolveActorDesignation(explicitDesig, empId, rawId) {
-  if (explicitDesig) return String(explicitDesig).trim();
-  const u = ALL_USERS.find(x =>
-    (empId && x.emp_id === empId) ||
-    (rawId && (x.email === rawId || x.user_id === rawId || x.emp_id === rawId))
-  );
-  return u && u.designation ? String(u.designation).trim() : "";
-}
-
-function formatActorDetailsHtml(name, empId, rawId, explicitDesig) {
+function formatActorDetailsHtml(name, empId, rawId) {
   const label = formatActorLabel(name, empId, rawId);
   if (!label) return "";
   const isYou = isActorCurrentUser(rawId, empId);
-  const desig = resolveActorDesignation(explicitDesig, empId, rawId);
   const youBadge = isYou ? ` <span style="color:var(--acc);font-weight:700;">(You)</span>` : "";
-  const desigPart = desig ? ` <span style="color:#374151;font-weight:600;">· ${escapeHtml(desig)}</span>` : "";
-  return `<b style="color:var(--ink);">${escapeHtml(label)}</b>${youBadge}${desigPart}`;
+  return `<b style="color:var(--ink);">${escapeHtml(label)}</b>${youBadge}`;
 }
 
 function buildActorLinesHtml(item, isActive, variant = "web") {
-  const makerHtml = formatActorDetailsHtml(item.maker_name, item.maker_emp_id, item.maker_id, item.maker_designation);
-  const checkerDetails = formatActorDetailsHtml(item.checker_name, item.checker_emp_id, item.checker_id, item.checker_designation);
+  const makerHtml = formatActorDetailsHtml(item.maker_name, item.maker_emp_id, item.maker_id);
+  const checkerDetails = formatActorDetailsHtml(item.checker_name, item.checker_emp_id, item.checker_id);
   const isApproved = isActive || (item.status && item.status !== "Pending Checker Approval");
   const actionTime = isApproved && item.checker_datetime ? formatDateTime(item.checker_datetime) : "";
 
@@ -2677,12 +2666,12 @@ function buildActorLinesHtml(item, isActive, variant = "web") {
   if (checkerHtml) lines.push(`<div><span style="${lblStyle}">Checker:</span> ${checkerHtml}</div>`);
 
   if (variant === "mobile") {
-    return `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;display:flex;flex-direction:column;gap:2px;color:#374151;">${lines.join("")}</div>`;
+    return `<div class="m-row-sub" style="margin-top:4px;font-size:9.5px;display:flex;flex-direction:column;gap:2px;color:#374151;">${lines.join("")}</div>`;
   }
   if (variant === "drawer") {
-    return `<div style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:#374151;">${lines.join("")}</div>`;
+    return `<div style="display:flex;flex-direction:column;gap:2px;font-size:9px;color:#374151;">${lines.join("")}</div>`;
   }
-  return `<div class="wr-meta" style="flex-direction:column;gap:2px;margin-top:6px;color:#374151;">${lines.join("")}</div>`;
+  return `<div class="wr-meta" style="flex-direction:column;gap:2px;margin-top:6px;font-size:10px;color:#374151;">${lines.join("")}</div>`;
 }
 
 const AVATAR_PALETTE = [
