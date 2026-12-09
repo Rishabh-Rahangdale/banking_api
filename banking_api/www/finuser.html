@@ -717,7 +717,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="depute-modal" role="dialog" aria-modal="true">
   <div class="dm-box">
     <div class="dm-head">
-      <h3 id="dm-modal-title">Finacle User Request</h3>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+        <h3 id="dm-modal-title">Finacle User Request</h3>
+        <span id="dm-edit-status-badge" class="m-badge amber" style="display:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Pending</span>
+      </div>
       <button class="um-close" id="dm-close" aria-label="Close">✕</button>
     </div>
     <div class="dm-body">
@@ -2054,10 +2057,19 @@ function setDeputeModalMode(mode) {
   if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
   if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "flex" : "none";
   if ($("dm-modal-title")) {
-    const modeTitle = dmActiveMode === "role"
-      ? "Finacle User Action · Role Update"
-      : (dmActiveMode === "both" ? "Finacle User Action · Deputation & Role" : "Finacle User Action · Deputation");
-    $("dm-modal-title").textContent = dmEditContext ? `Edit Request · ${modeTitle.replace("Finacle User Action · ", "")}` : modeTitle;
+    const shortType = dmActiveMode === "role"
+      ? "Role Update"
+      : (dmActiveMode === "both" ? "Deputation & Role Update" : "Deputation");
+    $("dm-modal-title").textContent = dmEditContext ? `Edit ${shortType}` : `Finacle User Action · ${dmActiveMode === "both" ? "Deputation & Role" : shortType}`;
+  }
+  if ($("dm-edit-status-badge")) {
+    if (dmEditContext && dmEditContext.item) {
+      const st = dmEditContext.item.status === "Pending Checker Approval" ? "Pending" : (dmEditContext.item.status || "Pending");
+      $("dm-edit-status-badge").textContent = st;
+      $("dm-edit-status-badge").style.display = "inline-flex";
+    } else {
+      $("dm-edit-status-badge").style.display = "none";
+    }
   }
   if ($("dm-mode-tabs")) {
     $("dm-mode-tabs").querySelectorAll(".dm-mode-btn").forEach(btn => {
@@ -2358,6 +2370,7 @@ function closeDeputeModal() {
   if ($("dm-submit")) $("dm-submit").textContent = "Submit to Checker";
   if ($("dm-delete")) $("dm-delete").style.display = "none";
   if ($("dm-user-role-badge")) $("dm-user-role-badge").style.display = "none";
+  if ($("dm-edit-status-badge")) $("dm-edit-status-badge").style.display = "none";
   setNewRoleDropdownOpen(false);
   setCheckerDropdownOpen(false);
   deputeModal.classList.remove("on");
