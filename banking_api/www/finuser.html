@@ -2719,9 +2719,9 @@ function renderPendingList() {
     const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
     const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
     const roleLine = roleInfo.hasChange
-      ? `<div${isDeputation ? ' style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;"' : ''}>Role: <b>${escapeHtml(roleInfo.oldRole)}</b> → <b style="color:var(--acc);">${escapeHtml(roleInfo.newRole)}</b></div>`
+      ? `<div style="font-size:12px;color:var(--mute);">Role: <b>${escapeHtml(roleInfo.oldRole)}</b> → <b style="color:var(--acc);">${escapeHtml(roleInfo.newRole)}</b></div>`
       : (roleInfo.label
-        ? `<div${isDeputation ? ' style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;"' : ''}>Role: <b>${escapeHtml(roleInfo.label)}</b></div>`
+        ? `<div style="font-size:12px;color:var(--mute);">Role: <b style="color:var(--ink);">${escapeHtml(roleInfo.label)}</b></div>`
         : "");
     const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDeputation, isActiveTab);
     const bodyDetails = isDeputation
@@ -2730,9 +2730,8 @@ function renderPendingList() {
          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
            <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
            <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b>${remDaysBadge}</div>
-         </div>
-         ${roleLine}`
-      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
+         </div>`
+      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>`;
     const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
     const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
@@ -2750,6 +2749,7 @@ function renderPendingList() {
           ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
           : `<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">${escapeHtml(actionType)} · Pending</span>`}
       </div>
+      ${roleLine}
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
         ${bodyDetails}
       </div>
@@ -3352,9 +3352,9 @@ addEventListener("keydown", e => {
             <div class="m-row-title">${formatEmpNameHtml(item.employee, name)}</div>
             ${badgeHtml}
           </div>
+          ${roleLine ? `<div class="m-row-meta" style="margin-top:3px;">${roleLine}</div>` : ""}
           ${topDateLine}
           ${trackerRowHtml}
-          ${roleLine ? `<div class="m-row-meta">${roleLine}</div>` : ""}
           ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
         </div>
@@ -3833,12 +3833,10 @@ addEventListener("keydown", e => {
             <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
             <span class="wr-title">${escapeHtml(name)}</span>
           </div>
+          ${roleInfo.label ? `<div class="wr-meta" style="margin-top:3px;margin-bottom:2px;"><span>Role: <b>${roleInfo.hasChange ? `${escapeHtml(roleInfo.oldRole)} → ${escapeHtml(roleInfo.newRole)}` : escapeHtml(roleInfo.label)}</b></span></div>` : ""}
           ${topDateLine}
           <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${isDep ? `<div class="dep-flow" style="width:fit-content;max-width:calc(100% - 76px);min-width:min(280px,calc(100% - 76px));margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `<span>SOL: ${escapeHtml(curBranch)}</span>`}${prettyModHtml}</div>
-          ${(roleInfo.label || makerTxt) ? `<div class="wr-meta">
-            ${roleInfo.label ? `<span>Role: <b>${roleInfo.hasChange ? `${escapeHtml(roleInfo.oldRole)} → ${escapeHtml(roleInfo.newRole)}` : escapeHtml(roleInfo.label)}</b></span>` : ""}
-            ${makerTxt ? `<span>Maker: ${escapeHtml(makerTxt)}</span>` : ""}
-          </div>` : ""}
+          ${makerTxt ? `<div class="wr-meta"><span>Maker: ${escapeHtml(makerTxt)}</span></div>` : ""}
         </div>
         <div class="wr-right">
           ${badge}
