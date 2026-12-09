@@ -402,6 +402,11 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     <div class="ws-brand-txt">Finacle Users</div>
   </div>
   <nav class="ws-nav">
+    <button class="ws-item on" data-wnav="users">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="ws-item-lbl">Users</span>
+      <span id="ws-usr-badge" class="ws-badge">0</span>
+    </button>
     {% if can_approve_requests or can_create_deputation %}
     <button class="ws-item" data-wnav="requests">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
@@ -409,11 +414,6 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <span id="ws-req-badge" class="ws-badge">0</span>
     </button>
     {% endif %}
-    <button class="ws-item on" data-wnav="users">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span class="ws-item-lbl">Users</span>
-      <span id="ws-usr-badge" class="ws-badge">0</span>
-    </button>
   </nav>
 </aside>
 <header>
@@ -2803,6 +2803,23 @@ function buildFlowTrackerHtml(fromText, toText, extraStyle = "") {
   return `<div class="dep-flow"${st} title="${escapeHtml(fromStr)} → ${escapeHtml(toStr)}"><span class="dep-flow-sol">${escapeHtml(fromStr)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(toStr)}</span></div>`;
 }
 
+function buildRequestBadgeHtml(actionType, isActive, variant = "web") {
+  const label = escapeHtml(actionType || "Deputation");
+  if (variant === "mobile") {
+    return `<span class="m-badge ${isActive ? "green" : "amber"}">${label}</span>`;
+  }
+  if (variant === "drawer") {
+    const style = isActive
+      ? "font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;"
+      : "font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;";
+    return `<span style="${style}">${label}</span>`;
+  }
+  const style = isActive
+    ? "padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;"
+    : "padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;";
+  return `<span class="m-badge ${isActive ? "green" : "amber"}" style="${style}">${label}</span>`;
+}
+
 function getAutoReverseDateText(toDateStr) {
   if (!toDateStr) return "";
   const parts = String(toDateStr).slice(0, 10).split("-").map(Number);
@@ -2908,9 +2925,7 @@ function renderPendingList() {
           <span style="font-size:12.5px;font-weight:700;color:var(--ink);margin-right:4px;">(${escapeHtml(item.employee)})</span>
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
         </div>
-        ${isActiveTab
-          ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
-          : `<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">${escapeHtml(actionType)} · Pending</span>`}
+        ${buildRequestBadgeHtml(actionType, isActiveTab, "drawer")}
       </div>
       ${roleLine}
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
@@ -3483,9 +3498,7 @@ addEventListener("keydown", e => {
         : (roleInfo.label
           ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item" style="font-weight:600;color:#374151;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(roleInfo.label)}</span></div>`
           : "");
-      const badgeHtml = isActive
-        ? `<span class="m-badge green">Active</span>`
-        : `<span class="m-badge amber">${escapeHtml(actionType === "Deputation" ? "Pending" : actionType)}</span>`;
+      const badgeHtml = buildRequestBadgeHtml(actionType, isActive, "mobile");
 
       const isMakerEditable = isMakerPendingEditable(item, isActive);
       const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
@@ -3926,9 +3939,7 @@ addEventListener("keydown", e => {
     const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
     const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
     const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
-    const badge = isActive
-      ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
-      : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
+    const badge = buildRequestBadgeHtml(actionType, isActive, "web");
     const isMakerEditable = isMakerPendingEditable(item, isActive);
     const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
