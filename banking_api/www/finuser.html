@@ -776,6 +776,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           </div>
         </div>
       </div>
+      <div id="dm-auto-rev-note" style="display:none;"></div>
       <div id="dm-role-wrap" class="dm-uber-route" style="display:none;">
         <div class="dm-uber-stop">
           <div class="dm-uber-rail">
@@ -2049,6 +2050,7 @@ function setDeputeModalMode(mode) {
       btn.classList.toggle("on", btn.dataset.mode === dmActiveMode);
     });
   }
+  if (typeof syncDmDateDisplays === "function") syncDmDateDisplays();
 }
 
 if ($("dm-mode-tabs")) {
@@ -2656,7 +2658,6 @@ function renderPendingList() {
     const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
     const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
-    const autoRevHtml = getAutoReverseNoteHtml(item, isDeputation);
     const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
     const makerLabel = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
 
@@ -2676,7 +2677,6 @@ function renderPendingList() {
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       ${(makerLabel || prettyModHtml) ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">${makerLabel ? `<div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(makerLabel)}</b></div>` : '<span></span>'}${prettyModHtml}</div>` : ''}
-      ${autoRevHtml}
       ${isActiveTab && item.checker_id && formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id) ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(formatActorLabel(item.checker_name, item.checker_emp_id, item.checker_id))}</b></div>` : ''}
       ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
     </div>`;
@@ -2854,12 +2854,25 @@ function openCheckerActionModal(action, employee, rowName) {
       ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
       : cfg.note);
 
+  const autoRevNote = (isDeputation && action !== "reverse")
+    ? getAutoReverseNoteHtml(item, true)
+    : "";
+
   summary.innerHTML = `
     <div><b>User:</b> ${escapeHtml(empName)}</div>
     ${routeLine}
     ${durationLine}
     ${noteHtml}
+    <div id="cam-auto-rev-note">${autoRevNote}</div>
   `;
+
+  if (action === "extend" && newToInput) {
+    newToInput.oninput = () => {
+      const box = $("cam-auto-rev-note");
+      if (!box) return;
+      box.innerHTML = getAutoReverseNoteHtml({ ...item, to_date: newToInput.value || item.to_date }, true);
+    };
+  }
 
   checkerActionModal.style.display = "flex";
   setTimeout(() => {
@@ -3236,7 +3249,6 @@ addEventListener("keydown", e => {
       const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
       const prettyModHtml = getPrettyModifiedBadgeHtml(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
-      const autoRevHtml = getAutoReverseNoteHtml(item, isDep);
       const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
       const trackerRowHtml = isDep
         ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">${depFlowHtml}${prettyModHtml}</div>`
@@ -3254,7 +3266,6 @@ addEventListener("keydown", e => {
           ${trackerRowHtml}
           ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
           ${makerTxt ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(makerTxt)}</div>` : ""}
-          ${autoRevHtml}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
         </div>
       </div>`;
@@ -3596,6 +3607,21 @@ addEventListener("keydown", e => {
         daysPill.classList.remove("pop");
       }
     }
+    const autoRevBox = $("dm-auto-rev-note");
+    if (autoRevBox) {
+      const isDepMode = dmActiveMode === "deputation" || dmActiveMode === "both";
+      const curSolVal = $("dm-current-sol") ? $("dm-current-sol").value.trim() : "";
+      const curBrObj = curSolVal ? ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === curSolVal) : null;
+      const html = (isDepMode && tVal && (!fVal || tVal >= fVal))
+        ? getAutoReverseNoteHtml({
+            to_date: tVal,
+            current_sol_id: curSolVal,
+            current_branch_name: curBrObj ? curBrObj.name : ""
+          }, true)
+        : "";
+      autoRevBox.innerHTML = html;
+      autoRevBox.style.display = html ? "block" : "none";
+    }
   };
 
   if ($("dm-from-date") && $("dm-to-date")) {
@@ -3699,7 +3725,6 @@ addEventListener("keydown", e => {
       const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
       const prettyModHtml = getPrettyModifiedBadgeHtml(item);
       const makerTxt = formatActorLabel(item.maker_name, item.maker_emp_id, item.maker_id);
-      const autoRevHtml = getAutoReverseNoteHtml(item, isDep);
       const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
 
       return `
@@ -3716,7 +3741,6 @@ addEventListener("keydown", e => {
             ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
             ${makerTxt ? `<span>Maker: ${escapeHtml(makerTxt)}</span>` : ""}
           </div>
-          ${autoRevHtml}
         </div>
         <div class="wr-right">
           ${badge}
