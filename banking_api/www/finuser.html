@@ -321,13 +321,14 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   @keyframes mSpin{to{transform:rotate(360deg)}}
   @keyframes mShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 }
-.dm-date-wrap{position:relative;display:flex;align-items:center;min-width:0;width:100%}
-.dm-date-wrap input[type="date"].dm-input{color:transparent!important;-webkit-text-fill-color:transparent;position:relative;z-index:2;background:transparent!important;cursor:pointer;min-width:0;width:100%;padding:0 4px}
+.dm-date-wrap{position:relative;display:flex;align-items:center;min-width:0;width:100%;height:36px}
+.dm-date-wrap input[type="date"].dm-input{color:transparent!important;-webkit-text-fill-color:transparent;position:relative;z-index:2;background:transparent!important;cursor:pointer;min-width:0;width:100%;height:100%;padding:0 4px}
 .dm-date-wrap input[type="date"].dm-input::-webkit-datetime-edit{color:transparent}
-.dm-date-display{position:absolute;inset:0;z-index:1;display:flex;align-items:center;padding:0 22px 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:500;pointer-events:none;white-space:nowrap;overflow:hidden}
+.dm-date-display{position:absolute;inset:0;z-index:1;display:flex;align-items:center;padding:0 22px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;pointer-events:none;white-space:nowrap;overflow:hidden}
 .dm-date-display.empty{color:var(--mute);font-weight:400}
-.dm-days-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;background:#f0fdfa;border:1px solid #ccfbf1;color:#0f766e;font-size:12.5px;font-weight:600}
+.dm-days-pill{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--mute);font-size:12.5px;font-weight:600;box-sizing:border-box}
 .dm-days-pill.pop{animation:dmDaysPop .24s cubic-bezier(.16,1,.3,1)}
+@media(max-width:760px){.dm-date-wrap,.dm-days-pill{height:42px;min-height:42px}}
 @keyframes dmDaysPop{0%{opacity:0;transform:translateY(-4px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
 .dm-uber-route{display:flex;flex-direction:column;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
 .dm-uber-stop{display:flex;align-items:flex-start;gap:12px;position:relative}
@@ -795,8 +796,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         </div>
         <div id="dm-days-wrap" class="dm-field" style="min-width:0;">
           <label>Days</label>
-          <div id="dm-days-pill" class="dm-days-pill" style="min-height:42px;justify-content:center;padding:0 6px;background:var(--bg);border-color:var(--line);color:var(--mute);">
-            <span id="dm-days-val" style="font-size:12px;font-weight:700;white-space:nowrap;">--</span>
+          <div id="dm-days-pill" class="dm-days-pill">
+            <span id="dm-days-val" style="font-size:12.5px;font-weight:700;white-space:nowrap;">--</span>
           </div>
         </div>
       </div>
