@@ -1078,7 +1078,7 @@ function buildUsers() {
     const initials = escapeHtml((u.name || u.user_id || "U").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase());
     tr.innerHTML = `
       <td><span class="tbl-uid">${escapeHtml(u.user_id)}</span></td>
-      <td><span class="tbl-name"><span class="av">${initials}</span>${escapeHtml(u.name)}${u.emp_id ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.emp_id)})</span>` : ""}</span></td>
+      <td><span class="tbl-name"><span class="av">${initials}</span>${formatEmpNameHtml(u.emp_id, u.name)}</span></td>
       <td>${escapeHtml(u.designation||'N/A')}</td>
       <td>${escapeHtml(u.work_class||'N/A')}</td>
       <td><span class="tbl-sol">${escapeHtml(u.sol_id||'N/A')}</span></td>
@@ -1363,7 +1363,7 @@ function render() {
       <div class="u">
         <div class="av">${initials}</div>
         <div style="flex:1;min-width:0;">
-          <div class="n">${escapeHtml(u.name)} <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(empId || u.user_id)})</span></div>
+          <div class="n">${formatEmpNameHtml(empId || u.user_id, u.name)}</div>
           <div class="m">${escapeHtml(u.designation || 'N/A')}</div>
           <div class="m" style="font-size:11px;color:var(--mute);">Work Class: <b>${escapeHtml(u.work_class || 'N/A')}</b></div>
         </div>
@@ -1855,7 +1855,7 @@ function openUserModal(uid, roleId, tr) {
 
   const initials = (u.name || u.user_id || "U").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
   $("um-av").textContent = initials;
-  $("um-name").textContent = u.emp_id ? `${u.name || u.user_id} (${u.emp_id})` : (u.name || u.user_id);
+  $("um-name").textContent = u.emp_id ? `(${u.emp_id}) ${u.name || u.user_id}` : (u.name || u.user_id);
   $("um-uid").textContent = u.user_id;
   $("um-sol").textContent = u.sol_id || "N/A";
   $("um-branch").textContent = u.branch_name || "N/A";
@@ -2578,8 +2578,14 @@ function getPrettyModifiedBadgeHtml(item) {
   return `<span title="Last Modified: ${escapeHtml(formatDateTime(ts))}" style="font-size:11px;color:var(--mute);white-space:nowrap;flex-shrink:0;">${escapeHtml(pretty)}</span>`;
 }
 
+function formatEmpNameHtml(empId, name, empStyle = "font-weight:400;color:var(--mute);font-size:12px;") {
+  const idPart = empId ? `<span style="${empStyle}">(${escapeHtml(empId)})</span>` : "";
+  const namePart = escapeHtml(name || "");
+  return idPart && namePart ? `${idPart} ${namePart}` : (idPart || namePart);
+}
+
 function formatActorLabel(name, empId, rawId) {
-  if (name) return empId ? `${name} (${empId})` : name;
+  if (name) return empId ? `(${empId}) ${name}` : name;
   if (empId) return empId;
   return rawId && !String(rawId).includes("@") ? rawId : "";
 }
@@ -2737,8 +2743,8 @@ function renderPendingList() {
     <div class="u${isMakerEditable ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
+          <span style="font-size:12px;color:var(--mute);margin-right:4px;">(${escapeHtml(item.employee)})</span>
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
-          <span style="font-size:12px;color:var(--mute);margin-left:4px;">(${escapeHtml(item.employee)})</span>
         </div>
         ${isActiveTab
           ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
@@ -2906,7 +2912,7 @@ function openCheckerActionModal(action, employee, rowName) {
     title.textContent = action === "approve" ? `Approve ${actionType}` : (action === "reject" ? `Reject ${actionType}` : `Delete ${actionType}`);
   }
 
-  const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
+  const empName = item.employee ? `(${item.employee}) ${item.employee_name || ''}` : (item.employee_name || item.user_id || employee);
   const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
   const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
   const roleInfo = resolveItemRole(item);
@@ -3343,7 +3349,7 @@ addEventListener("keydown", e => {
         <div class="m-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}${item.employee ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(item.employee)})</span>` : ""}</div>
+            <div class="m-row-title">${formatEmpNameHtml(item.employee, name)}</div>
             ${badgeHtml}
           </div>
           ${topDateLine}
@@ -3419,7 +3425,7 @@ addEventListener("keydown", e => {
         <div class="m-av">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}${u.emp_id ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.emp_id)})</span>` : ""}</div>
+            <div class="m-row-title">${formatEmpNameHtml(u.emp_id, name)}</div>
             <span class="m-badge blue">${escapeHtml(role)}</span>
           </div>
           <div class="m-row-sub">${sub}</div>
@@ -3574,7 +3580,7 @@ addEventListener("keydown", e => {
         <div class="m-av teal">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}${u.emp_id ? ` <span style="font-weight:400;color:var(--mute);font-size:12px;">(${escapeHtml(u.emp_id)})</span>` : ""}</div>
+            <div class="m-row-title">${formatEmpNameHtml(u.emp_id, name)}</div>
             <span class="m-badge blue">${escapeHtml(u.role_id || "")}</span>
           </div>
           <div class="m-row-sub">${escapeHtml(u.user_id)} · ${escapeHtml(u.branch_name ? `${u.branch_name} (${u.sol_id})` : (u.sol_id || "N/A"))}</div>
@@ -3824,8 +3830,8 @@ addEventListener("keydown", e => {
         <div class="wr-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
         <div class="wr-main">
           <div class="wr-top">
-            <span class="wr-title">${escapeHtml(name)}</span>
             <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
+            <span class="wr-title">${escapeHtml(name)}</span>
           </div>
           ${topDateLine}
           <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${isDep ? `<div class="dep-flow" style="width:fit-content;max-width:calc(100% - 76px);min-width:min(280px,calc(100% - 76px));margin-top:0;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `<span>SOL: ${escapeHtml(curBranch)}</span>`}${prettyModHtml}</div>
