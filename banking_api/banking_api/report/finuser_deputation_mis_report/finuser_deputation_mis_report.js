@@ -95,6 +95,13 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 	],
 
 	onload(report) {
+		// Add Clear Filters button
+		report.page.add_inner_button(__('Clear Filters'), function () {
+			report.filters.forEach(f => f.set_value(''));
+			report.refresh();
+		}).addClass('btn-secondary');
+
+
 		const routeOpts = frappe.route_options || {};
 		if (!routeOpts.date_filter_on && report.get_filter("date_filter_on")) {
 			report.get_filter("date_filter_on").set_input("");
