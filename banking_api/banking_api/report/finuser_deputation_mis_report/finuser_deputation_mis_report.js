@@ -55,12 +55,13 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 			label: __("Date Filter On"),
 			fieldtype: "Select",
 			options: [
-				"Deputation / Request Date",
-				"Submitted Date (Maker)",
-				"Actioned Date (Checker)",
-				"Reversal Date",
+				"",
+				"Deputation Period",
+				"Request Date (Maker)",
+				"Approval / Reject Date (Checker)",
+				"Reversed / Expired Date",
 			].join("\n"),
-			default: "Deputation / Request Date",
+			default: "",
 		},
 		{
 			fieldname: "from_date",
@@ -95,6 +96,9 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 
 	onload(report) {
 		const routeOpts = frappe.route_options || {};
+		if (!routeOpts.date_filter_on && report.get_filter("date_filter_on")) {
+			report.get_filter("date_filter_on").set_input("");
+		}
 		if (!routeOpts.from_date && report.get_filter("from_date")) {
 			report.get_filter("from_date").set_input("");
 		}
