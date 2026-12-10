@@ -105,6 +105,8 @@ def _build_conditions(filters):
 
 	from_date = filters.get("from_date")
 	to_date = filters.get("to_date")
+	if from_date and to_date and str(to_date) <= str(from_date):
+		frappe.throw(_("To Date must be after From Date."))
 	date_basis = (filters.get("date_filter_on") or "Deputation / Request Date").strip()
 
 	if from_date or to_date:
