@@ -18,6 +18,7 @@ def execute(filters=None):
 def get_columns():
 	"""Define MIS columns covering branch, period, role, Maker/Checker, and reversal details."""
 	return [
+		{"fieldname": "request_id", "label": _("Request ID"), "fieldtype": "Data", "width": 125},
 		{"fieldname": "employee", "label": _("Employee ID"), "fieldtype": "Link", "options": "Employee", "width": 105},
 		{"fieldname": "employee_name", "label": _("Employee Name"), "fieldtype": "Data", "width": 165},
 		{"fieldname": "action_type", "label": _("Action Type"), "fieldtype": "Data", "width": 160},
@@ -176,6 +177,7 @@ def get_data(filters):
 	rows = frappe.db.sql(
 		f"""
 		SELECT
+			item.name AS request_id,
 			item.parent AS employee,
 			emp.employee_name,
 			item.action_type,
