@@ -112,6 +112,11 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 		value = default_formatter(value, row, column, data);
 		if (!data) return value;
 
+		if (column.fieldname === "request_id" && data.request_id) {
+			const href = `/finuser?employee=${encodeURIComponent(data.employee || "")}&row=${encodeURIComponent(data.request_id)}`;
+			return `<a href="${href}" style="font-weight:600;color:#0f766e;text-decoration:underline;">${frappe.utils.escape_html(data.request_id)}</a>`;
+		}
+
 		if (column.fieldname === "action_type") {
 			const act = data.action_type || "";
 			const cls = act === "Deputation & Role Update"
