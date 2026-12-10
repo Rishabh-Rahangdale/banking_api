@@ -3309,7 +3309,7 @@ if ($("um-history-btn")) {
   }
 });
 
-async function openHistoryModal(userId, userName) {
+async function openHistoryModal(userId, userName, focusRowName = "") {
   if (!historyModal) return;
   $("hm-user-name").textContent = userName ? `${userName} (${userId})` : userId;
   $("hm-content").innerHTML = `<div style="text-align:center;color:var(--mute);padding:24px 0;">Loading history...</div>`;
@@ -3320,6 +3320,9 @@ async function openHistoryModal(userId, userName) {
     const res = await fetch(`/api/method/banking_api.www.finuser.get_user_history?user_id=${encodeURIComponent(userId)}`);
     const data = await res.json();
     const result = data.message || {};
+    if (result.user && result.user.employee_name) {
+      $("hm-user-name").textContent = `${result.user.employee_name} (${result.user.employee || userId})`;
+    }
     const history = result.history || [];
     $("hm-total-cnt").textContent = `${history.length} record${history.length === 1 ? '' : 's'}`;
 
@@ -3366,8 +3369,10 @@ async function openHistoryModal(userId, userName) {
            ${roleWcHtml}
            <div style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>`;
 
+      const isFocused = Boolean(focusRowName && item.row_name === focusRowName);
+      const cardBorder = isFocused ? "border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(13,148,136,.15);" : "border:1px solid var(--line);";
       return `
-        <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+        <div data-row-name="${escapeHtml(item.row_name || '')}" style="background:var(--bg);${cardBorder}border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(actionType)}</span>
             <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${statusBg};color:${statusColor};">
@@ -3421,6 +3426,10 @@ async function openHistoryModal(userId, userName) {
         </div>
       `;
     }).join("");
+    if (focusRowName) {
+      const targetCard = $("hm-content").querySelector(`[data-row-name="${CSS.escape(focusRowName)}"]`);
+      if (targetCard) setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    }
   } catch (err) {
     $("hm-content").innerHTML = `<div style="color:#dc2626;text-align:center;padding:20px;">Failed to load history: ${escapeHtml(err.message)}</div>`;
   }
@@ -4086,6 +4095,15 @@ addEventListener("keydown", e => {
   });
 
   renderWebRequestsList();
+})();
+
+(function handleDeepLinkParams() {
+  const params = new URLSearchParams(window.location.search);
+  const empParam = params.get("employee");
+  const rowParam = params.get("row") || "";
+  if (empParam && typeof openHistoryModal === "function") {
+    openHistoryModal(empParam, "", rowParam);
+  }
 })();
 </script>
 </body>
