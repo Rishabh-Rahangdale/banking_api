@@ -61,10 +61,14 @@ def _build_conditions(filters):
 			params["current_user"] = frappe.session.user
 
 	view_mode = (filters.get("view_mode") or "All Records").strip()
-	if view_mode == "Branch-wise Active Deputations":
+	if view_mode in ("Branch-wise Active Deputations", "Active Deputations"):
 		conditions.append(
 			"item.action_type IN ('Deputation', 'Deputation & Role Update') "
 			"AND item.status = 'Active' AND IFNULL(item.is_reversed, 0) = 0"
+		)
+	elif view_mode == "Role & Combined Updates":
+		conditions.append(
+			"item.action_type IN ('Role Update', 'Role & Work Class Update', 'Work Class Update', 'Deputation & Role Update')"
 		)
 	elif view_mode == "Pending Checker Approval":
 		conditions.append("item.status = 'Pending Checker Approval'")
@@ -243,9 +247,10 @@ def _get_reversal_mode(row):
 
 
 def get_report_summary(data):
-	"""Return top-level KPI summary cards for MIS visibility."""
+	"""Return top-level KPI summary cards for Deputation, Role Update, and Combined requests."""
 	total = len(data)
 	active = sum(1 for r in data if r.get("status") == "Active" and not r.get("is_reversed"))
+	approved = sum(1 for r in data if r.get("status") == "Approved")
 	pending = sum(1 for r in data if r.get("status") == "Pending Checker Approval")
 	reversed_cnt = sum(1 for r in data if r.get("status") == "Reversed")
 	expired = sum(1 for r in data if r.get("status") == "Expired")
@@ -254,6 +259,7 @@ def get_report_summary(data):
 	return [
 		{"value": total, "label": _("Total Records"), "datatype": "Int", "indicator": "Blue"},
 		{"value": active, "label": _("Active Deputations"), "datatype": "Int", "indicator": "Green"},
+		{"value": approved, "label": _("Approved (Role / WC)"), "datatype": "Int", "indicator": "Cyan"},
 		{"value": pending, "label": _("Pending Approval"), "datatype": "Int", "indicator": "Orange"},
 		{"value": reversed_cnt, "label": _("Manually Reversed"), "datatype": "Int", "indicator": "Blue"},
 		{"value": expired, "label": _("Auto-Expired"), "datatype": "Int", "indicator": "Grey"},
@@ -262,16 +268,12 @@ def get_report_summary(data):
 
 
 def get_chart_data(data):
-	"""Return branch-wise bar chart of Active (or total) records across top 12 branches."""
+	"""Return branch-wise bar chart across top 12 branches for all matching MIS records."""
 	if not data:
 		return None
 
-	active_rows = [r for r in data if r.get("status") == "Active" and not r.get("is_reversed")]
-	target_rows = active_rows or data
-	label_title = _("Active Deputations by Branch") if active_rows else _("Records by Branch")
-
 	branch_counts = {}
-	for r in target_rows:
+	for r in data:
 		sol = r.get("depute_sol_id") or r.get("current_sol_id") or "N/A"
 		bname = r.get("depute_branch_name") or r.get("current_branch_name") or ""
 		key = f"{sol} · {bname}" if bname else sol
@@ -281,8 +283,8 @@ def get_chart_data(data):
 	return {
 		"data": {
 			"labels": [b[0] for b in top_branches],
-			"datasets": [{"name": label_title, "values": [b[1] for b in top_branches]}],
+			"datasets": [{"name": _("Requests by Branch"), "values": [b[1] for b in top_branches]}],
 		},
 		"type": "bar",
-		"colors": ["#0f766e" if active_rows else "#2563eb"],
+		"colors": ["#0f766e"],
 	}
