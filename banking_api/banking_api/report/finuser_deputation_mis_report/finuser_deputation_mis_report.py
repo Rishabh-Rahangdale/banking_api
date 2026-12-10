@@ -107,18 +107,29 @@ def _build_conditions(filters):
 	to_date = filters.get("to_date")
 	if from_date and to_date and str(to_date) <= str(from_date):
 		frappe.throw(_("To Date must be after From Date."))
-	date_basis = (filters.get("date_filter_on") or "Deputation / Request Date").strip()
+	date_basis = (filters.get("date_filter_on") or "").strip()
 
 	if from_date or to_date:
-		if date_basis == "Submitted Date (Maker)":
-			date_expr = "DATE(IFNULL(item.maker_datetime, item.creation))"
-			_apply_single_date_range(conditions, params, date_expr, from_date, to_date)
-		elif date_basis == "Actioned Date (Checker)":
+		if date_basis == "Request Date (Maker)":
+			_apply_single_date_range(conditions, params, "DATE(IFNULL(item.maker_datetime, item.creation))", from_date, to_date)
+		elif date_basis == "Approval / Reject Date (Checker)":
 			_apply_single_date_range(conditions, params, "DATE(item.checker_datetime)", from_date, to_date)
-		elif date_basis == "Reversal Date":
+		elif date_basis == "Reversed / Expired Date":
 			_apply_single_date_range(conditions, params, "DATE(item.reversal_date)", from_date, to_date)
+		elif date_basis == "Deputation Period":
+			conditions.append("item.from_date IS NOT NULL AND item.to_date IS NOT NULL")
+			if from_date and to_date:
+				conditions.append("item.from_date <= %(to_date)s AND item.to_date >= %(from_date)s")
+				params["from_date"] = from_date
+				params["to_date"] = to_date
+			elif from_date:
+				conditions.append("item.to_date >= %(from_date)s")
+				params["from_date"] = from_date
+			elif to_date:
+				conditions.append("item.from_date <= %(to_date)s")
+				params["to_date"] = to_date
 		else:
-			# Overlap check for deputation date ranges; falls back to submission date for role-only records
+			# Smart default when Date Filter On is blank: Deputation Period overlap OR Maker submission date
 			submitted_expr = "DATE(IFNULL(item.maker_datetime, item.creation))"
 			if from_date and to_date:
 				conditions.append(
