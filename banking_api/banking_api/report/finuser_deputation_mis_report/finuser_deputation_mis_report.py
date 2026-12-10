@@ -273,8 +273,8 @@ def get_report_summary(data):
 	active = sum(1 for r in data if r.get("status") == "Active" and not r.get("is_reversed"))
 	approved = sum(1 for r in data if r.get("status") == "Approved")
 	pending = sum(1 for r in data if r.get("status") == "Pending Checker Approval")
-	reversed_cnt = sum(1 for r in data if r.get("status") == "Reversed")
-	expired = sum(1 for r in data if r.get("status") == "Expired")
+	reversed_cnt = sum(1 for r in data if r.get("status") in ("Reversed", "Expired") or r.get("is_reversed"))
+	extended = sum(1 for r in data if "Extended (" in (r.get("checker_remarks") or ""))
 	rejected = sum(1 for r in data if r.get("status") == "Rejected")
 
 	return [
@@ -282,8 +282,8 @@ def get_report_summary(data):
 		{"value": active, "label": _("Active Deputations"), "datatype": "Int", "indicator": "Green"},
 		{"value": approved, "label": _("Approved (Role / WC)"), "datatype": "Int", "indicator": "Cyan"},
 		{"value": pending, "label": _("Pending Approval"), "datatype": "Int", "indicator": "Orange"},
-		{"value": reversed_cnt, "label": _("Manually Reversed"), "datatype": "Int", "indicator": "Blue"},
-		{"value": expired, "label": _("Auto-Expired"), "datatype": "Int", "indicator": "Grey"},
+		{"value": reversed_cnt, "label": _("Reversed"), "datatype": "Int", "indicator": "Blue"},
+		{"value": extended, "label": _("Extended"), "datatype": "Int", "indicator": "Purple"},
 		{"value": rejected, "label": _("Rejected"), "datatype": "Int", "indicator": "Red"},
 	]
 
