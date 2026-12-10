@@ -115,6 +115,25 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 				function () { $(this).css({ "background-color": "#1d8dd8", "color": "#ffffff" }); }
 			);
 
+		// Add Download Report button (black with hover)
+		let $download_btn = report.page.add_inner_button(__("Download Report"), function () {
+			if (typeof report.export_report === "function") {
+				report.export_report();
+			}
+		});
+		$download_btn
+			.css({
+				"background-color": "#111827",
+				"color": "#ffffff",
+				"border-color": "#111827",
+				"font-weight": "600",
+				"transition": "all 0.2s ease"
+			})
+			.hover(
+				function () { $(this).css({ "background-color": "#374151", "border-color": "#374151", "color": "#ffffff" }); },
+				function () { $(this).css({ "background-color": "#111827", "border-color": "#111827", "color": "#ffffff" }); }
+			);
+
 		// Hide Frappe standard Actions dropdown button
 		let hide_actions_interval = setInterval(() => {
 			let $actions = report.page.wrapper.find('.actions-btn-group, [data-label="Actions"]');
