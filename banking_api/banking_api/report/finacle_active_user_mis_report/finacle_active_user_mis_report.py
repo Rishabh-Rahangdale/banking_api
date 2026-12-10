@@ -1,5 +1,10 @@
+import csv
+import io
+import json
+
 import frappe
 from frappe import _
+from frappe.utils.xlsxutils import make_xlsx
 
 from banking_api.www.finuser import check_access, get_user_allowed_sol_ids
 
@@ -308,3 +313,34 @@ def get_chart_data(data):
 		"type": "bar",
 		"colors": ["#0f766e"],
 	}
+
+
+@frappe.whitelist()
+def download_report(filters=None, file_format="Excel"):
+	"""Export branch-scoped MIS report as Excel or CSV without requiring Employee export permission."""
+	check_access()
+	if isinstance(filters, str):
+		filters = json.loads(filters) if filters.strip() else {}
+	filters = frappe._dict(filters or {})
+
+	columns, data, _, _, _ = execute(filters)
+	headers = [c["label"] for c in columns]
+	fieldnames = [c["fieldname"] for c in columns]
+	rows = [headers]
+	for row in data:
+		rows.append(["" if row.get(f) is None else str(row.get(f)) for f in fieldnames])
+
+	fmt = str(file_format or "Excel").strip().lower()
+	if fmt == "csv":
+		buf = io.StringIO()
+		writer = csv.writer(buf)
+		writer.writerows(rows)
+		frappe.response["filename"] = "finacle-active-user-mis-report.csv"
+		frappe.response["filecontent"] = buf.getvalue().encode("utf-8-sig")
+		frappe.response["type"] = "binary"
+		return
+
+	xlsx_file = make_xlsx(rows, "Finacle Active User MIS")
+	frappe.response["filename"] = "finacle-active-user-mis-report.xlsx"
+	frappe.response["filecontent"] = xlsx_file.getvalue()
+	frappe.response["type"] = "binary"
