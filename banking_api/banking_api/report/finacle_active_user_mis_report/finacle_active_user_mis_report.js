@@ -141,9 +141,29 @@ frappe.query_reports["Finacle Active User MIS Report"] = {
 
 		// Add Download Report button (black with hover)
 		let $download_btn = report.page.add_inner_button(__("Download Report"), function () {
-			if (typeof report.export_report === "function") {
-				report.export_report();
-			}
+			frappe.prompt(
+				[
+					{
+						fieldname: "file_format",
+						label: __("File Format"),
+						fieldtype: "Select",
+						options: "Excel\nCSV",
+						default: "Excel",
+						reqd: 1,
+					},
+				],
+				(values) => {
+					open_url_post(
+						"/api/method/banking_api.banking_api.report.finacle_active_user_mis_report.finacle_active_user_mis_report.download_report",
+						{
+							filters: JSON.stringify(report.get_filter_values(true) || {}),
+							file_format: values.file_format || "Excel",
+						}
+					);
+				},
+				__("Download Report"),
+				__("Download")
+			);
 		});
 		$download_btn
 			.css({
