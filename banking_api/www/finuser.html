@@ -301,29 +301,34 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   #m-toast.on{opacity:1;transform:translate(-50%,0)}
   .m-spin svg{animation:mSpin .7s linear infinite}
   .m-search-inp,.um-role-sel,.dm-input{font-size:15px!important}
-  .um-box,.dm-box,.modal-box{max-height:92dvh}
+  .um-box,.modal-box{max-height:92dvh}
   #depute-modal,#user-modal{align-items:flex-end;padding:0}
-  #depute-modal .dm-box,#user-modal .um-box{width:100%;border-radius:18px 18px 0 0;border-bottom:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
-  #depute-modal .dm-head,#user-modal .um-head{flex-shrink:0;padding:14px 16px;border-radius:18px 18px 0 0}
+  #depute-modal .dm-box{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
+  #user-modal .um-box{width:100%;border-radius:18px 18px 0 0;border-bottom:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
+  #depute-modal .dm-head{flex-shrink:0;padding:14px 16px;border-radius:0}
+  #user-modal .um-head{flex-shrink:0;padding:14px 16px;border-radius:18px 18px 0 0}
   #depute-modal .dm-body,#user-modal .um-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;gap:12px}
   #depute-modal .dm-foot,#user-modal .um-foot{flex-shrink:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:0}
   #depute-modal .dm-foot .btn-cancel,#depute-modal .dm-foot .btn-update{flex:1;padding:10px 14px;font-size:14px;border-radius:9px;text-align:center}
+  #depute-modal .dm-foot #dm-delete{flex:0 0 40px;width:40px;height:40px;padding:0}
   .dm-grid-2{grid-template-columns:1fr!important;gap:12px!important}
   .dm-input{min-height:42px;padding:9px 12px;border-radius:8px;border-color:var(--line-2);min-width:0;max-width:100%}
   input[type="date"].dm-input{display:block;width:100%}
   #mob-requests-view,#mob-users-view{animation:mFadeIn .16s ease-out}
+  .mob-hidden{display:none}
   @keyframes mSheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
   @keyframes mFadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
   @keyframes mSpin{to{transform:rotate(360deg)}}
   @keyframes mShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 }
-.dm-date-wrap{position:relative;display:flex;align-items:center;min-width:0;width:100%}
-.dm-date-wrap input[type="date"].dm-input{color:transparent!important;-webkit-text-fill-color:transparent;position:relative;z-index:2;background:transparent!important;cursor:pointer;min-width:0;width:100%;padding:0 4px}
+.dm-date-wrap{position:relative;display:flex;align-items:center;min-width:0;width:100%;height:36px}
+.dm-date-wrap input[type="date"].dm-input{color:transparent!important;-webkit-text-fill-color:transparent;position:relative;z-index:2;background:transparent!important;cursor:pointer;min-width:0;width:100%;height:100%;padding:0 4px}
 .dm-date-wrap input[type="date"].dm-input::-webkit-datetime-edit{color:transparent}
-.dm-date-display{position:absolute;inset:0;z-index:1;display:flex;align-items:center;padding:0 22px 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:500;pointer-events:none;white-space:nowrap;overflow:hidden}
+.dm-date-display{position:absolute;inset:0;z-index:1;display:flex;align-items:center;padding:0 22px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;pointer-events:none;white-space:nowrap;overflow:hidden}
 .dm-date-display.empty{color:var(--mute);font-weight:400}
-.dm-days-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:8px;background:#f0fdfa;border:1px solid #ccfbf1;color:#0f766e;font-size:12.5px;font-weight:600}
+.dm-days-pill{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--mute);font-size:12.5px;font-weight:600;box-sizing:border-box}
 .dm-days-pill.pop{animation:dmDaysPop .24s cubic-bezier(.16,1,.3,1)}
+@media(max-width:760px){.dm-date-wrap,.dm-days-pill{height:42px;min-height:42px}}
 @keyframes dmDaysPop{0%{opacity:0;transform:translateY(-4px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
 .dm-uber-route{display:flex;flex-direction:column;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
 .dm-uber-stop{display:flex;align-items:flex-start;gap:12px;position:relative}
@@ -337,12 +342,16 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .dm-uber-route.active .dm-uber-pin{background:#16a34a;box-shadow:0 0 0 2px #16a34a,0 0 0 6px rgba(22,163,74,.18)}
 @keyframes dmUberTravel{0%{top:-12px;opacity:0}20%{opacity:1}80%{opacity:1}100%{top:100%;opacity:0}}
 .dep-flow{display:flex;align-items:center;gap:6px;margin-top:6px;padding:5px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;font-weight:600}
-.dep-flow-sol{padding:2px 7px;border-radius:5px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;white-space:nowrap}
+.dep-flow-sol{padding:2px 7px;border-radius:5px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dep-flow-sol.to{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
 .dep-flow-track{flex:1;height:2px;background:#bbf7d0;position:relative;border-radius:99px;overflow:hidden;min-width:24px}
 .dep-flow-dot{position:absolute;top:0;left:-12px;width:12px;height:2px;background:#16a34a;border-radius:99px;animation:depFlowMove 1.4s cubic-bezier(.4,0,.2,1) infinite}
 .dep-flow-arr{color:#16a34a;display:flex;flex-shrink:0}
 @keyframes depFlowMove{0%{left:-12px;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:100%;opacity:0}}
+.dep-flow.sm{padding:3px 6px;gap:5px;border-radius:6px;font-size:10px}
+.dep-flow.sm .dep-flow-sol{padding:1px 5px;font-size:10px;border-radius:4px}
+.dep-flow.sm .dep-flow-track{min-width:16px}
+.dep-flow.sm .dep-flow-arr svg{width:11px;height:11px}
 
 /* ==========================================================================
    Frappe UI Desktop Sidebar Navigation (min-width: 761px)
@@ -362,26 +371,33 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .ws-item.on .ws-badge{background:var(--surf);color:var(--ink)}
   .ws-badge.alert{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
   header,main#grid,#users-view,#empty,#web-requests-view{margin-left:216px}
-  #web-requests-view{padding:20px 24px 40px;max-width:960px}
-  .wr-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
-  .wr-tabs{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--surf-2);padding:3px;border-radius:9px;gap:2px;min-width:260px}
-  .wr-tab{border:none;background:transparent;color:var(--mute);padding:6px 14px;border-radius:7px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
-  .wr-tab.on{background:var(--surf);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-  .wr-list{background:var(--surf);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .wr-row{display:flex;align-items:flex-start;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);transition:background .12s}
-  .wr-row:last-child{border-bottom:none}
-  .wr-row:hover{background:var(--bg)}
+  #web-requests-view{padding:0;background:var(--bg);min-height:calc(100vh - var(--hdr-h,51px))}
+  .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:stretch;min-height:calc(100vh - var(--hdr-h,51px))}
+  .wr-panel{background:var(--bg);border:none;border-radius:0;min-width:0;display:flex;flex-direction:column}
+  .wr-panel:first-child{border-right:1px solid var(--line)}
+  .wr-panel-hd{position:sticky;top:var(--hdr-h,51px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .wr-panel-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}
+  .wr-panel-dot{width:8px;height:8px;border-radius:99px;flex-shrink:0}
+  .wr-panel-dot.amber{background:#d97706}
+  .wr-panel-dot.green{background:#16a34a}
+  .wr-list{overflow:visible}
+  .wr-row{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:none;background:transparent;transition:background .12s}
+  .wr-row:not(:last-child)::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:var(--line-2);pointer-events:none}
+  .wr-row:hover{background:rgba(255,255,255,.72)}
+  #web-requests-view .dep-flow{background:var(--surf)}
   .wr-av{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0;border:1px solid var(--line)}
   .wr-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
   .wr-av.green{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
   .wr-main{flex:1;min-width:0}
-  .wr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .wr-title{font-size:14.5px;font-weight:600;color:var(--ink)}
   .wr-sub{font-size:12.5px;color:var(--mute);margin-top:3px}
   .wr-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12px;color:var(--mute)}
-  .wr-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
-  .wr-actions{display:flex;gap:8px}
+  .wr-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 }
+.wr-row.clickable,.u.clickable{cursor:pointer}
+.u.clickable:hover{background:var(--bg)}
+.wr-row.clickable:hover{background:rgba(255,255,255,.72)}
 </style>
 </head>
 <body>
@@ -391,6 +407,18 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     <div class="ws-brand-txt">Finacle Users</div>
   </div>
   <nav class="ws-nav">
+    <button class="ws-item on" data-wnav="users">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="ws-item-lbl">Users</span>
+      <span id="ws-usr-badge" class="ws-badge">0</span>
+    </button>
+    {% if branches and branches|length > 1 %}
+    <button class="ws-item" data-wnav="branches">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+      <span class="ws-item-lbl">Branches</span>
+      <span id="ws-br-badge" class="ws-badge">0</span>
+    </button>
+    {% endif %}
     {% if can_approve_requests or can_create_deputation %}
     <button class="ws-item" data-wnav="requests">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
@@ -398,15 +426,26 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <span id="ws-req-badge" class="ws-badge">0</span>
     </button>
     {% endif %}
-    <button class="ws-item on" data-wnav="users">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span class="ws-item-lbl">Users</span>
-      <span id="ws-usr-badge" class="ws-badge">0</span>
+    {% if can_manage_resigned %}
+    <button class="ws-item" data-wnav="missing">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      <span class="ws-item-lbl">HEFM</span>
+      <span id="ws-missing-badge" class="ws-badge">0</span>
     </button>
+    <button class="ws-item" data-wnav="resigned">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
+      <span class="ws-item-lbl">Resigned</span>
+      <span id="ws-resigned-badge" class="ws-badge">0</span>
+    </button>
+    {% endif %}
+    <a class="ws-item" href="/app/query-report/Finacle%20Active%20User%20MIS%20Report" style="text-decoration:none;box-sizing:border-box;" title="Finacle Active User MIS Report">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      <span class="ws-item-lbl">Request Report</span>
+    </a>
   </nav>
 </aside>
 <header>
-<h1>Finacle Users</h1><span id="cnt"></span>
+<h1 id="hdr-title">{% if branches and branches|length == 1 %}{{ branches[0].name }} ({{ branches[0].code }}){% else %}Finacle Users{% endif %}</h1><span id="cnt"></span>
 <div class="view-toggle" style="display:none;">
   <button id="tab-branches" class="view-btn">Branches</button>
   <button id="tab-users" class="view-btn on">Users</button>
@@ -414,25 +453,6 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <input id="q" type="search" placeholder="Search by Finacle User ID, Name, SOL ID or Branch..." aria-label="Search" autocomplete="off">
 <select id="srt" aria-label="Sort" style="display:none;"><option value="code">Sort: SOL ID</option><option value="name">Sort: Branch name</option><option value="few">Sort: Fewest active users</option></select>
 <button id="grp" class="f on" style="display:none;">Group by zone</button>
-{% if can_manage_resigned %}
-<button id="btn-missing" class="f missing-btn">
-  <span class="dot" style="background:#2563eb;"></span>HEFM <span id="missing-cnt" class="badge-cnt" style="background:#dbeafe;color:#1d4ed8;margin-left:4px;">0</span>
-</button>
-<button id="btn-resigned" class="f resigned-btn">
-  <span class="dot red"></span>Resigned Employees <span id="resigned-cnt" class="badge-cnt" style="background:#fee2e2;color:#b91c1c;margin-left:4px;">0</span>
-</button>
-{% endif %}
-{% if can_approve_requests or can_create_deputation %}
-<button id="btn-pending" class="f" style="background:#fef3c7;color:#92400e;border-color:#f59e0b;">
-  {% if can_approve_requests %}
-  Pending <span id="pending-cnt" class="badge-cnt" style="background:#fde68a;color:#78350f;margin-left:2px;">0</span>
-  <span style="opacity:.4;margin:0 2px;">|</span>
-  Active <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
-  {% else %}
-  Active Deputations <span id="active-dep-cnt" class="badge-cnt" style="background:#dcfce7;color:#15803d;margin-left:2px;">0</span>
-  {% endif %}
-</button>
-{% endif %}
 <button id="exp" class="f">Export</button>
 </header>
 <main id="grid"></main>
@@ -441,18 +461,22 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 
 {% if can_approve_requests or can_create_deputation %}
 <section id="web-requests-view">
-  <div class="wr-head">
-    <div class="wr-tabs" id="wr-tabs">
-      <button class="wr-tab{% if can_approve_requests %} on{% endif %}" data-wreq="pending">
-        Pending <span id="wr-cnt-pending" class="ws-badge">0</span>
-      </button>
-      <button class="wr-tab{% if not can_approve_requests %} on{% endif %}" data-wreq="active">
-        Active <span id="wr-cnt-active" class="ws-badge">0</span>
-      </button>
+  <div class="wr-split">
+    <div class="wr-panel">
+      <div class="wr-panel-hd">
+        <div class="wr-panel-title"><span class="wr-panel-dot amber"></span>Pending Requests</div>
+        <span id="wr-cnt-pending" class="ws-badge">0</span>
+      </div>
+      <div id="wr-list-pending" class="wr-list"></div>
     </div>
-    <input id="wr-q" type="search" placeholder="Search requests by employee, ID or SOL..." style="padding:7px 14px;border-radius:8px;border:1px solid var(--line-2);background:var(--surf);color:var(--ink);font:inherit;width:280px;outline:none;">
+    <div class="wr-panel">
+      <div class="wr-panel-hd">
+        <div class="wr-panel-title"><span class="wr-panel-dot green"></span>Active Deputations</div>
+        <span id="wr-cnt-active" class="ws-badge">0</span>
+      </div>
+      <div id="wr-list-active" class="wr-list"></div>
+    </div>
   </div>
-  <div id="wr-list" class="wr-list"></div>
 </section>
 {% endif %}
 
@@ -476,6 +500,12 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <button id="m-btn-search" class="m-icon-btn" title="Search" aria-label="Search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
+      <a id="m-btn-report" href="/app/query-report/Finacle%20Active%20User%20MIS%20Report" class="m-icon-btn" title="Request Report" aria-label="Request Report" style="text-decoration:none;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      </a>
+      <a id="m-btn-home" href="/app/sahayog-home" class="m-icon-btn" title="Home" aria-label="Home" style="text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      </a>
     </div>
   </div>
 
@@ -493,10 +523,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     <section id="mob-requests-view">
       <div class="m-tabs-wrap">
         <div class="m-tabs" id="m-req-tabs">
-          <button class="m-tab{% if can_approve_requests %} on{% endif %}" data-mreq="pending">
+          <button class="m-tab on" data-mreq="pending">
             Pending <span id="m-cnt-pending" class="m-tab-cnt">0</span>
           </button>
-          <button class="m-tab{% if not can_approve_requests %} on{% endif %}" data-mreq="active">
+          <button class="m-tab" data-mreq="active">
             Active <span id="m-cnt-active" class="m-tab-cnt">0</span>
           </button>
         </div>
@@ -505,7 +535,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     </section>
     {% endif %}
 
-    <section id="mob-users-view" style="display:{% if can_approve_requests or can_create_deputation %}none{% else %}block{% endif %};">
+    <section id="mob-users-view" class="{% if can_approve_requests or can_create_deputation %}mob-hidden{% endif %}">
       <div id="mob-users-list" class="m-list"></div>
     </section>
   </div>
@@ -652,17 +682,15 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="ov-pending" class="drawer" role="complementary" aria-label="Deputation Management"><div class="pop">
 <div class="ph">
   <div style="flex:1;min-width:0;">
-    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>{% if can_approve_requests %}Deputation Checker{% else %}Active Deputations{% endif %}</h2>
-    <p id="pending-sub">{% if can_approve_requests %}Review pending requests & manage active deputations{% else %}View, reverse, and extend active deputations in your branch{% endif %}</p>
+    <h2 style="color:#b45309;"><span class="dot" style="background:#f59e0b;"></span>{% if can_approve_requests %}Deputation Checker{% else %}Deputation Requests{% endif %}</h2>
+    <p id="pending-sub">{% if can_approve_requests %}Review pending requests & manage active deputations{% else %}View pending requests & active deputations in your branch{% endif %}</p>
   </div>
   <button id="x-pending" aria-label="Close">✕</button>
 </div>
-{% if can_approve_requests %}
 <div class="tabs" id="pending-tabs" style="padding:10px 16px 6px;border-bottom:1px solid var(--line);">
-  <button class="tab on" data-ptab="pending">Pending Approvals (<span id="ptab-pending-cnt">0</span>)</button>
+  <button class="tab on" data-ptab="pending">{% if can_approve_requests %}Pending Approvals{% else %}Pending Requests{% endif %} (<span id="ptab-pending-cnt">0</span>)</button>
   <button class="tab" data-ptab="active">Active Deputations (<span id="ptab-active-cnt">0</span>)</button>
 </div>
-{% endif %}
 <div id="pending-list" class="drawer-list" style="margin-top:10px;"></div>
 </div></div>
 {% endif %}
@@ -718,7 +746,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="depute-modal" role="dialog" aria-modal="true">
   <div class="dm-box">
     <div class="dm-head">
-      <h3 id="dm-modal-title">Finacle User Request</h3>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+        <h3 id="dm-modal-title">Finacle User Request</h3>
+        <span id="dm-edit-status-badge" class="m-badge amber" style="display:none;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#fffbeb;color:#b45309;border:1px solid #fde68a;">Pending</span>
+      </div>
       <button class="um-close" id="dm-close" aria-label="Close">✕</button>
     </div>
     <div class="dm-body">
@@ -728,7 +759,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         <button type="button" class="dm-mode-btn" data-mode="both">Both</button>
       </div>
       <div class="dm-field">
-        <label>Finacle User / Name</label>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+          <label style="margin:0;">Finacle User / Name</label>
+          <span id="dm-user-role-badge" style="display:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;"></span>
+        </div>
         <input type="text" id="dm-user-display" class="dm-input" readonly style="background:var(--bg);font-weight:600;">
         <input type="hidden" id="dm-user-id">
       </div>
@@ -773,11 +807,12 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         </div>
         <div id="dm-days-wrap" class="dm-field" style="min-width:0;">
           <label>Days</label>
-          <div id="dm-days-pill" class="dm-days-pill" style="min-height:42px;justify-content:center;padding:0 6px;background:var(--bg);border-color:var(--line);color:var(--mute);">
-            <span id="dm-days-val" style="font-size:12px;font-weight:700;white-space:nowrap;">--</span>
+          <div id="dm-days-pill" class="dm-days-pill">
+            <span id="dm-days-val" style="font-size:12.5px;font-weight:700;white-space:nowrap;">--</span>
           </div>
         </div>
       </div>
+      <div id="dm-auto-rev-note" style="display:none;"></div>
       <div id="dm-role-wrap" class="dm-uber-route" style="display:none;">
         <div class="dm-uber-stop">
           <div class="dm-uber-rail">
@@ -819,6 +854,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       </div>
     </div>
     <div class="dm-foot">
+      <button type="button" class="btn-cancel" id="dm-delete" title="Delete request" aria-label="Delete request" style="display:none;margin-right:auto;width:36px;height:36px;padding:0;align-items:center;justify-content:center;color:#b91c1c;border-color:#fca5a5;background:#fef2f2;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
       <button class="btn-cancel" id="dm-cancel">Cancel</button>
       <button class="btn-update" id="dm-submit">Submit to Checker</button>
     </div>
@@ -897,6 +933,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   "can_approve_requests": {{ (can_approve_requests or false) | tojson }},
   "is_restricted_user": {{ (is_restricted_user or false) | tojson }},
   "allowed_sol_ids": {{ (allowed_sol_ids or []) | tojson }},
+  "current_user": {{ (current_user or '') | tojson }},
   "csrf_token": {{ (csrf_token or (frappe.session and frappe.session.csrf_token) or '') | tojson }}
 }
 </script>
@@ -913,6 +950,7 @@ const CAN_CREATE_DEPUTATION = _INIT_DATA.can_create_deputation;
 const CAN_APPROVE_REQUESTS = _INIT_DATA.can_approve_requests;
 const IS_RESTRICTED_USER = _INIT_DATA.is_restricted_user;
 const ALLOWED_SOL_IDS = _INIT_DATA.allowed_sol_ids || [];
+const CURRENT_USER = _INIT_DATA.current_user || "";
 function getCookie(name) {
   const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
   return v ? v[2] : null;
@@ -1063,7 +1101,7 @@ function buildUsers() {
   ALL_USERS.forEach(u => {
     const tr = document.createElement("tr");
     tr.className = "user-row";
-    tr.dataset.s = (String(u.user_id||"")+" "+String(u.name||"")+" "+String(u.designation||"")+" "+String(u.work_class||"")+" "+String(u.sol_id||"")+" "+String(u.branch_name||"")+" "+String(u.role_id||"")).toLowerCase();
+    tr.dataset.s = (String(u.user_id||"")+" "+String(u.emp_id||"")+" "+String(u.name||"")+" "+String(u.designation||"")+" "+String(u.work_class||"")+" "+String(u.sol_id||"")+" "+String(u.branch_name||"")+" "+String(u.role_id||"")).toLowerCase();
     tr.dataset.uid = u.user_id || "";
     tr.dataset.role = u.role_id || "";
     tr.dataset.workclass = u.work_class || "N/A";
@@ -1136,6 +1174,11 @@ grid.addEventListener("click", e => {
 
 let t;
 function apply() {
+  if (window.isWebRequestsActive && window.isWebRequestsActive()) {
+    $("empty").style.display = "none";
+    if (typeof renderWebRequestsList === "function") renderWebRequestsList();
+    return;
+  }
   const v = $("q").value.trim().toLowerCase();
   
   if (currentTab === "branches") {
@@ -1376,11 +1419,14 @@ function render() {
 let MISSING_CACHE = null;
 
 function updateMissingBadge(count) {
+  const val = count != null ? count : 0;
   const badge = $("missing-cnt");
   if (badge) {
-    badge.textContent = count != null ? count : 0;
+    badge.textContent = val;
     badge.style.display = "inline-block";
   }
+  const wsBadge = $("ws-missing-badge");
+  if (wsBadge) wsBadge.textContent = val;
 }
 
 async function fetchMissingCache() {
@@ -1447,24 +1493,26 @@ function renderMissingList() {
   }).join("");
 }
 
-if ($("btn-missing")) {
+async function openMissingDrawer() {
+  if (!ovMissing) return;
+  closeBranchDrawer();
+  closeResignedDrawer();
+  if (typeof setWebNavHighlight === "function") setWebNavHighlight("missing");
+  if ($("mq")) $("mq").value = "";
+  ovMissing.classList.add("on");
+  document.body.classList.add("dr");
+
+  if (!MISSING_CACHE) {
+    $("missing-list").innerHTML = '<div class="none">Loading missing employees...</div>';
+    await fetchMissingCache();
+  }
+  const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
+  $("missing-sub").innerHTML = `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR/MySahayog but MISSING in Finacle`;
+  renderMissingList();
+}
+
+if (ovMissing) {
   fetchMissingCache();
-
-  $("btn-missing").onclick = async () => {
-    closeBranchDrawer();
-    closeResignedDrawer();
-    if ($("mq")) $("mq").value = "";
-    ovMissing.classList.add("on");
-    document.body.classList.add("dr");
-
-    if (!MISSING_CACHE) {
-      $("missing-list").innerHTML = '<div class="none">Loading missing employees...</div>';
-      await fetchMissingCache();
-    }
-    const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
-    $("missing-sub").innerHTML = `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR/MySahayog but MISSING in Finacle`;
-    renderMissingList();
-  };
 }
 
 const closeMissingDrawer = () => {
@@ -1473,6 +1521,7 @@ const closeMissingDrawer = () => {
   if ((!ov || !ov.classList.contains("on")) && (!ovResigned || !ovResigned.classList.contains("on"))) {
     document.body.classList.remove("dr");
   }
+  if (typeof syncWebNavHighlight === "function") syncWebNavHighlight();
 };
 
 if ($("x-missing")) $("x-missing").onclick = closeMissingDrawer;
@@ -1513,10 +1562,16 @@ if ($("exp-missing")) {
 
 /* ===== RESIGNED EMPLOYEES DRAWER LOGIC ===== */
 function updateResignedBadge(count) {
+  const val = count != null ? count : 0;
   const badge = $("resigned-cnt");
   if (badge) {
-    badge.textContent = count != null ? count : 0;
+    badge.textContent = val;
     badge.style.display = "inline-block";
+  }
+  const wsBadge = $("ws-resigned-badge");
+  if (wsBadge) {
+    wsBadge.textContent = val;
+    wsBadge.classList.toggle("alert", Number(val) > 0);
   }
 }
 
@@ -1533,26 +1588,27 @@ async function fetchResignedCache() {
   }
 }
 
-if ($("btn-resigned")) {
+async function openResignedDrawer() {
+  if (!ovResigned) return;
+  closeBranchDrawer();
+  if (typeof closeMissingDrawer === "function") closeMissingDrawer();
+  if (typeof setWebNavHighlight === "function") setWebNavHighlight("resigned");
+  if ($("rq")) $("rq").value = "";
+  ovResigned.classList.add("on");
+  document.body.classList.add("dr");
+
+  if (!RESIGNED_CACHE) {
+    $("resigned-list").innerHTML = '<div class="none">Loading resigned employees...</div>';
+    await fetchResignedCache();
+  }
+  const emps = (RESIGNED_CACHE && RESIGNED_CACHE.employees) || [];
+  $("resigned-sub").innerHTML = `<b style="color:var(--danger);">${emps.length} users</b> left organization but STILL ACTIVE in Finacle`;
+  renderResignedList();
+}
+
+if (ovResigned) {
   // Pre-fetch count in background
   fetchResignedCache();
-
-  $("btn-resigned").onclick = async () => {
-    closeBranchDrawer();
-    if (typeof closeMissingDrawer === "function") closeMissingDrawer();
-    if ($("rq")) $("rq").value = "";
-    ovResigned.classList.add("on");
-    document.body.classList.add("dr");
-    $("rq").value = "";
-
-    if (!RESIGNED_CACHE) {
-      $("resigned-list").innerHTML = '<div class="none">Loading resigned employees...</div>';
-      await fetchResignedCache();
-    }
-    const emps = (RESIGNED_CACHE && RESIGNED_CACHE.employees) || [];
-    $("resigned-sub").innerHTML = `<b style="color:var(--danger);">${emps.length} users</b> left organization but STILL ACTIVE in Finacle`;
-    renderResignedList();
-  };
 }
 
 function renderResignedList() {
@@ -1623,6 +1679,16 @@ function formatDate(dStr) {
   const yyyy = d.getFullYear();
   return `${day}/${mm}/${yyyy}`;
 }
+function formatShortDate(dStr) {
+  if (!dStr) return "N/A";
+  const parts = String(dStr).slice(0, 10).split("-");
+  if (parts.length === 3 && /^\d{4}$/.test(parts[0])) {
+    return `${parts[2].padStart(2, "0")}/${parts[1].padStart(2, "0")}`;
+  }
+  const d = new Date(dStr);
+  if (isNaN(d.getTime())) return dStr;
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
 //  it is the function for show revresed and extended date and time in the format of "dd-MMM-yyyy, hh:mm AM/PM"
 function formatDateTime(dStr) {
   if (!dStr) return "N/A";
@@ -1663,18 +1729,15 @@ const closeResignedDrawer = () => {
   if (!ov || !ov.classList.contains("on")) {
     document.body.classList.remove("dr");
   }
+  if (typeof syncWebNavHighlight === "function") syncWebNavHighlight();
 };
 
 $("x").onclick = closeBranchDrawer;
 if ($("x-resigned")) $("x-resigned").onclick = closeResignedDrawer;
 
-// Close branch drawer when clicking outside (unless restricted BM/BOM single branch mode)
+// Close branch drawer when clicking outside
 document.addEventListener("pointerdown", e => {
   if (ov && ov.classList.contains("on")) {
-    if (IS_RESTRICTED_USER && BRANCHES.length <= 1) {
-      // Keep open permanently for single branch BM/BOM
-      return;
-    }
     const isInsideDrawer = e.composedPath ? e.composedPath().includes(ov) : ov.contains(e.target);
     const isBranchBtn = e.target.closest && e.target.closest(".cap");
     if (!isInsideDrawer && !isBranchBtn) {
@@ -1989,6 +2052,7 @@ let dmCheckersList = [];
 let dmCheckerSelectedLabel = "";
 let dmNewRolesList = [];
 let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
+let dmEditContext = null; // { employee, row_name, item } when Maker edits a pending record
 
 function setCustomDropdownOpen(ddId, wrapId, open) {
   const dd = $(ddId);
@@ -2040,15 +2104,26 @@ function setDeputeModalMode(mode) {
   if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
   if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "flex" : "none";
   if ($("dm-modal-title")) {
-    $("dm-modal-title").textContent = dmActiveMode === "role"
-      ? "Finacle User Action · Role Update"
-      : (dmActiveMode === "both" ? "Finacle User Action · Deputation & Role" : "Finacle User Action · Deputation");
+    const shortType = dmActiveMode === "role"
+      ? "Role Update"
+      : (dmActiveMode === "both" ? "Deputation & Role Update" : "Deputation");
+    $("dm-modal-title").textContent = dmEditContext ? `Edit ${shortType}` : `Finacle User Action · ${dmActiveMode === "both" ? "Deputation & Role" : shortType}`;
+  }
+  if ($("dm-edit-status-badge")) {
+    if (dmEditContext && dmEditContext.item) {
+      const st = dmEditContext.item.status === "Pending Checker Approval" ? "Pending" : (dmEditContext.item.status || "Pending");
+      $("dm-edit-status-badge").textContent = st;
+      $("dm-edit-status-badge").style.display = "inline-flex";
+    } else {
+      $("dm-edit-status-badge").style.display = "none";
+    }
   }
   if ($("dm-mode-tabs")) {
     $("dm-mode-tabs").querySelectorAll(".dm-mode-btn").forEach(btn => {
       btn.classList.toggle("on", btn.dataset.mode === dmActiveMode);
     });
   }
+  if (typeof syncDmDateDisplays === "function") syncDmDateDisplays();
 }
 
 if ($("dm-mode-tabs")) {
@@ -2094,47 +2169,67 @@ function renderCheckerDropdown(query = "") {
   setCheckerDropdownOpen(true);
 }
 
-// openDeputeModal: Opens request modal (Deputation / Role / Both) and pre-fills user, SOL, current role, and checkers
-async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation", lockMode = false) {
+// openDeputeModal: Opens request modal (Create or Edit Pending Request) and pre-fills user, SOL, current role, and checkers
+async function openDeputeModal(userId, userName, currentSol, currentRole = "", mode = "deputation", lockMode = false, editItem = null) {
+  if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
+  ["q", "m-q", "m-pick-q", "wr-q", "dm-depute-search", "dm-checker-search", "dm-new-role-search"].forEach(id => {
+    if ($(id) && typeof $(id).blur === "function") $(id).blur();
+  });
+  dmEditContext = editItem ? { employee: editItem.employee, row_name: editItem.row_name, item: editItem } : null;
   if ($("dm-mode-tabs")) $("dm-mode-tabs").style.display = lockMode ? "none" : "grid";
-  $("dm-user-id").value = userId;
-  $("dm-user-display").value = `${userName} (${userId})`;
+  if ($("dm-submit")) $("dm-submit").textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
+  if ($("dm-delete")) $("dm-delete").style.display = dmEditContext ? "inline-flex" : "none";
+  $("dm-user-id").value = userId || (editItem && editItem.employee) || "";
+  $("dm-user-display").value = userId ? `${userName} (${userId})` : userName;
   const baseSol = String(currentSol || cur || "").trim();
   $("dm-current-sol").value = baseSol;
-  
+
   // Find current branch name
   const curBranch = ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === baseSol);
   const curBranchName = curBranch ? curBranch.name : "";
   $("dm-current-sol-display").value = curBranchName ? `${curBranchName} (${baseSol})` : baseSol;
 
-  $("dm-depute-search").value = "";
-  $("dm-depute-sol").value = "";
+  const depSolVal = editItem && editItem.depute_sol_id ? String(editItem.depute_sol_id).trim() : "";
+  const depBranch = depSolVal ? ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === depSolVal) : null;
+  $("dm-depute-sol").value = depSolVal;
+  $("dm-depute-search").value = depSolVal ? (depBranch ? `${depBranch.name} (${depBranch.code})` : depSolVal) : "";
   if ($("dm-branch-dropdown")) $("dm-branch-dropdown").style.display = "none";
   const todayD = new Date();
   const todayStr = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, "0")}-${String(todayD.getDate()).padStart(2, "0")}`;
-  $("dm-from-date").value = todayStr;
-  $("dm-from-date").min = todayStr;
-  $("dm-to-date").value = "";
-  $("dm-to-date").min = todayStr;
+  const editFromStr = editItem && editItem.from_date ? String(editItem.from_date).slice(0, 10) : "";
+  const editToStr = editItem && editItem.to_date ? String(editItem.to_date).slice(0, 10) : "";
+  const fromVal = editFromStr || todayStr;
+  $("dm-from-date").value = fromVal;
+  $("dm-from-date").min = (editFromStr && editFromStr < todayStr) ? editFromStr : todayStr;
+  $("dm-to-date").value = editToStr;
+  $("dm-to-date").min = fromVal;
   if (typeof syncDmDateDisplays === "function") syncDmDateDisplays();
   if (typeof syncDmTransferTrack === "function") syncDmTransferTrack();
-  if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
-  $("dm-remarks").value = "";
+  $("dm-remarks").value = (editItem && editItem.remarks) || "";
 
   // Populate paired New Role options (BO_MAKER <-> BOM_CHECKER)
-  const userObj = ALL_USERS.find(x => x.user_id === userId) || {};
-  const resolvedRole = String(currentRole || userObj.role_id || "").trim();
+  const userObj = ALL_USERS.find(x => (userId && x.user_id === userId) || (editItem && x.emp_id === editItem.employee)) || {};
+  const resolvedRole = String(currentRole || userObj.role_id || (editItem && editItem.user_role) || "").trim();
   if ($("dm-old-role")) $("dm-old-role").value = resolvedRole || "N/A";
+  if ($("dm-user-role-badge")) {
+    $("dm-user-role-badge").textContent = resolvedRole ? `Role: ${resolvedRole}` : "";
+    $("dm-user-role-badge").style.display = resolvedRole ? "inline-flex" : "none";
+  }
   const resolvedUpper = resolvedRole.toUpperCase();
   dmNewRolesList = ROLE_PAIR_MAP[resolvedUpper] ? [...ROLE_PAIR_MAP[resolvedUpper]] : [];
-  if ($("dm-new-role")) $("dm-new-role").value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+  const initNewRole = (editItem && editItem.new_role_id && editItem.new_role_id !== editItem.old_role_id)
+    ? String(editItem.new_role_id).trim()
+    : (dmNewRolesList.length === 1 ? dmNewRolesList[0] : "");
+  if (initNewRole && !dmNewRolesList.includes(initNewRole)) dmNewRolesList.push(initNewRole);
+  if ($("dm-new-role")) $("dm-new-role").value = initNewRole;
   const newRoleInput = $("dm-new-role-search");
   if (newRoleInput) {
-    newRoleInput.value = dmNewRolesList.length === 1 ? dmNewRolesList[0] : "";
+    newRoleInput.value = initNewRole;
     newRoleInput.placeholder = dmNewRolesList.length ? "Search or select New Role..." : "No paired role available";
     newRoleInput.disabled = !dmNewRolesList.length;
   }
   setNewRoleDropdownOpen(false);
+  if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
   setDeputeModalMode(mode);
 
   dmCheckersList = [];
@@ -2160,9 +2255,11 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
       } else {
         checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM)...";
         checkerInput.disabled = false;
-        if (dmCheckersList.length === 1) {
-          $("dm-checker").value = dmCheckersList[0].user_id;
-          dmCheckerSelectedLabel = formatCheckerLabel(dmCheckersList[0]);
+        const preselected = (editItem && editItem.checker_id && dmCheckersList.find(c => c.user_id === editItem.checker_id))
+          || (dmCheckersList.length === 1 ? dmCheckersList[0] : null);
+        if (preselected) {
+          $("dm-checker").value = preselected.user_id;
+          dmCheckerSelectedLabel = formatCheckerLabel(preselected);
           checkerInput.value = dmCheckerSelectedLabel;
         }
       }
@@ -2319,19 +2416,33 @@ document.addEventListener("click", (e) => {
 
 // closeDeputeModal: Closes deputation modal dialog
 function closeDeputeModal() {
+  dmEditContext = null;
   if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
+  if ($("dm-submit")) $("dm-submit").textContent = "Submit to Checker";
+  if ($("dm-delete")) $("dm-delete").style.display = "none";
+  if ($("dm-user-role-badge")) $("dm-user-role-badge").style.display = "none";
+  if ($("dm-edit-status-badge")) $("dm-edit-status-badge").style.display = "none";
   setNewRoleDropdownOpen(false);
   setCheckerDropdownOpen(false);
   deputeModal.classList.remove("on");
 }
 
-// Attach close click listeners
+// Attach close & delete click listeners
 if ($("dm-close")) $("dm-close").onclick = closeDeputeModal;
 if ($("dm-cancel")) $("dm-cancel").onclick = closeDeputeModal;
+if ($("dm-delete")) {
+  $("dm-delete").onclick = () => {
+    if (!dmEditContext) return;
+    const { employee, row_name } = dmEditContext;
+    closeDeputeModal();
+    deletePendingItem(employee, row_name);
+  };
+}
 
-// dm-submit click: Validates input fields and submits Deputation, Role Update, or Both to checker
+// dm-submit click: Validates input fields and submits (or updates) Deputation, Role Update, or Both
 if ($("dm-submit")) {
   $("dm-submit").onclick = async () => {
+    const isEdit = Boolean(dmEditContext);
     const userId = $("dm-user-id").value;
     const currentSol = $("dm-current-sol").value;
     const deputeSol = $("dm-depute-sol").value.trim();
@@ -2355,7 +2466,7 @@ if ($("dm-submit")) {
         showActionAlert("error", "Validation Failed", "Please fill all required fields: Depute SOL ID, From Date and To Date.");
         return;
       }
-      if (fromDate < todayStr) {
+      if (!isEdit && fromDate < todayStr) {
         showActionAlert("error", "Validation Failed", "From Date cannot be in the past.");
         return;
       }
@@ -2393,7 +2504,7 @@ if ($("dm-submit")) {
 
     const btn = $("dm-submit");
     btn.disabled = true;
-    btn.textContent = "Submitting...";
+    btn.textContent = isEdit ? "Saving..." : "Submitting...";
 
     const postReq = async (url, payload) => {
       const res = await fetch(url, {
@@ -2407,7 +2518,21 @@ if ($("dm-submit")) {
 
     try {
       let res, data, result, failDefault;
-      if (doDep) {
+      if (isEdit) {
+        ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.update_pending_maker_item", {
+          employee: dmEditContext.employee,
+          row_name: dmEditContext.row_name,
+          mode: dmActiveMode,
+          depute_sol_id: doDep ? deputeSol : "",
+          from_date: doDep ? fromDate : "",
+          to_date: doDep ? toDate : "",
+          old_role_id: doRole ? oldRole : "",
+          new_role_id: doRole ? newRole : "",
+          checker_id: checkerId,
+          remarks,
+        }));
+        failDefault = "Failed to update pending request.";
+      } else if (doDep) {
         const depPayload = {
           user_id: userId, current_sol_id: currentSol, depute_sol_id: deputeSol,
           from_date: fromDate, to_date: toDate, checker_id: checkerId, remarks
@@ -2426,16 +2551,18 @@ if ($("dm-submit")) {
         failDefault = "Failed to submit role update request.";
       }
       if (!res.ok || result.status !== "success") {
-        showActionAlert("error", "Submission Failed", parseServerErrorMessage(data, failDefault));
+        showActionAlert("error", isEdit ? "Update Failed" : "Submission Failed", parseServerErrorMessage(data, failDefault));
         return;
       }
       closeDeputeModal();
-      showActionAlert("success", "Request Submitted", result.message || "Request submitted to Checker successfully.");
+      showActionAlert("success", isEdit ? "Request Updated" : "Request Submitted", result.message || (isEdit ? "Pending request updated successfully." : "Request submitted to Checker successfully."));
+      await fetchPendingApprovals();
+      renderPendingList();
     } catch (err) {
       showActionAlert("error", "Network / Submission Error", err.message || "Something went wrong.");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Submit to Checker";
+      btn.textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
     }
   };
 }
@@ -2444,7 +2571,7 @@ if ($("dm-submit")) {
 // Pending Approvals Drawer Logic (for Checker / BOM)
 // ==============================================================================
 let PENDING_CACHE = null;
-let ACTIVE_CHECKER_TAB = CAN_APPROVE_REQUESTS ? "pending" : "active"; // "pending" | "active"
+let ACTIVE_CHECKER_TAB = "pending"; // "pending" | "active"
 
 function updatePendingBadge(pendingCount, activeCount) {
   const badge = $("pending-cnt");
@@ -2460,7 +2587,7 @@ function updatePendingBadge(pendingCount, activeCount) {
 }
 
 function setCheckerTab(tab) {
-  ACTIVE_CHECKER_TAB = (CAN_APPROVE_REQUESTS && tab !== "active") ? "pending" : "active";
+  ACTIVE_CHECKER_TAB = (tab !== "active") ? "pending" : "active";
   if ($("pending-tabs")) {
     $("pending-tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.ptab === ACTIVE_CHECKER_TAB));
   }
@@ -2491,6 +2618,302 @@ if ($("pending-tabs")) {
   });
 }
 
+function formatPrettyTime(dStr) {
+  if (!dStr) return "";
+  const d = new Date(String(dStr).replace(" ", "T"));
+  if (isNaN(d.getTime())) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}d ago`;
+  const diffMon = Math.floor(diffDay / 30);
+  if (diffMon < 12) return `${diffMon}mo ago`;
+  return `${Math.floor(diffMon / 12)}y ago`;
+}
+
+function getPrettyModifiedBadgeHtml(item) {
+  const ts = item.modified || item.maker_datetime || item.creation;
+  const pretty = formatPrettyTime(ts);
+  if (!pretty) return "";
+  return `<span title="Last Modified: ${escapeHtml(formatDateTime(ts))}" style="font-size:11px;color:var(--mute);white-space:nowrap;flex-shrink:0;">${escapeHtml(pretty)}</span>`;
+}
+
+function formatEmpNameHtml(empId, name, empStyle = "font-weight:400;color:var(--mute);font-size:12px;") {
+  const idPart = empId ? `<span style="${empStyle}">(${escapeHtml(empId)})</span>` : "";
+  const namePart = escapeHtml(name || "");
+  return idPart && namePart ? `${idPart} ${namePart}` : (idPart || namePart);
+}
+
+function formatActorLabel(name, empId, rawId) {
+  if (name) return empId ? `(${empId}) ${name}` : name;
+  if (empId) return empId;
+  if (rawId === "Administrator") return "Administrator";
+  return rawId && !String(rawId).includes("@") ? rawId : "";
+}
+
+function isActorCurrentUser(rawId, empId) {
+  if (!CURRENT_USER) return false;
+  if (rawId && rawId === CURRENT_USER) return true;
+  const cuPrefix = String(CURRENT_USER).split("@")[0].replace(/^0+/, "");
+  const eid = String(empId || "").replace(/^0+/, "");
+  return Boolean(cuPrefix && eid && cuPrefix === eid && /^\d+$/.test(eid));
+}
+
+function formatActorDetailsHtml(name, empId, rawId) {
+  const label = formatActorLabel(name, empId, rawId);
+  if (!label) return "";
+  const isYou = isActorCurrentUser(rawId, empId);
+  const youBadge = isYou ? ` <span style="color:var(--acc);font-weight:700;">(You)</span>` : "";
+  return `<b style="color:var(--ink);">${escapeHtml(label)}</b>${youBadge}`;
+}
+
+function buildActorLinesHtml(item, isActive, variant = "web") {
+  const makerHtml = formatActorDetailsHtml(item.maker_name, item.maker_emp_id, item.maker_id);
+  const checkerDetails = formatActorDetailsHtml(item.checker_name, item.checker_emp_id, item.checker_id);
+  const isApproved = isActive || (item.status && item.status !== "Pending Checker Approval");
+  const actionTime = isApproved && item.checker_datetime ? formatDateTime(item.checker_datetime) : "";
+
+  let checkerHtml = "";
+  if (checkerDetails) {
+    const statusSuffix = !isApproved
+      ? ` <span style="font-style:italic;color:#b45309;font-weight:600;">(Awaiting Approval)</span>`
+      : (actionTime ? ` <span style="color:#4b5563;font-weight:500;">· ${escapeHtml(actionTime)}</span>` : "");
+    checkerHtml = `${checkerDetails}${statusSuffix}`;
+  } else if (!isApproved) {
+    checkerHtml = `<span style="font-style:italic;color:#4b5563;">Awaiting Checker Approval</span>`;
+  } else if (actionTime) {
+    checkerHtml = `<span style="color:#4b5563;font-weight:500;">${escapeHtml(actionTime)}</span>`;
+  }
+
+  if (!makerHtml && !checkerHtml) return "";
+  const lines = [];
+  const lblStyle = "color:#374151;font-weight:600;";
+  if (makerHtml) lines.push(`<div><span style="${lblStyle}">Maker:</span> ${makerHtml}</div>`);
+  if (checkerHtml) lines.push(`<div><span style="${lblStyle}">Checker:</span> ${checkerHtml}</div>`);
+
+  if (variant === "mobile") {
+    return `<div class="m-row-sub" style="margin-top:4px;font-size:9.5px;display:flex;flex-direction:column;gap:2px;color:#374151;">${lines.join("")}</div>`;
+  }
+  if (variant === "drawer") {
+    return `<div style="display:flex;flex-direction:column;gap:2px;font-size:9px;color:#374151;">${lines.join("")}</div>`;
+  }
+  return `<div class="wr-meta" style="flex-direction:column;gap:2px;margin-top:6px;font-size:10px;color:#374151;">${lines.join("")}</div>`;
+}
+
+const AVATAR_PALETTE = [
+  { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+  { bg: "#f5f3ff", color: "#6d28d9", border: "#ddd6fe" },
+  { bg: "#fdf2f8", color: "#be185d", border: "#fbcfe8" },
+  { bg: "#ecfeff", color: "#0e7490", border: "#a5f3fc" },
+  { bg: "#f0fdfa", color: "#0f766e", border: "#99f6e4" },
+  { bg: "#fff7ed", color: "#c2410c", border: "#fed7aa" },
+  { bg: "#fefce8", color: "#a16207", border: "#fde047" },
+  { bg: "#f0fdf4", color: "#15803d", border: "#bbf7d0" },
+  { bg: "#eef2ff", color: "#4338ca", border: "#c7d2fe" },
+  { bg: "#fff1f2", color: "#be123c", border: "#fecdd3" },
+];
+
+function getShuffledAvatarPalette() {
+  const arr = AVATAR_PALETTE.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getAvatarStyleFromPalette(palette, idx) {
+  const c = palette[idx % palette.length];
+  return `background:${c.bg};color:${c.color};border-color:${c.border};`;
+}
+
+function getRemainingReverseDaysBadgeHtml(item, isDep, isActive) {
+  if (!isDep || !item.to_date) return "";
+  const parts = String(item.to_date).slice(0, 10).split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return "";
+  const revDate = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+  if (isNaN(revDate.getTime())) return "";
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((revDate - today) / 86400000);
+  const revText = formatDate(revDate);
+  let label, bg, color, border;
+  if (diffDays <= 0) {
+    label = "Reversing today";
+    bg = "#fef2f2"; color = "#dc2626"; border = "#fecaca";
+  } else if (diffDays <= 3) {
+    label = `${diffDays} day${diffDays === 1 ? "" : "s"} left`;
+    bg = "#fffbeb"; color = "#b45309"; border = "#fde68a";
+  } else {
+    label = `${diffDays} days left`;
+    bg = "#f0fdf4"; color = "#15803d"; border = "#bbf7d0";
+  }
+  return `<span title="Auto-reverses on ${escapeHtml(revText)} 12:00 AM" style="display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;background:${bg};color:${color};border:1px solid ${border};margin-left:6px;white-space:nowrap;">${escapeHtml(label)}</span>`;
+}
+
+(function scheduleMidnightReverseCounterRefresh() {
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+  setTimeout(() => {
+    if (typeof renderPendingList === "function") renderPendingList();
+    scheduleMidnightReverseCounterRefresh();
+  }, Math.max(1000, nextMidnight.getTime() - now.getTime()));
+})();
+
+function resolveItemRole(item) {
+  if (!item) return { hasChange: false, oldRole: "", newRole: "", label: "" };
+  const oldR = String(item.old_role_id || "").trim();
+  const newR = String(item.new_role_id || "").trim();
+  if (newR && newR !== oldR) {
+    return { hasChange: true, oldRole: oldR || "N/A", newRole: newR, label: `${oldR || "N/A"} → ${newR}` };
+  }
+  const empDigits = String(item.employee || "").replace(/^0+/, "");
+  const uObj = ALL_USERS.find(x =>
+    (item.user_id && x.user_id === item.user_id) ||
+    (item.employee && x.emp_id === item.employee) ||
+    (empDigits && String(x.user_id || "").replace(/^[^\d]*0*/, "") === empDigits)
+  );
+  const single = String(newR || oldR || item.user_role || (uObj && uObj.role_id) || "").trim();
+  return { hasChange: false, oldRole: single, newRole: "", label: single };
+}
+
+function filterRequestsByQuery(list, q) {
+  const clean = String(q || "").trim().toLowerCase();
+  if (!clean) return list;
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  return list.filter(it => {
+    const roleInfo = resolveItemRole(it);
+    const hay = [
+      it.employee_name,
+      it.employee,
+      it.user_id,
+      it.current_sol_id,
+      it.depute_sol_id,
+      it.current_branch_name,
+      it.depute_branch_name,
+      it.action_type,
+      it.status,
+      it.old_role_id,
+      it.new_role_id,
+      it.user_role,
+      roleInfo.label,
+      roleInfo.oldRole,
+      roleInfo.newRole,
+      it.old_work_class,
+      it.new_work_class,
+      it.maker_name,
+      it.maker_emp_id,
+      it.maker_id,
+      it.maker_designation,
+      it.checker_name,
+      it.checker_emp_id,
+      it.checker_id,
+      it.checker_designation,
+      it.from_date,
+      it.to_date,
+      it.from_date ? formatShortDate(it.from_date) : "",
+      it.to_date ? formatShortDate(it.to_date) : "",
+      it.from_date ? formatDate(it.from_date) : "",
+      it.to_date ? formatDate(it.to_date) : "",
+      it.remarks,
+      it.checker_remarks,
+    ].map(v => String(v || "")).join(" ").toLowerCase();
+    return tokens.every(tok => hay.includes(tok));
+  });
+}
+
+function buildFlowTrackerHtml(fromText, toText, extraStyle = "", extraClass = "") {
+  const fromStr = String(fromText || "N/A");
+  const toStr = String(toText || "N/A");
+  const cls = extraClass ? `dep-flow ${extraClass}` : "dep-flow";
+  const st = extraStyle ? ` style="${extraStyle}"` : "";
+  return `<div class="${cls}"${st} title="${escapeHtml(fromStr)} → ${escapeHtml(toStr)}"><span class="dep-flow-sol">${escapeHtml(fromStr)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(toStr)}</span></div>`;
+}
+
+function formatActionBadgeLabel(actionType) {
+  const raw = String(actionType || "Deputation").trim();
+  if (raw === "Role & Work Class Update" || raw === "Work Class Update") return "Role Update";
+  return raw || "Deputation";
+}
+
+function buildRequestBadgeHtml(actionType, isActive, variant = "web") {
+  const label = escapeHtml(formatActionBadgeLabel(actionType));
+  if (variant === "mobile") {
+    return `<span class="m-badge ${isActive ? "green" : "amber"}">${label}</span>`;
+  }
+  if (variant === "drawer") {
+    const style = isActive
+      ? "font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;"
+      : "font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;";
+    return `<span style="${style}">${label}</span>`;
+  }
+  const style = isActive
+    ? "padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;"
+    : "padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;";
+  return `<span class="m-badge ${isActive ? "green" : "amber"}" style="${style}">${label}</span>`;
+}
+
+function getAutoReverseDateText(toDateStr) {
+  if (!toDateStr) return "";
+  const parts = String(toDateStr).slice(0, 10).split("-").map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return "";
+  const d = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+  return isNaN(d.getTime()) ? "" : formatDate(d);
+}
+
+function getAutoReverseNoteHtml(item, isDep) {
+  if (!isDep || !item.to_date) return "";
+  const revDate = getAutoReverseDateText(item.to_date);
+  if (!revDate) return "";
+  const baseBranch = item.current_branch_name
+    ? `${item.current_branch_name} - SOL ${item.current_sol_id || "N/A"}`
+    : `SOL ${item.current_sol_id || "N/A"}`;
+  return `<div style="font-size:11.5px;color:#dc2626;font-weight:500;margin-top:4px;line-height:1.4;">On date <b>${escapeHtml(revDate)} 12:00 AM</b>, this record will be auto-reversed to base branch (${escapeHtml(baseBranch)}).</div>`;
+}
+
+function isMakerPendingEditable(item, isActive) {
+  return Boolean(!isActive && CAN_CREATE_DEPUTATION && CURRENT_USER && item.maker_id === CURRENT_USER);
+}
+
+function getCheckerActionButtons(item, isActive, variant = "web") {
+  const canCheckerAct = Boolean(CAN_APPROVE_REQUESTS && (isActive || !CURRENT_USER || item.maker_id !== CURRENT_USER));
+  if (!canCheckerAct) return "";
+  const emp = escapeHtml(item.employee);
+  const row = escapeHtml(item.row_name);
+  if (variant === "mobile") {
+    return isActive
+      ? `<button class="m-btn amber-outline" onclick="reversePendingItem('${emp}','${row}')">Reverse</button>
+         <button class="m-btn blue-outline" onclick="extendPendingItem('${emp}','${row}')">Extend</button>`
+      : `<button class="m-btn danger-outline" onclick="rejectPendingItem('${emp}','${row}')">Reject</button>
+         <button class="m-btn primary" onclick="approvePendingItem('${emp}','${row}')">Approve</button>`;
+  }
+  const revBg = variant === "drawer" ? "#fef3c7;border-color:#f59e0b;font-weight:600;padding:5px 14px" : "#fffbeb;border-color:#fde68a;padding:5px 12px";
+  return isActive
+    ? `<button class="btn-cancel" style="font-size:12px;color:#b45309;background:${revBg};" onclick="reversePendingItem('${emp}','${row}')">Reverse${variant === "drawer" ? " Deputation" : ""}</button>
+       <button class="btn-update" style="padding:5px ${variant === "drawer" ? 14 : 12}px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${emp}','${row}')">Extend</button>`
+    : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${emp}','${row}')">Reject</button>
+       <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${emp}','${row}')">Approve</button>`;
+}
+
+function editPendingItem(employee, rowName) {
+  const list = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+  const item = list.find(x => x.employee === employee && x.row_name === rowName);
+  if (!item) return;
+  const act = item.action_type || "Deputation";
+  const mode = act === "Deputation & Role Update" ? "both" : (act.includes("Role") || act.includes("Work Class") ? "role" : "deputation");
+  const uObj = ALL_USERS.find(x => x.emp_id === item.employee) || {};
+  const finUid = uObj.user_id || (!String(item.user_id || "").includes("@") ? item.user_id : "") || item.employee;
+  openDeputeModal(finUid, item.employee_name || item.employee, item.current_sol_id, item.old_role_id || item.user_role || "", mode, true, item);
+}
+
+function deletePendingItem(employee, rowName) {
+  openCheckerActionModal("delete", employee, rowName);
+}
+
 function renderPendingList() {
   if (typeof renderMobileRequestsList === "function") renderMobileRequestsList();
   if (typeof renderWebRequestsList === "function") renderWebRequestsList();
@@ -2509,46 +2932,45 @@ function renderPendingList() {
   container.innerHTML = list.map(item => {
     const actionType = item.action_type || "Deputation";
     const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
-    const hasRoleChange = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
+    const roleInfo = resolveItemRole(item);
     const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
     const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
-    const roleLine = hasRoleChange
-      ? `<div${isDeputation ? ' style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;"' : ''}>Role: <b>${escapeHtml(item.old_role_id || "N/A")}</b> → <b style="color:var(--acc);">${escapeHtml(item.new_role_id)}</b></div>`
-      : "";
+    const roleLine = roleInfo.hasChange
+      ? `<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#374151;font-weight:600;"><span style="flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "width:fit-content;max-width:calc(100% - 42px);min-width:min(155px,calc(100% - 42px));margin-top:0;", "sm")}</div>`
+      : (roleInfo.label
+        ? `<div style="font-size:12px;color:#374151;font-weight:600;">Role: <span>${escapeHtml(roleInfo.label)}</span></div>`
+        : "");
+    const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDeputation, isActiveTab);
     const bodyDetails = isDeputation
       ? `<div>${isActiveTab ? "Base SOL" : "Current SOL"}: <b>${escapeHtml(curBranch)}</b></div>
          <div>Depute SOL: <b style="color:var(--acc);">${escapeHtml(depBranch)}</b></div>
-         <div style="display:flex;gap:16px;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
-           <div>From: <b>${escapeHtml(formatDate(item.from_date))}</b></div>
-           <div>To: <b>${escapeHtml(formatDate(item.to_date))}</b></div>
-         </div>
-         ${roleLine}`
-      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>${roleLine}`;
+         <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
+           <div>From: <span style="color:#374151;font-weight:600;">${escapeHtml(formatDate(item.from_date))}</span></div>
+           <div>To: <span style="color:#374151;font-weight:600;">${escapeHtml(formatDate(item.to_date))}</span>${remDaysBadge}</div>
+         </div>`
+      : `<div>Branch / SOL: <b>${escapeHtml(curBranch)}</b></div>`;
+    const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
+    const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
+    const prettyModHtml = getPrettyModifiedBadgeHtml(item);
+    const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
+    const actorLinesHtml = buildActorLinesHtml(item, isActiveTab, "drawer");
 
     return `
-    <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;">
+    <div class="u${isMakerEditable ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
+          <span style="font-size:12.5px;font-weight:700;color:var(--ink);margin-right:4px;">(${escapeHtml(item.employee)})</span>
           <span style="font-weight:700;font-size:14px;color:var(--ink);">${escapeHtml(item.employee_name || item.user_id)}</span>
-          <span style="font-size:12px;color:var(--mute);margin-left:4px;">(${escapeHtml(item.employee)})</span>
         </div>
-        ${isActiveTab
-          ? '<span style="font-size:11px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:6px;font-weight:700;">Active</span>'
-          : `<span style="font-size:11px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:6px;font-weight:700;">${escapeHtml(actionType)} · Pending</span>`}
+        ${buildRequestBadgeHtml(actionType, isActiveTab, "drawer")}
       </div>
+      ${roleLine}
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
         ${bodyDetails}
       </div>
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
-      <div style="font-size:11px;color:var(--mute);">Maker: <b>${escapeHtml(item.maker_name ? `${item.maker_name} (${item.maker_emp_id || item.maker_id})` : item.maker_id)}</b></div>
-      ${isActiveTab && item.checker_id ? `<div style="font-size:11px;color:var(--mute);">Approved By: <b>${escapeHtml(item.checker_name ? `${item.checker_name} (${item.checker_emp_id || item.checker_id})` : item.checker_id)}</b></div>` : ''}
-      <div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">
-        ${isActiveTab
-          ? `<button class="btn-cancel" style="padding:5px 14px;font-size:12px;background:#fef3c7;color:#b45309;border-color:#f59e0b;font-weight:600;" onclick="reversePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reverse Deputation</button>
-             <button class="btn-update" style="padding:5px 14px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Extend</button>`
-          : `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Reject</button>
-             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}', '${escapeHtml(item.row_name)}')">Approve</button>`}
-      </div>
+      ${(actorLinesHtml || prettyModHtml) ? `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">${actorLinesHtml || '<span></span>'}${prettyModHtml}</div>` : ''}
+      ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
     </div>`;
   }).join("");
 }
@@ -2631,6 +3053,21 @@ const CHECKER_ACTION_CONFIG = {
     failTitle: "Extension Failed",
     valMsg: "Extension remarks are mandatory.",
     note: '<div style="margin-top:6px;font-size:11.5px;color:#1d4ed8;font-weight:600;">Deputation validity (To Date) will be updated immediately.</div>'
+  },
+  delete: {
+    title: "Delete Pending Request",
+    color: "#b91c1c",
+    label: "",
+    placeholder: "",
+    btnText: "Confirm & Delete",
+    busyText: "Deleting...",
+    btnBg: "#dc2626",
+    endpoint: "/api/method/banking_api.www.finuser.delete_pending_maker_item",
+    successTitle: "Request Deleted",
+    failTitle: "Deletion Failed",
+    valMsg: "",
+    skipRemarks: true,
+    note: '<div style="margin-top:6px;font-size:11.5px;color:#b91c1c;font-weight:600;">This pending request will be permanently deleted before Checker action.</div>'
   }
 };
 
@@ -2660,6 +3097,8 @@ function openCheckerActionModal(action, employee, rowName) {
   remarksLabel.textContent = cfg.label;
   remarksInput.placeholder = cfg.placeholder;
   remarksInput.value = "";
+  const remarksWrap = remarksInput.closest(".dm-field");
+  if (remarksWrap) remarksWrap.style.display = cfg.skipRemarks ? "none" : "block";
 
   if (extendWrap && newToInput) {
     if (action === "extend") {
@@ -2683,20 +3122,21 @@ function openCheckerActionModal(action, employee, rowName) {
   const actionType = item.action_type || "Deputation";
   const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
   const isCombined = actionType === "Deputation & Role Update";
-  if ((action === "approve" || action === "reject") && actionType !== "Deputation") {
-    title.textContent = action === "approve" ? `Approve ${actionType}` : `Reject ${actionType}`;
+  if ((action === "approve" || action === "reject" || action === "delete") && actionType !== "Deputation") {
+    title.textContent = action === "approve" ? `Approve ${actionType}` : (action === "reject" ? `Reject ${actionType}` : `Delete ${actionType}`);
   }
 
-  const empName = item.employee_name ? `${item.employee_name} (${item.employee || ''})` : (item.user_id || employee);
+  const empName = item.employee ? `(${item.employee}) ${item.employee_name || ''}` : (item.employee_name || item.user_id || employee);
   const curSol = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || 'N/A');
   const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
-  const roleDiffLine = (item.new_role_id && item.new_role_id !== item.old_role_id)
-    ? `<div><b>Role:</b> ${escapeHtml(item.old_role_id || 'N/A')} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(item.new_role_id)}</span></div>`
-    : '';
+  const roleInfo = resolveItemRole(item);
+  const roleDiffLine = roleInfo.hasChange
+    ? `<div><b>Role:</b> ${escapeHtml(roleInfo.oldRole)} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(roleInfo.newRole)}</span></div>`
+    : (roleInfo.label ? `<div><b>Role:</b> ${escapeHtml(roleInfo.label)}</div>` : "");
   const routeLine = isDeputation
     ? (action === "reverse"
-        ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>`
-        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${action === "approve" || action === "reject" ? roleDiffLine : ""}`)
+        ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>${roleDiffLine}`
+        : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${roleDiffLine}`)
     : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>${roleDiffLine}`;
   const durationLine = isDeputation
     ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
@@ -2707,17 +3147,30 @@ function openCheckerActionModal(action, employee, rowName) {
       ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
       : cfg.note);
 
+  const autoRevNote = (isDeputation && action !== "reverse")
+    ? getAutoReverseNoteHtml(item, true)
+    : "";
+
   summary.innerHTML = `
     <div><b>User:</b> ${escapeHtml(empName)}</div>
     ${routeLine}
     ${durationLine}
     ${noteHtml}
+    <div id="cam-auto-rev-note">${autoRevNote}</div>
   `;
+
+  if (action === "extend" && newToInput) {
+    newToInput.oninput = () => {
+      const box = $("cam-auto-rev-note");
+      if (!box) return;
+      box.innerHTML = getAutoReverseNoteHtml({ ...item, to_date: newToInput.value || item.to_date }, true);
+    };
+  }
 
   checkerActionModal.style.display = "flex";
   setTimeout(() => {
     if (action === "extend" && newToInput) newToInput.focus();
-    else if (remarksInput) remarksInput.focus();
+    else if (!cfg.skipRemarks && remarksInput) remarksInput.focus();
   }, 50);
 }
 
@@ -2740,7 +3193,7 @@ if ($("cam-confirm-btn")) {
       }
     }
 
-    if (!remarks) {
+    if (!cfg.skipRemarks && !remarks) {
       showActionAlert("error", "Validation Failed", cfg.valMsg);
       return;
     }
@@ -2750,7 +3203,7 @@ if ($("cam-confirm-btn")) {
     btn.textContent = cfg.busyText;
 
     try {
-      const payload = { employee: employee, row_name: rowName, remarks: remarks };
+      const payload = cfg.skipRemarks ? { employee: employee, row_name: rowName } : { employee: employee, row_name: rowName, remarks: remarks };
       if (action === "extend") payload.new_to_date = newToDate;
 
       const res = await fetch(cfg.endpoint, {
@@ -2809,20 +3262,22 @@ function closePendingDrawer() {
 
 if ($("x-pending")) $("x-pending").onclick = closePendingDrawer;
 
-if ($("btn-pending")) {
+if (CAN_APPROVE_REQUESTS || CAN_CREATE_DEPUTATION) {
   fetchPendingApprovals();
-  $("btn-pending").onclick = async () => {
-    closeBranchDrawer();
-    if (typeof closeResignedDrawer === "function") closeResignedDrawer();
-    if (typeof closeMissingDrawer === "function") closeMissingDrawer();
-    ovPending.classList.add("on");
-    document.body.classList.add("dr");
-    await fetchPendingApprovals();
-    if ((PENDING_CACHE.total || 0) === 0 && (PENDING_CACHE.active_total || 0) > 0) {
-      setCheckerTab("active");
-    }
-    renderPendingList();
-  };
+}
+
+async function openPendingDrawer() {
+  if (!ovPending) return;
+  closeBranchDrawer();
+  if (typeof closeResignedDrawer === "function") closeResignedDrawer();
+  if (typeof closeMissingDrawer === "function") closeMissingDrawer();
+  ovPending.classList.add("on");
+  document.body.classList.add("dr");
+  await fetchPendingApprovals();
+  if ((PENDING_CACHE.total || 0) === 0 && (PENDING_CACHE.active_total || 0) > 0) {
+    setCheckerTab("active");
+  }
+  renderPendingList();
 }
 
 // ==============================================================================
@@ -2861,7 +3316,7 @@ if ($("um-history-btn")) {
   }
 });
 
-async function openHistoryModal(userId, userName) {
+async function openHistoryModal(userId, userName, focusRowName = "") {
   if (!historyModal) return;
   $("hm-user-name").textContent = userName ? `${userName} (${userId})` : userId;
   $("hm-content").innerHTML = `<div style="text-align:center;color:var(--mute);padding:24px 0;">Loading history...</div>`;
@@ -2872,6 +3327,9 @@ async function openHistoryModal(userId, userName) {
     const res = await fetch(`/api/method/banking_api.www.finuser.get_user_history?user_id=${encodeURIComponent(userId)}`);
     const data = await res.json();
     const result = data.message || {};
+    if (result.user && result.user.employee_name) {
+      $("hm-user-name").textContent = `${result.user.employee_name} (${result.user.employee || userId})`;
+    }
     const history = result.history || [];
     $("hm-total-cnt").textContent = `${history.length} record${history.length === 1 ? '' : 's'}`;
 
@@ -2918,8 +3376,10 @@ async function openHistoryModal(userId, userName) {
            ${roleWcHtml}
            <div style="border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">Created: <b>${escapeHtml(formatDateTime(item.maker_datetime || item.creation))}</b></div>`;
 
+      const isFocused = Boolean(focusRowName && item.row_name === focusRowName);
+      const cardBorder = isFocused ? "border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(13,148,136,.15);" : "border:1px solid var(--line);";
       return `
-        <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+        <div data-row-name="${escapeHtml(item.row_name || '')}" style="background:var(--bg);${cardBorder}border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-weight:700;font-size:13px;color:var(--ink);">${escapeHtml(actionType)}</span>
             <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${statusBg};color:${statusColor};">
@@ -2973,6 +3433,10 @@ async function openHistoryModal(userId, userName) {
         </div>
       `;
     }).join("");
+    if (focusRowName) {
+      const targetCard = $("hm-content").querySelector(`[data-row-name="${CSS.escape(focusRowName)}"]`);
+      if (targetCard) setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    }
   } catch (err) {
     $("hm-content").innerHTML = `<div style="color:#dc2626;text-align:center;padding:20px;">Failed to load history: ${escapeHtml(err.message)}</div>`;
   }
@@ -2991,13 +3455,6 @@ addEventListener("keydown", e => {
   }
 });
 
-// Auto-open branch drawer in split-mode for restricted BM / BOM (desktop only)
-if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
-  document.body.classList.add("split-mode");
-  const defaultBranch = BRANCHES[0].code;
-  open(defaultBranch);
-}
-
 // ==============================================================================
 // Frappe UI MobileShell Controller
 // ==============================================================================
@@ -3007,8 +3464,17 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
 
   const hasRequestsTab = Boolean($("mob-requests-view"));
   let mobNavTab = hasRequestsTab ? "requests" : "users";
-  let mobReqSub = CAN_APPROVE_REQUESTS ? "pending" : "active";
+  let mobReqSub = "pending";
   let mobUserSub = "users";
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("finuser_mob_reload_state") || "null");
+    sessionStorage.removeItem("finuser_mob_reload_state");
+    if (saved) {
+      if (saved.mobNavTab && (saved.mobNavTab !== "requests" || hasRequestsTab)) mobNavTab = saved.mobNavTab;
+      if (saved.mobReqSub) mobReqSub = saved.mobReqSub;
+      if (saved.mobUserSub) mobUserSub = saved.mobUserSub;
+    }
+  } catch (e) {}
   let mobQuery = "";
   let mobUsersLimit = 80;
 
@@ -3053,68 +3519,58 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
     updateMobileHeader();
 
     const isActive = mobReqSub === "active";
-    let items = isActive ? aList : pList;
-    if (mobQuery) {
-      const q = mobQuery.toLowerCase();
-      items = items.filter(it =>
-        String(it.employee_name || "").toLowerCase().includes(q) ||
-        String(it.employee || "").toLowerCase().includes(q) ||
-        String(it.user_id || "").toLowerCase().includes(q) ||
-        String(it.current_sol_id || "").toLowerCase().includes(q) ||
-        String(it.depute_sol_id || "").toLowerCase().includes(q) ||
-        String(it.current_branch_name || "").toLowerCase().includes(q) ||
-        String(it.depute_branch_name || "").toLowerCase().includes(q)
-      );
-    }
+    const items = filterRequestsByQuery(isActive ? aList : pList, mobQuery);
 
     if (!items.length) {
       listEl.innerHTML = `<div class="m-empty">${isActive ? "No active deputations found." : "No pending approval requests."}</div>`;
       return;
     }
 
-    listEl.innerHTML = items.map(item => {
+    const avPalette = getShuffledAvatarPalette();
+    listEl.innerHTML = items.map((item, idx) => {
       const actionType = item.action_type || "Deputation";
       const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
-      const hasRole = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
-      const name = item.employee_name || item.user_id || item.employee;
+      const roleInfo = resolveItemRole(item);
+      const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
       const curSol = item.current_sol_id || "N/A";
       const depSol = item.depute_sol_id || "N/A";
-      const solLine = isDep
-        ? `${escapeHtml(item.employee || item.user_id)}`
-        : `${escapeHtml(item.employee || item.user_id)} · SOL ${escapeHtml(curSol)}`;
       const depFlowHtml = isDep
-        ? `<div class="dep-flow"><span class="dep-flow-sol">${escapeHtml(curSol)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depSol)}</span></div>`
+        ? buildFlowTrackerHtml(curSol, depSol, "flex:1;min-width:0;margin-top:0;")
         : "";
-      const dateLine = isDep
-        ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>`
+      const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
+      const topDateLine = isDep
+        ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item" style="font-weight:600;color:#374151;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>`
         : "";
-      const roleLine = hasRole
-        ? `<span class="m-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</span>`
-        : "";
-      const badgeHtml = isActive
-        ? `<span class="m-badge green">Active</span>`
-        : `<span class="m-badge amber">${escapeHtml(actionType === "Deputation" ? "Pending" : actionType)}</span>`;
-
-      const actionsHtml = isActive
-        ? `<button class="m-btn amber-outline" onclick="reversePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reverse</button>
-           <button class="m-btn blue-outline" onclick="extendPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Extend</button>`
-        : (CAN_APPROVE_REQUESTS
-          ? `<button class="m-btn danger-outline" onclick="rejectPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reject</button>
-             <button class="m-btn primary" onclick="approvePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Approve</button>`
+      const prettyModHtml = getPrettyModifiedBadgeHtml(item);
+      const showPrettyOnRole = !isDep && roleInfo.hasChange;
+      const roleLine = roleInfo.hasChange
+        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><span style="font-size:11.5px;color:#374151;font-weight:600;flex-shrink:0;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "width:fit-content;max-width:calc(100% - 96px);min-width:min(145px,calc(100% - 96px));margin-top:0;", "sm")}${showPrettyOnRole ? prettyModHtml : ""}</div>`
+        : (roleInfo.label
+          ? `<div class="m-row-meta" style="margin-top:3px;"><span class="m-meta-item" style="font-weight:600;color:#374151;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${escapeHtml(roleInfo.label)}</span></div>`
           : "");
+      const badgeHtml = buildRequestBadgeHtml(actionType, isActive, "mobile");
+
+      const isMakerEditable = isMakerPendingEditable(item, isActive);
+      const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
+      const actorLinesHtml = buildActorLinesHtml(item, isActive, "mobile");
+      const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
+      const trackerRowHtml = isDep
+        ? `<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">${depFlowHtml}${prettyModHtml}</div>`
+        : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;">${subBranchLine}${showPrettyOnRole ? "" : prettyModHtml}</div>`;
+      const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"` : "";
 
       return `
-      <div class="m-row">
-        <div class="m-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
+      <div class="m-row${isMakerEditable ? " clickable" : ""}"${rowClickAttrs}>
+        <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
         <div class="m-row-main">
           <div class="m-row-top">
-            <div class="m-row-title">${escapeHtml(name)}</div>
+            <div class="m-row-title">${formatEmpNameHtml(item.employee, name, "font-weight:700;color:var(--ink);font-size:13px;")}</div>
             ${badgeHtml}
           </div>
-          <div class="m-row-sub">${solLine}</div>
-          ${depFlowHtml}
-          ${(dateLine || roleLine) ? `<div class="m-row-meta">${dateLine}${roleLine}</div>` : ""}
-          ${item.maker_name || item.maker_id ? `<div class="m-row-sub" style="margin-top:4px;font-size:11.5px;">Maker: ${escapeHtml(item.maker_name || item.maker_id)}</div>` : ""}
+          ${roleLine}
+          ${topDateLine}
+          ${trackerRowHtml}
+          ${actorLinesHtml}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
         </div>
       </div>`;
@@ -3281,8 +3737,8 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
     });
   }
 
-  if ($("m-btn-resigned") && $("btn-resigned")) {
-    $("m-btn-resigned").addEventListener("click", () => $("btn-resigned").click());
+  if ($("m-btn-resigned") && ovResigned) {
+    $("m-btn-resigned").addEventListener("click", () => openResignedDrawer());
   }
 
   let toastTimer;
@@ -3296,15 +3752,15 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
   }
 
   if ($("m-btn-refresh")) {
-    $("m-btn-refresh").addEventListener("click", async () => {
+    $("m-btn-refresh").addEventListener("click", () => {
       const btn = $("m-btn-refresh");
+      btn.disabled = true;
       btn.classList.add("m-spin");
-      if (typeof fetchPendingApprovals === "function") await fetchPendingApprovals();
-      if (mobNavTab === "users") renderMobileUsersList();
-      setTimeout(() => {
-        btn.classList.remove("m-spin");
-        showMobileToast("Updated");
-      }, 300);
+      showMobileToast("Refreshing...");
+      try {
+        sessionStorage.setItem("finuser_mob_reload_state", JSON.stringify({ mobNavTab, mobReqSub, mobUserSub }));
+      } catch (e) {}
+      window.location.reload();
     });
   }
 
@@ -3323,6 +3779,7 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       eligible = eligible.filter(u =>
         String(u.name || "").toLowerCase().includes(q) ||
         String(u.user_id || "").toLowerCase().includes(q) ||
+        String(u.emp_id || "").toLowerCase().includes(q) ||
         String(u.sol_id || "").toLowerCase().includes(q) ||
         String(u.branch_name || "").toLowerCase().includes(q)
       );
@@ -3370,7 +3827,6 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       if ($("m-pick-q")) $("m-pick-q").value = "";
       renderPickUsers("");
       pickModal.classList.add("on");
-      setTimeout(() => { if ($("m-pick-q")) $("m-pick-q").focus(); }, 80);
     });
     if ($("m-pick-close")) $("m-pick-close").addEventListener("click", () => pickModal.classList.remove("on"));
     pickModal.addEventListener("click", e => { if (e.target === pickModal) pickModal.classList.remove("on"); });
@@ -3455,6 +3911,21 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
         daysPill.classList.remove("pop");
       }
     }
+    const autoRevBox = $("dm-auto-rev-note");
+    if (autoRevBox) {
+      const isDepMode = dmActiveMode === "deputation" || dmActiveMode === "both";
+      const curSolVal = $("dm-current-sol") ? $("dm-current-sol").value.trim() : "";
+      const curBrObj = curSolVal ? ALL_SAHAYOG_BRANCHES.find(b => String(b.code).trim() === curSolVal) : null;
+      const html = (isDepMode && tVal && (!fVal || tVal >= fVal))
+        ? getAutoReverseNoteHtml({
+            to_date: tVal,
+            current_sol_id: curSolVal,
+            current_branch_name: curBrObj ? curBrObj.name : ""
+          }, true)
+        : "";
+      autoRevBox.innerHTML = html;
+      autoRevBox.style.display = html ? "block" : "none";
+    }
   };
 
   if ($("dm-from-date") && $("dm-to-date")) {
@@ -3483,9 +3954,15 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
     syncDmDateDisplays();
   }
 
-  // Initial render
-  renderMobileRequestsList();
-  renderMobileUsersList();
+  // Initial render (restores saved tab state after refresh if present)
+  if ($("m-req-tabs")) {
+    $("m-req-tabs").querySelectorAll("[data-mreq]").forEach(b => b.classList.toggle("on", b.dataset.mreq === mobReqSub));
+  }
+  if ($("m-user-tabs")) {
+    $("m-user-tabs").querySelectorAll("[data-muser]").forEach(b => b.classList.toggle("on", b.dataset.muser === mobUserSub));
+  }
+  switchMobileNav(mobNavTab);
+  if (mobNavTab === "requests") renderMobileUsersList();
 })();
 
 // ==============================================================================
@@ -3496,13 +3973,80 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
   if (!sidebar) return;
 
   let webNav = "users";
-  let webReqSub = CAN_APPROVE_REQUESTS ? "pending" : "active";
-  let webReqQ = "";
+  window.isWebRequestsActive = () => webNav === "requests";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
+  if ($("ws-br-badge")) $("ws-br-badge").textContent = BRANCHES.length;
+
+  window.setWebNavHighlight = function(nav) {
+    sidebar.querySelectorAll("[data-wnav]").forEach(b => b.classList.toggle("on", b.dataset.wnav === nav));
+  };
+  window.syncWebNavHighlight = function() {
+    setWebNavHighlight(webNav);
+  };
 
   function initials(name) {
     return String(name || "U").trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
+  }
+
+  function buildWebRequestCard(item, idx, isActive, avPalette) {
+    const actionType = item.action_type || "Deputation";
+    const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
+    const roleInfo = resolveItemRole(item);
+    const name = item.employee_name || item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : "");
+    const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
+    const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
+    const badge = buildRequestBadgeHtml(actionType, isActive, "web");
+    const isMakerEditable = isMakerPendingEditable(item, isActive);
+    const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
+    const prettyModHtml = getPrettyModifiedBadgeHtml(item);
+    const actorLinesHtml = buildActorLinesHtml(item, isActive, "web");
+    const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
+    const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span style="display:inline-flex;align-items:center;flex-wrap:wrap;font-weight:600;color:#374151;">${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
+    const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
+
+    const showPrettyOnRole = !isDep && roleInfo.hasChange;
+    const roleLineHtml = roleInfo.hasChange
+      ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;gap:${showPrettyOnRole ? 16 : 6}px;flex-wrap:nowrap;"><div style="display:flex;align-items:center;gap:6px;min-width:0;max-width:${showPrettyOnRole ? "calc(100% - 76px)" : "100%"};"><span style="flex-shrink:0;font-weight:600;color:#374151;">Role:</span>${buildFlowTrackerHtml(roleInfo.oldRole, roleInfo.newRole, "width:fit-content;max-width:calc(100% - 42px);min-width:min(155px,calc(100% - 42px));margin-top:0;", "sm")}</div>${showPrettyOnRole ? prettyModHtml : ""}</div>`
+      : (roleInfo.label ? `<div class="wr-meta" style="margin-top:3px;margin-bottom:2px;"><span style="color:#374151;font-weight:600;">Role: <span>${escapeHtml(roleInfo.label)}</span></span></div>` : "");
+    const branchFlowHtml = isDep
+      ? buildFlowTrackerHtml(curBranch, depBranch, "width:fit-content;max-width:calc(100% - 76px);min-width:min(240px,calc(100% - 76px));margin-top:0;")
+      : `<span>SOL: ${escapeHtml(curBranch)}</span>`;
+
+    return `
+    <div class="wr-row${isMakerEditable ? " clickable" : ""}" style="align-items:flex-start;"${rowClickAttrs}>
+      <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
+      <div class="wr-main">
+        <div class="wr-top">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
+            <span style="font-size:13px;font-weight:700;color:var(--ink);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
+            <span class="wr-title">${escapeHtml(name)}</span>
+          </div>
+          ${badge}
+        </div>
+        ${roleLineHtml}
+        ${topDateLine}
+        <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${branchFlowHtml}${showPrettyOnRole ? "" : prettyModHtml}</div>
+        ${actorLinesHtml}
+        ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function renderWebRequestPanel(listEl, items, isActive, emptyMsg) {
+    if (!listEl) return;
+    if (PENDING_CACHE === null) {
+      listEl.innerHTML = `<div class="none">Loading requests...</div>`;
+      return;
+    }
+    const qVal = $("q") ? $("q").value.trim() : "";
+    const filtered = filterRequestsByQuery(items, qVal);
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="none">${emptyMsg}</div>`;
+      return;
+    }
+    const avPalette = getShuffledAvatarPalette();
+    listEl.innerHTML = filtered.map((item, idx) => buildWebRequestCard(item, idx, isActive, avPalette)).join("");
   }
 
   window.renderWebRequestsList = function() {
@@ -3519,86 +4063,37 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
       wsBadge.classList.toggle("alert", pCnt > 0);
     }
 
-    const listEl = $("wr-list");
-    if (!listEl) return;
-    if (PENDING_CACHE === null) {
-      listEl.innerHTML = `<div class="none">Loading requests...</div>`;
-      return;
-    }
-
-    const isActive = webReqSub === "active";
-    let items = isActive ? aList : pList;
-    if (webReqQ) {
-      const q = webReqQ.toLowerCase();
-      items = items.filter(it =>
-        String(it.employee_name || "").toLowerCase().includes(q) ||
-        String(it.employee || "").toLowerCase().includes(q) ||
-        String(it.user_id || "").toLowerCase().includes(q) ||
-        String(it.current_sol_id || "").toLowerCase().includes(q) ||
-        String(it.depute_sol_id || "").toLowerCase().includes(q)
-      );
-    }
-
-    if (!items.length) {
-      listEl.innerHTML = `<div class="none">${isActive ? "No active deputations found." : "No pending approval requests."}</div>`;
-      return;
-    }
-
-    listEl.innerHTML = items.map(item => {
-      const actionType = item.action_type || "Deputation";
-      const isDep = actionType === "Deputation" || actionType === "Deputation & Role Update";
-      const hasRole = Boolean(item.new_role_id && item.new_role_id !== item.old_role_id);
-      const name = item.employee_name || item.user_id || item.employee;
-      const curBranch = item.current_branch_name ? `${item.current_branch_name} (${item.current_sol_id})` : (item.current_sol_id || "N/A");
-      const depBranch = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || "N/A");
-      const badge = isActive
-        ? `<span class="m-badge green" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;">Active</span>`
-        : `<span class="m-badge amber" style="padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;">${escapeHtml(actionType)} · Pending</span>`;
-      const actions = isActive
-        ? `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;background:#fffbeb;color:#b45309;border-color:#fde68a;" onclick="reversePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reverse</button>
-           <button class="btn-update" style="padding:5px 12px;font-size:12px;background:#2563eb;" onclick="extendPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Extend</button>`
-        : (CAN_APPROVE_REQUESTS
-          ? `<button class="btn-cancel" style="padding:5px 12px;font-size:12px;" onclick="rejectPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Reject</button>
-             <button class="btn-update" style="padding:5px 14px;font-size:12px;" onclick="approvePendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')">Approve</button>`
-          : "");
-
-      return `
-      <div class="wr-row">
-        <div class="wr-av ${isActive ? "green" : "amber"}">${escapeHtml(initials(name))}</div>
-        <div class="wr-main">
-          <div class="wr-top">
-            <span class="wr-title">${escapeHtml(name)}</span>
-            <span style="font-size:12px;color:var(--mute);">(${escapeHtml(item.employee || item.user_id)})</span>
-          </div>
-          <div class="wr-sub">${isDep ? `<div class="dep-flow" style="max-width:340px;"><span class="dep-flow-sol">${escapeHtml(curBranch)}</span><div class="dep-flow-track"><span class="dep-flow-dot"></span></div><span class="dep-flow-arr"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span><span class="dep-flow-sol to">${escapeHtml(depBranch)}</span></div>` : `SOL: ${escapeHtml(curBranch)}`}</div>
-          <div class="wr-meta">
-            ${isDep ? `<span>${escapeHtml(formatDate(item.from_date))} → ${escapeHtml(formatDate(item.to_date))}</span>` : ""}
-            ${hasRole ? `<span>Role: <b>${escapeHtml(item.old_role_id || "N/A")} → ${escapeHtml(item.new_role_id)}</b></span>` : ""}
-            ${item.maker_name || item.maker_id ? `<span>Maker: ${escapeHtml(item.maker_name || item.maker_id)}</span>` : ""}
-          </div>
-        </div>
-        <div class="wr-right">
-          ${badge}
-          ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
-        </div>
-      </div>`;
-    }).join("");
+    renderWebRequestPanel($("wr-list-pending"), pList, false, "No pending approval requests.");
+    renderWebRequestPanel($("wr-list-active"), aList, true, "No active deputations found.");
   };
 
   function switchWebNav(nav) {
+    if (nav === "missing") {
+      openMissingDrawer();
+      return;
+    }
+    if (nav === "resigned") {
+      openResignedDrawer();
+      return;
+    }
     webNav = nav;
-    sidebar.querySelectorAll("[data-wnav]").forEach(b => b.classList.toggle("on", b.dataset.wnav === nav));
+    setWebNavHighlight(nav);
+    if (typeof closeBranchDrawer === "function") closeBranchDrawer();
+    if (typeof closeMissingDrawer === "function") closeMissingDrawer();
+    if (typeof closeResignedDrawer === "function") closeResignedDrawer();
     const reqView = $("web-requests-view");
     if (nav === "requests") {
       if (reqView) reqView.style.display = "block";
       grid.style.display = "none";
       usersView.style.display = "none";
       $("empty").style.display = "none";
-      if (typeof closeBranchDrawer === "function") closeBranchDrawer();
+      if ($("srt")) $("srt").style.display = "none";
+      if ($("grp")) $("grp").style.display = "none";
+      if ($("q")) $("q").placeholder = "Search requests by name, ID, SOL, role, maker, checker or date...";
       renderWebRequestsList();
     } else {
       if (reqView) reqView.style.display = "none";
-      switchView(currentTab);
+      switchView(nav === "branches" ? "branches" : "users");
     }
   }
 
@@ -3606,28 +4101,16 @@ if (IS_RESTRICTED_USER && BRANCHES.length > 0 && window.innerWidth > 760) {
     btn.addEventListener("click", () => switchWebNav(btn.dataset.wnav));
   });
 
-  if ($("wr-tabs")) {
-    $("wr-tabs").addEventListener("click", e => {
-      const btn = e.target.closest("[data-wreq]");
-      if (!btn) return;
-      webReqSub = btn.dataset.wreq;
-      $("wr-tabs").querySelectorAll("[data-wreq]").forEach(b => b.classList.toggle("on", b.dataset.wreq === webReqSub));
-      renderWebRequestsList();
-    });
-  }
-
-  if ($("wr-q")) {
-    let wt;
-    $("wr-q").addEventListener("input", e => {
-      clearTimeout(wt);
-      wt = setTimeout(() => {
-        webReqQ = e.target.value.trim();
-        renderWebRequestsList();
-      }, 80);
-    });
-  }
-
   renderWebRequestsList();
+})();
+
+(function handleDeepLinkParams() {
+  const params = new URLSearchParams(window.location.search);
+  const empParam = params.get("employee");
+  const rowParam = params.get("row") || "";
+  if (empParam && typeof openHistoryModal === "function") {
+    openHistoryModal(empParam, "", rowParam);
+  }
 })();
 </script>
 </body>
