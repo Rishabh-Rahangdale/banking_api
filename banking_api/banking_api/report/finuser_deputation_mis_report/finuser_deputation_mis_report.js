@@ -96,10 +96,24 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 
 	onload(report) {
 		// Add Clear Filters button
-		report.page.add_inner_button(__('Clear Filters'), function () {
-			report.filters.forEach(f => f.set_value(''));
+		let $clear_btn = report.page.add_inner_button(__("Clear Filters"), function () {
+			report.filters.forEach(function (filter) {
+				filter.set_input(filter.default || "");
+			});
 			report.refresh();
-		}).addClass('btn-secondary');
+		});
+		$clear_btn
+			.css({
+				"background-color": "#1d8dd8",
+				"color": "#ffffff",
+				"border-color": "#03050e",
+				"font-weight": "600",
+				"transition": "all 0.2s ease"
+			})
+			.hover(
+				function () { $(this).css({ "background-color": "#1d8dd8", "color": "#ffffff" }); },
+				function () { $(this).css({ "background-color": "#1d8dd8", "color": "#ffffff" }); }
+			);
 
 		// Hide Frappe standard Actions dropdown button
 		let hide_actions_interval = setInterval(() => {
