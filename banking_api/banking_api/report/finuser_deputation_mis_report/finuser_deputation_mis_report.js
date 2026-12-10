@@ -7,6 +7,7 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 			options: [
 				"All Records",
 				"Branch-wise Active Deputations",
+				"Role & Combined Updates",
 				"Pending Checker Approval",
 				"Reversed & Expired",
 				"Historical Records",
@@ -80,6 +81,14 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
 		if (!data) return value;
+
+		if (column.fieldname === "action_type") {
+			const act = data.action_type || "";
+			const cls = act === "Deputation & Role Update"
+				? "green"
+				: (act.includes("Role") || act.includes("Work Class") ? "purple" : "blue");
+			return `<span class="indicator-pill ${cls}">${frappe.utils.escape_html(act)}</span>`;
+		}
 
 		if (column.fieldname === "status") {
 			const colorMap = {
