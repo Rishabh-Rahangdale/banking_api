@@ -597,7 +597,6 @@ def _apply_penalty_recovery_split(data):
 					out.append(row)
 					continue
 
-				out.append(deduction_row)
 				pending_penalty = penalty
 				out.append(closure_row)
 			else:
