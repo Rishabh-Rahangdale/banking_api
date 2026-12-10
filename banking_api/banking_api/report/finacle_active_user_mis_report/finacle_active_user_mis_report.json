@@ -15,11 +15,11 @@
  "modified": "2026-12-10 12:25:00.000000",
  "modified_by": "Administrator",
  "module": "Banking Api",
- "name": "FinUser Deputation MIS Report",
+ "name": "Finacle Active User MIS Report",
  "owner": "Administrator",
  "prepared_report": 0,
  "ref_doctype": "Employee",
- "report_name": "FinUser Deputation MIS Report",
+ "report_name": "Finacle Active User MIS Report",
  "report_type": "Script Report",
  "roles": [
   {

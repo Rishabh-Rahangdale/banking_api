@@ -1,4 +1,4 @@
-frappe.query_reports["FinUser Deputation MIS Report"] = {
+frappe.query_reports["Finacle Active User MIS Report"] = {
 	filters: [
 		{
 			fieldname: "view_mode",
