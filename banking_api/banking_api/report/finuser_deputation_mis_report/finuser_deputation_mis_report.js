@@ -190,6 +190,11 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 			return `<a href="${href}" style="font-weight:600;color:#0f766e;text-decoration:underline;">${frappe.utils.escape_html(data.request_id)}</a>`;
 		}
 
+		if (column.fieldname === "employee" && data.employee) {
+			const emp = frappe.utils.escape_html(data.employee);
+			return `<a href="/app/employee/${encodeURIComponent(data.employee)}">${emp}</a>`;
+		}
+
 		if (column.fieldname === "action_type") {
 			const act = data.action_type || "";
 			const cls = act === "Deputation & Role Update"
