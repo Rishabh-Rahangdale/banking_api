@@ -95,6 +95,30 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 	],
 
 	onload(report) {
+		report.page.wrapper.addClass("finuser-mis-report");
+		if (!document.getElementById("finuser-mis-summary-style")) {
+			const style = document.createElement("style");
+			style.id = "finuser-mis-summary-style";
+			style.textContent = `
+				.finuser-mis-report .report-summary {
+					padding: 10px 12px;
+					gap: 10px;
+				}
+				.finuser-mis-report .report-summary .summary-item {
+					margin: 0 8px;
+					min-width: 115px;
+				}
+				.finuser-mis-report .report-summary .summary-label {
+					font-size: 11.5px !important;
+				}
+				.finuser-mis-report .report-summary .summary-value {
+					font-size: 18px !important;
+					line-height: 1.2 !important;
+				}
+			`;
+			document.head.appendChild(style);
+		}
+
 		// Add Clear Filters button
 		let $clear_btn = report.page.add_inner_button(__("Clear Filters"), function () {
 			report.filters.forEach(function (filter) {
