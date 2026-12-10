@@ -21,12 +21,8 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 			options: [
 				"",
 				"Deputation",
-				"Deputation & Role Update",
 				"Role Update",
-				"Role & Work Class Update",
-				"Work Class Update",
-				"Deactivation",
-				"Activation",
+				"Deputation & Role Update",
 			].join("\n"),
 		},
 		{
