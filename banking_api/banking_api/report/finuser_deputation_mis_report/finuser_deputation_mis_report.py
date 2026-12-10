@@ -80,8 +80,12 @@ def _build_conditions(filters):
 		)
 
 	if filters.get("action_type"):
-		conditions.append("item.action_type = %(action_type)s")
-		params["action_type"] = filters.get("action_type")
+		act = str(filters.get("action_type")).strip()
+		if act == "Role Update":
+			conditions.append("item.action_type IN ('Role Update', 'Role & Work Class Update', 'Work Class Update')")
+		else:
+			conditions.append("item.action_type = %(action_type)s")
+			params["action_type"] = act
 
 	if filters.get("status"):
 		conditions.append("item.status = %(status)s")
@@ -215,6 +219,8 @@ def get_data(filters):
 	)
 
 	for r in rows:
+		if r.get("action_type") in ("Role & Work Class Update", "Work Class Update"):
+			r["action_type"] = "Role Update"
 		r["role_change"] = _format_transition(r.get("old_role_id"), r.get("new_role_id"))
 		r["work_class_change"] = _format_transition(r.get("old_work_class"), r.get("new_work_class"))
 		r["maker_display"] = _format_actor(r.get("maker_name"), r.get("maker_emp_id"), r.get("maker_id"))
