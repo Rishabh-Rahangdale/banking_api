@@ -55,11 +55,10 @@ def _build_conditions(filters):
 			conditions.append("1 = 0")
 		else:
 			conditions.append(
-				"(item.current_sol_id IN %(allowed_sols)s OR item.depute_sol_id IN %(allowed_sols)s "
-				"OR item.maker_id = %(current_user)s OR item.checker_id = %(current_user)s)"
+				"(TRIM(IFNULL(item.current_sol_id, '')) IN %(allowed_sols)s "
+				"OR TRIM(IFNULL(item.depute_sol_id, '')) IN %(allowed_sols)s)"
 			)
 			params["allowed_sols"] = tuple(allowed_sols)
-			params["current_user"] = frappe.session.user
 
 	view_mode = (filters.get("view_mode") or "All Records").strip()
 	if view_mode in ("Branch-wise Active Deputations", "Active Deputations"):
