@@ -66,13 +66,43 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 			fieldname: "from_date",
 			label: __("From Date"),
 			fieldtype: "Date",
+			default: "",
+			on_change(report) {
+				sync_to_date_min(report);
+				report.refresh();
+			},
 		},
 		{
 			fieldname: "to_date",
 			label: __("To Date"),
 			fieldtype: "Date",
+			default: "",
+			on_change(report) {
+				const from_date = report.get_filter_value("from_date");
+				const to_date = report.get_filter_value("to_date");
+				if (from_date && to_date && to_date <= from_date) {
+					frappe.show_alert({
+						message: __("To Date must be after From Date."),
+						indicator: "orange",
+					});
+					report.set_filter_value("to_date", "");
+					return;
+				}
+				report.refresh();
+			},
 		},
 	],
+
+	onload(report) {
+		const routeOpts = frappe.route_options || {};
+		if (!routeOpts.from_date && report.get_filter("from_date")) {
+			report.get_filter("from_date").set_input("");
+		}
+		if (!routeOpts.to_date && report.get_filter("to_date")) {
+			report.get_filter("to_date").set_input("");
+		}
+		sync_to_date_min(report);
+	},
 
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
@@ -113,3 +143,32 @@ frappe.query_reports["FinUser Deputation MIS Report"] = {
 		return value;
 	},
 };
+
+function sync_to_date_min(report) {
+	if (!report) return;
+	const from_date = report.get_filter_value("from_date");
+	const to_ctrl = report.get_filter("to_date");
+	if (!to_ctrl) return;
+
+	if (from_date) {
+		const min_str = frappe.datetime.add_days(from_date, 1);
+		const min_obj = frappe.datetime.str_to_obj(min_str);
+		to_ctrl.df.min_date = min_obj;
+		if (to_ctrl.datepicker) {
+			to_ctrl.datepicker.update({ minDate: min_obj });
+		}
+		const to_date = report.get_filter_value("to_date");
+		if (to_date && to_date <= from_date) {
+			frappe.show_alert({
+				message: __("To Date cleared because it must be after From Date."),
+				indicator: "orange",
+			});
+			report.set_filter_value("to_date", "");
+		}
+	} else if (to_ctrl.df.min_date) {
+		to_ctrl.df.min_date = null;
+		if (to_ctrl.datepicker) {
+			to_ctrl.datepicker.update({ minDate: false });
+		}
+	}
+}
