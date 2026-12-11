@@ -152,8 +152,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 @media(max-width:760px){.ut-sidebar{width:100%;max-height:160px;position:relative;top:0;border-right:none;border-bottom:1px solid var(--line)}
 #users-view{flex-direction:column}}
 /* User detail modal */
-#user-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:99;display:none;align-items:center;justify-content:center;padding:16px}
-#user-modal.on{display:flex}
+#user-modal,#record-detail-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:99;display:none;align-items:center;justify-content:center;padding:16px}
+#user-modal.on,#record-detail-modal.on{display:flex}
 .um-box{background:var(--surf);width:min(460px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:hidden}
 .um-head{padding:16px 18px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
 .um-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;flex:none;background:var(--accbg);color:var(--acc)}
@@ -310,6 +310,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   #user-modal .um-head{flex-shrink:0;padding:14px 16px;border-radius:18px 18px 0 0}
   #depute-modal .dm-body,#user-modal .um-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;gap:12px}
   #depute-modal .dm-foot,#user-modal .um-foot{flex-shrink:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:0}
+  #record-detail-modal .um-box{max-height:85dvh;display:flex;flex-direction:column;animation:popIn .18s ease-out}
+  #record-detail-modal .um-body{overflow-y:auto;-webkit-overflow-scrolling:touch}
   #depute-modal .dm-foot .btn-cancel,#depute-modal .dm-foot .btn-update{flex:1;padding:10px 14px;font-size:14px;border-radius:9px;text-align:center}
   #depute-modal .dm-foot #dm-delete{flex:0 0 40px;width:40px;height:40px;padding:0}
   .dm-grid-2{grid-template-columns:1fr!important;gap:12px!important}
@@ -788,6 +790,29 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       {% if can_update_role %}
       <button class="btn-update" id="um-update">Update Role</button>
       {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- HEFM / Resigned Record Detail Modal -->
+<div id="record-detail-modal" role="dialog" aria-modal="true" aria-label="Record Details">
+  <div class="um-box">
+    <div class="um-head">
+      <div class="um-av" id="rdm-av"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="um-title" id="rdm-name"></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <span class="um-uid-tag" id="rdm-tag" style="margin-top:0;"></span>
+          <span id="rdm-badge" class="m-badge" style="font-size:10.5px;padding:2px 8px;border-radius:99px;"></span>
+        </div>
+      </div>
+      <button class="um-close" id="rdm-close" aria-label="Close">✕</button>
+    </div>
+    <div class="um-body">
+      <div class="um-grid" id="rdm-grid"></div>
+    </div>
+    <div class="um-foot">
+      <button class="btn-cancel" id="rdm-cancel">Close</button>
     </div>
   </div>
 </div>
@@ -1604,7 +1629,7 @@ function renderMissingView() {
         const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
         const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
         return `
-          <div class="wr-row" style="align-items:flex-start;">
+          <div class="wr-row clickable" data-rec-kind="missing" data-rec-emp="${escapeHtml(e.emp_id)}" style="align-items:flex-start;">
             <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
             <div class="wr-main">
               <div class="wr-top">
@@ -1636,7 +1661,7 @@ function renderMissingView() {
         const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
         const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
         return `
-          <div class="m-row">
+          <div class="m-row clickable" data-rec-kind="missing" data-rec-emp="${escapeHtml(e.emp_id)}">
             <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
             <div class="m-row-main">
               <div class="m-row-top">
@@ -1742,7 +1767,7 @@ function renderResignedView() {
         const initials = (e.name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
         const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
         return `
-          <div class="wr-row" style="align-items:flex-start;">
+          <div class="wr-row clickable" data-rec-kind="resigned" data-rec-emp="${escapeHtml(e.emp_id)}" style="align-items:flex-start;">
             <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
             <div class="wr-main">
               <div class="wr-top">
@@ -1780,7 +1805,7 @@ function renderResignedView() {
         const initials = (e.name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
         const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
         return `
-          <div class="m-row">
+          <div class="m-row clickable" data-rec-kind="resigned" data-rec-emp="${escapeHtml(e.emp_id)}">
             <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
             <div class="m-row-main">
               <div class="m-row-top">
@@ -1806,6 +1831,90 @@ if ($("web-resigned-view") || $("mob-resigned-view")) {
     if (typeof window.renderMobileResignedView === "function") window.renderMobileResignedView();
   });
 }
+
+const recordDetailModal = $("record-detail-modal");
+function closeRecordDetailModal() {
+  if (recordDetailModal) recordDetailModal.classList.remove("on");
+}
+if ($("rdm-close")) $("rdm-close").onclick = closeRecordDetailModal;
+if ($("rdm-cancel")) $("rdm-cancel").onclick = closeRecordDetailModal;
+if (recordDetailModal) {
+  recordDetailModal.addEventListener("click", e => {
+    if (e.target === recordDetailModal) closeRecordDetailModal();
+  });
+}
+
+function openRecordDetailModal(kind, empId) {
+  if (!recordDetailModal) return;
+  const key = String(empId || "");
+  const isMissing = kind === "missing";
+  const source = isMissing
+    ? ((MISSING_CACHE && MISSING_CACHE.employees) || [])
+    : ((RESIGNED_CACHE && RESIGNED_CACHE.employees) || []);
+  const rec = source.find(x => String(x.emp_id || "") === key);
+  if (!rec) return;
+
+  const fullName = (isMissing ? rec.emp_name : rec.name) || rec.emp_id || "User";
+  const initials = fullName.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
+  const branchTxt = rec.branch_name ? `${rec.branch_name} (${rec.sol_id || "N/A"})` : (rec.sol_id || "N/A");
+
+  $("rdm-av").textContent = initials;
+  $("rdm-av").style.background = isMissing ? "#eff6ff" : "#fef2f2";
+  $("rdm-av").style.color = isMissing ? "#1d4ed8" : "#b91c1c";
+  $("rdm-name").textContent = fullName;
+  $("rdm-tag").textContent = isMissing ? `EMP ${rec.emp_id}` : (rec.finacle_user_id || `EMP ${rec.emp_id}`);
+  $("rdm-tag").style.background = isMissing ? "#eff6ff" : "#fee2e2";
+  $("rdm-tag").style.color = isMissing ? "#1d4ed8" : "#b91c1c";
+
+  const badgeEl = $("rdm-badge");
+  if (badgeEl) {
+    badgeEl.textContent = isMissing ? "Missing in Finacle (HEFM)" : "Resigned · Active in Finacle";
+    badgeEl.style.background = isMissing ? "#eff6ff" : "#fef2f2";
+    badgeEl.style.color = isMissing ? "#1d4ed8" : "#b91c1c";
+    badgeEl.style.border = isMissing ? "1px solid #bfdbfe" : "1px solid #fecaca";
+  }
+
+  const fields = isMissing
+    ? [
+        ["Employee ID", rec.emp_id || "N/A"],
+        ["Expected Finacle ID", rec.expected_fin_id || "N/A"],
+        ["Designation", rec.designation || "N/A"],
+        ["SOL ID", rec.sol_id || "N/A"],
+        ["Branch", branchTxt],
+        ["Date of Joining", rec.date_of_joining ? formatDate(rec.date_of_joining) : "N/A"],
+        ["Contact Number", rec.cell_number || "N/A"],
+      ]
+    : [
+        ["Employee ID", rec.emp_id || "N/A"],
+        ["Finacle User ID", rec.finacle_user_id || "N/A"],
+        ["Finacle Role(s)", rec.finacle_roles || "USER"],
+        ["Designation", rec.designation || "Staff"],
+        ["SOL ID", rec.sol_id || "N/A"],
+        ["Branch", branchTxt],
+        ["Relieving Date", rec.relieving_date ? formatDate(rec.relieving_date) : "N/A", "#b91c1c"],
+        ["Finacle Status", "Active (Action Required)", "#b91c1c"],
+      ];
+
+  $("rdm-grid").innerHTML = fields.map(([lbl, val, col]) => `
+    <div class="um-field">
+      <span class="um-flabel">${escapeHtml(lbl)}</span>
+      <span class="um-fval" title="${escapeHtml(val)}"${col ? ` style="color:${col};"` : ""}>${escapeHtml(val)}</span>
+    </div>
+  `).join("");
+
+  recordDetailModal.classList.add("on");
+}
+
+["wm-list", "mob-missing-list", "wres-list", "mob-resigned-list"].forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener("click", e => {
+    if (e.target.closest(".btn-disable")) return;
+    const card = e.target.closest("[data-rec-kind][data-rec-emp]");
+    if (!card) return;
+    openRecordDetailModal(card.dataset.recKind, card.dataset.recEmp);
+  });
+});
 // it is the function of format date in the format of "dd-MMM-yyyy"
 function formatDate(dStr) {
   if (!dStr) return "N/A";
@@ -3533,6 +3642,7 @@ addEventListener("keydown", e => {
     closeBranchDrawer();
     closePendingDrawer();
     closeUserModal();
+    closeRecordDetailModal();
     closeDeputeModal();
     closeHistoryModal();
     if (confirmModal) confirmModal.classList.remove("on");
