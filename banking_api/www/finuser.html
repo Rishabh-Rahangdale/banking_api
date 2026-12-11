@@ -173,8 +173,12 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .btn-update{background:var(--acc);border:none;color:#fff;border-radius:8px;padding:7px 18px;font-weight:700;font-size:13px;cursor:pointer;transition:background .15s}
 .btn-update:hover{background:#0d6560}
 .btn-update:disabled{background:var(--inactive);cursor:not-allowed}
-.depute-badge-btn{border:none;background:var(--accbg);color:var(--acc);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-left:auto;transition:all .15s}
-.depute-badge-btn:hover{background:var(--acc);color:#fff}
+.depute-badge-btn{border:none;background:var(--accbg);color:var(--acc);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-left:auto;transition:all .15s;display:inline-flex;align-items:center;gap:3px}
+.depute-badge-btn:hover,.depute-badge-btn.open{background:var(--acc);color:#fff}
+#action-menu{position:fixed;z-index:130;min-width:190px;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.16);padding:4px;display:none;flex-direction:column;gap:2px}
+#action-menu.on{display:flex}
+.am-opt{border:none;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:8px 10px;border-radius:7px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;transition:background .12s,color .12s}
+.am-opt:hover{background:var(--accbg);color:var(--acc)}
 .history-badge-btn{border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer;transition:all .15s}
 .history-badge-btn:hover{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
 #depute-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
@@ -936,6 +940,13 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   </div>
 </div>
 
+<!-- Branch Drawer Action Menu -->
+<div id="action-menu" role="menu" aria-label="User Actions">
+  <button type="button" class="am-opt" data-am-mode="deputation">Deputation</button>
+  <button type="button" class="am-opt" data-am-mode="role">Role Update</button>
+  <button type="button" class="am-opt" data-am-mode="both">Deputation &amp; Role Update</button>
+</div>
+
 <!-- User Deputation & Transaction History Modal -->
 <div id="history-modal" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:110;display:none;align-items:center;justify-content:center;padding:16px;">
   <div class="dm-box" style="width:min(560px, 100%);max-height:85vh;display:flex;flex-direction:column;">
@@ -1542,7 +1553,7 @@ function render() {
           <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
           ${isBoBom ? `<div style="display:flex;gap:4px;align-items:center;">
             <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
-            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
+            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Select Action" onclick="event.stopPropagation(); openActionMenu(this, '${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}')">Action ▾</button>` : ''}
           </div>` : ''}
         </div>
       </div>
@@ -1961,7 +1972,56 @@ $("tabs").addEventListener("click", e => {
   }
 });
 
+let actionMenuCtx = null;
+function closeActionMenu() {
+  const menu = $("action-menu");
+  if (menu) menu.classList.remove("on");
+  if (actionMenuCtx && actionMenuCtx.btn) actionMenuCtx.btn.classList.remove("open");
+  actionMenuCtx = null;
+}
+
+function openActionMenu(btn, userId, userName, currentSol, currentRole = "") {
+  const menu = $("action-menu");
+  if (!menu) {
+    openDeputeModal(userId, userName, currentSol, currentRole, "deputation", true);
+    return;
+  }
+  if (actionMenuCtx && actionMenuCtx.btn === btn && menu.classList.contains("on")) {
+    closeActionMenu();
+    return;
+  }
+  closeActionMenu();
+  actionMenuCtx = { btn, userId, userName, currentSol, currentRole };
+  btn.classList.add("open");
+  menu.classList.add("on");
+  const r = btn.getBoundingClientRect();
+  const mw = menu.offsetWidth || 195;
+  const mh = menu.offsetHeight || 116;
+  const left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
+  const top = (r.bottom + 6 + mh <= window.innerHeight - 8) ? (r.bottom + 6) : Math.max(8, r.top - mh - 6);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+if ($("action-menu")) {
+  $("action-menu").addEventListener("click", e => {
+    const opt = e.target.closest("[data-am-mode]");
+    if (!opt || !actionMenuCtx) return;
+    const ctx = actionMenuCtx;
+    closeActionMenu();
+    openDeputeModal(ctx.userId, ctx.userName, ctx.currentSol, ctx.currentRole, opt.dataset.amMode, true);
+  });
+}
+if ($("list")) $("list").addEventListener("scroll", closeActionMenu, { passive: true });
+document.addEventListener("click", e => {
+  const menu = $("action-menu");
+  if (menu && menu.classList.contains("on") && !menu.contains(e.target) && !(actionMenuCtx && actionMenuCtx.btn && actionMenuCtx.btn.contains(e.target))) {
+    closeActionMenu();
+  }
+});
+
 const closeBranchDrawer = () => {
+  closeActionMenu();
   ov.classList.remove("on");
   document.body.classList.remove("dr");
   grid.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
@@ -1974,7 +2034,8 @@ document.addEventListener("pointerdown", e => {
   if (ov && ov.classList.contains("on")) {
     const isInsideDrawer = e.composedPath ? e.composedPath().includes(ov) : ov.contains(e.target);
     const isBranchBtn = e.target.closest && e.target.closest(".cap");
-    if (!isInsideDrawer && !isBranchBtn) {
+    const isActionMenu = e.target.closest && e.target.closest("#action-menu");
+    if (!isInsideDrawer && !isBranchBtn && !isActionMenu) {
       closeBranchDrawer();
     }
   }
@@ -3676,6 +3737,7 @@ async function openHistoryModal(userId, userName, focusRowName = "") {
 
 addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    closeActionMenu();
     closeBranchDrawer();
     closePendingDrawer();
     closeUserModal();
