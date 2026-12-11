@@ -11,7 +11,11 @@ fixtures = [
     {
         "dt": "Email Template",
         "filters": [["name", "=", "Finacle EDR Sync Summary"]],
-    }
+    },
+    {
+        "dt": "Custom Field",
+        "filters": [["name", "=", "Employee-finuser_items"]],
+    },
 ]
 
 # Apps
