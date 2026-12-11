@@ -72,9 +72,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .f.missing-btn:hover{background:#2563eb;color:#fff}
 
 @media(max-width:760px){
-  .drawer{width:100%;top:auto;height:75%;transform:translateY(100%)}
-  .pop{border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0}
-  body.dr main{margin-right:0;padding-bottom:75vh}
+  .drawer{width:100%;top:0;bottom:0;height:100dvh;transform:translateY(100%)}
+  .pop{border-left:0;border-top:0;border-radius:0}
+  body.dr main{margin-right:0;padding-bottom:0}
   .sp{display:none}
 }
 @media(prefers-reduced-motion:reduce){ .drawer{transition:none}}
@@ -152,8 +152,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 @media(max-width:760px){.ut-sidebar{width:100%;max-height:160px;position:relative;top:0;border-right:none;border-bottom:1px solid var(--line)}
 #users-view{flex-direction:column}}
 /* User detail modal */
-#user-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:99;display:none;align-items:center;justify-content:center;padding:16px}
-#user-modal.on{display:flex}
+#user-modal,#record-detail-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:99;display:none;align-items:center;justify-content:center;padding:16px}
+#user-modal.on,#record-detail-modal.on{display:flex}
 .um-box{background:var(--surf);width:min(460px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:hidden}
 .um-head{padding:16px 18px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
 .um-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;flex:none;background:var(--accbg);color:var(--acc)}
@@ -173,16 +173,20 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .btn-update{background:var(--acc);border:none;color:#fff;border-radius:8px;padding:7px 18px;font-weight:700;font-size:13px;cursor:pointer;transition:background .15s}
 .btn-update:hover{background:#0d6560}
 .btn-update:disabled{background:var(--inactive);cursor:not-allowed}
-.depute-badge-btn{border:none;background:var(--accbg);color:var(--acc);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-left:auto;transition:all .15s}
-.depute-badge-btn:hover{background:var(--acc);color:#fff}
+.depute-badge-btn{border:none;background:var(--accbg);color:var(--acc);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-left:auto;transition:all .15s;display:inline-flex;align-items:center;gap:3px}
+.depute-badge-btn:hover,.depute-badge-btn.open{background:var(--acc);color:#fff}
+#action-menu{position:fixed;z-index:130;min-width:190px;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.16);padding:4px;display:none;flex-direction:column;gap:2px}
+#action-menu.on{display:flex}
+.am-opt{border:none;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:8px 10px;border-radius:7px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;transition:background .12s,color .12s}
+.am-opt:hover{background:var(--accbg);color:var(--acc)}
 .history-badge-btn{border:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer;transition:all .15s}
 .history-badge-btn:hover{border-color:var(--acc);color:var(--acc);background:var(--accbg)}
 #depute-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
 #depute-modal.on{display:flex}
-.dm-box{background:var(--surf);width:min(440px,100%);border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:visible}
+.dm-box{background:var(--surf);width:min(480px,100%);max-width:100%;border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--line);overflow:visible;display:flex;flex-direction:column;max-height:90vh}
 .dm-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;border-radius:16px 16px 0 0}
 .dm-head h3{margin:0;font-size:15px;color:var(--ink)}
-.dm-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.dm-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow-y:auto;max-height:calc(100vh - 180px)}
 .dm-field{display:flex;flex-direction:column;gap:4px}
 .dm-field label{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute)}
 .dm-input{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;outline:none;width:100%;box-sizing:border-box}
@@ -205,7 +209,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 .dm-mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
 .dm-mode-btn{border:none;background:transparent;color:var(--mute);padding:6px 8px;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
 .dm-mode-btn.on{background:var(--surf);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;border-radius:0 0 16px 16px}
+.dm-foot{padding:12px 18px;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-radius:0 0 16px 16px}
+.dm-foot .btn-cancel,.dm-foot .btn-update{flex:1 1 auto;min-width:80px}
   
 /* Alert Notification Popup */
 #action-alert-modal{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(3px);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
@@ -227,8 +232,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 #mobile-shell{display:none}
 @media(max-width:760px){
   body{background:var(--surf);-webkit-font-smoothing:antialiased}
-  header,main#grid,#users-view,#empty{display:none!important}
-  .drawer{z-index:45;height:85%;border-radius:16px 16px 0 0}
+  header,main#grid,#users-view,#empty,#web-requests-view,#web-missing-view,#web-resigned-view{display:none!important}
+  .drawer{z-index:45;top:0;height:100dvh;border-radius:0}
   #mobile-shell{display:flex;flex-direction:column;min-height:100dvh;background:var(--surf);padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .m-hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
   .m-hdr-title{font-size:18px;font-weight:600;letter-spacing:-.25px;color:var(--ink);margin:0;display:flex;align-items:center;gap:8px}
@@ -279,10 +284,11 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .m-btn.amber-outline{color:#b45309;border-color:#fde68a;background:#fffbeb}
   .m-btn.blue-outline{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
   .m-empty{padding:48px 20px;text-align:center;color:var(--mute);font-size:13.5px}
-  .m-nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-  .m-nav-item{flex:1;border:none;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0;font:inherit;font-size:11px;font-weight:500;cursor:pointer;position:relative}
+  .m-nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  .m-nav-item{flex:1;min-width:0;border:none;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font:inherit;font-size:10px;font-weight:500;cursor:pointer;position:relative;text-decoration:none;white-space:nowrap}
   .m-nav-item.on{color:var(--ink);font-weight:600}
-  .m-nav-ico{position:relative;display:flex;align-items:center;justify-content:center;width:24px;height:24px}
+  .m-nav-ico{position:relative;display:flex;align-items:center;justify-content:center;width:22px;height:22px}
+  .m-nav-ico svg{width:18px;height:18px}
   .m-nav-badge{position:absolute;top:-3px;right:-8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;border:1.5px solid #fff}
   .m-fab{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:36;width:54px;height:54px;border-radius:16px;border:none;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(23,23,23,.28);cursor:pointer;transition:transform .12s,opacity .12s}
   .m-fab:active{transform:scale(.93)}
@@ -302,14 +308,18 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .m-spin svg{animation:mSpin .7s linear infinite}
   .m-search-inp,.um-role-sel,.dm-input{font-size:15px!important}
   .um-box,.modal-box{max-height:92dvh}
-  #depute-modal,#user-modal{align-items:flex-end;padding:0}
-  #depute-modal .dm-box{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
+  #depute-modal,#user-modal,#record-detail-modal{align-items:flex-end;padding:0}
+  #depute-modal .dm-box,#record-detail-modal .um-box{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
   #user-modal .um-box{width:100%;border-radius:18px 18px 0 0;border-bottom:none;display:flex;flex-direction:column;overflow:hidden;animation:mSheetUp .22s cubic-bezier(.16,1,.3,1)}
-  #depute-modal .dm-head{flex-shrink:0;padding:14px 16px;border-radius:0}
+  #depute-modal .dm-head,#record-detail-modal .um-head{flex-shrink:0;padding:14px 16px;border-radius:0}
   #user-modal .um-head{flex-shrink:0;padding:14px 16px;border-radius:18px 18px 0 0}
-  #depute-modal .dm-body,#user-modal .um-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;gap:12px}
-  #depute-modal .dm-foot,#user-modal .um-foot{flex-shrink:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:0}
-  #depute-modal .dm-foot .btn-cancel,#depute-modal .dm-foot .btn-update{flex:1;padding:10px 14px;font-size:14px;border-radius:9px;text-align:center}
+  #depute-modal .dm-body,#user-modal .um-body,#record-detail-modal .um-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px;gap:12px}
+  #depute-modal .dm-foot,#user-modal .um-foot,#record-detail-modal .um-foot{flex-shrink:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-radius:0}
+  #depute-modal .dm-foot .btn-cancel,#depute-modal .dm-foot .btn-update,#record-detail-modal .um-foot .btn-cancel{flex:1;padding:10px 14px;font-size:14px;border-radius:9px;text-align:center}
+  #record-detail-modal .um-grid{grid-template-columns:1fr;gap:12px;background:transparent;border:none;padding:0}
+  #record-detail-modal .um-field{gap:4px}
+  #record-detail-modal .um-flabel{font-size:11px}
+  #record-detail-modal .um-fval{min-height:42px;padding:9px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);font-size:14px;display:flex;align-items:center;white-space:normal;word-break:break-word}
   #depute-modal .dm-foot #dm-delete{flex:0 0 40px;width:40px;height:40px;padding:0}
   .dm-grid-2{grid-template-columns:1fr!important;gap:12px!important}
   .dm-input{min-height:42px;padding:9px 12px;border-radius:8px;border-color:var(--line-2);min-width:0;max-width:100%}
@@ -356,7 +366,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 /* ==========================================================================
    Frappe UI Desktop Sidebar Navigation (min-width: 761px)
    ========================================================================== */
-#web-sidebar,#web-requests-view{display:none}
+#web-sidebar,#web-requests-view,#web-missing-view,#web-resigned-view{display:none}
 @media(min-width:761px){
   #web-sidebar{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:216px;z-index:30;background:var(--surf);border-right:1px solid var(--line);padding:14px 10px;gap:4px}
   .ws-brand{display:flex;align-items:center;gap:8px;padding:6px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -370,34 +380,45 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .ws-badge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
   .ws-item.on .ws-badge{background:var(--surf);color:var(--ink)}
   .ws-badge.alert{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
-  header,main#grid,#users-view,#empty,#web-requests-view{margin-left:216px}
-  #web-requests-view{padding:0;background:var(--bg);min-height:calc(100vh - var(--hdr-h,51px))}
+  header,main#grid,#users-view,#empty,#web-requests-view,#web-missing-view,#web-resigned-view{margin-left:216px}
+  #web-requests-view,#web-missing-view,#web-resigned-view{padding:0;background:var(--bg);min-height:calc(100vh - var(--hdr-h,51px))}
   .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:stretch;min-height:calc(100vh - var(--hdr-h,51px))}
+  .wa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 18px;align-items:stretch}
+  @media(max-width:1180px){.wa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .wa-grid .wr-row{background:#F8F8F8;border:1px solid #17171729;border-radius:12px;padding:11px 13px;gap:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .15s,box-shadow .15s}
+  .wa-grid .wr-row:hover{background:#F8F8F8;border-color:#17171729;box-shadow:0 4px 10px rgba(15,23,42,.07)}
+  .wa-grid .wr-row::after{display:none}
+  .wa-grid .wr-av{width:32px;height:32px;font-size:12px}
+  .wa-grid .wr-title{font-size:11px}
+  .wa-grid .wr-sub{font-size:10px;margin-top:3px}
+  .wa-grid .wr-meta{font-size:10px;gap:10px;margin-top:4px}
   .wr-panel{background:var(--bg);border:none;border-radius:0;min-width:0;display:flex;flex-direction:column}
-  .wr-panel:first-child{border-right:1px solid var(--line)}
+  .wr-split .wr-panel:first-child{border-right:1px solid var(--line)}
   .wr-panel-hd{position:sticky;top:var(--hdr-h,51px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
   .wr-panel-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}
   .wr-panel-dot{width:8px;height:8px;border-radius:99px;flex-shrink:0}
   .wr-panel-dot.amber{background:#d97706}
   .wr-panel-dot.green{background:#16a34a}
-  .wr-list{overflow:visible}
-  .wr-row{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:none;background:transparent;transition:background .12s}
-  .wr-row:not(:last-child)::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:var(--line-2);pointer-events:none}
-  .wr-row:hover{background:rgba(255,255,255,.72)}
+  .wr-panel-dot.blue{background:#2563eb}
+  .wr-panel-dot.red{background:#dc2626}
+  .wr-av.blue{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+  .wr-av.red{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+  .wr-list{overflow:visible;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+  .wr-row{position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 13px;background:#F8F8F8;border:1px solid #17171729;border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .15s,box-shadow .15s}
+  .wr-row:hover,.wr-row.clickable:hover{background:#F8F8F8;border-color:#17171729;box-shadow:0 4px 10px rgba(15,23,42,.07)}
   #web-requests-view .dep-flow{background:var(--surf)}
-  .wr-av{width:38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0;border:1px solid var(--line)}
+  .wr-av{width:32px;height:32px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:600;flex-shrink:0;border:1px solid var(--line)}
   .wr-av.amber{background:#fffbeb;color:#b45309;border-color:#fde68a}
   .wr-av.green{background:#f0fdf4;color:#15803d;border-color:#bbf7d0}
   .wr-main{flex:1;min-width:0}
   .wr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .wr-title{font-size:14.5px;font-weight:600;color:var(--ink)}
-  .wr-sub{font-size:12.5px;color:var(--mute);margin-top:3px}
-  .wr-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12px;color:var(--mute)}
-  .wr-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  .wr-title{font-size:11px;font-weight:600;color:var(--ink)}
+  .wr-sub{font-size:10px;color:var(--mute);margin-top:3px}
+  .wr-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;font-size:10px;color:var(--mute)}
+  .wr-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
 }
 .wr-row.clickable,.u.clickable{cursor:pointer}
 .u.clickable:hover{background:var(--bg)}
-.wr-row.clickable:hover{background:rgba(255,255,255,.72)}
 </style>
 </head>
 <body>
@@ -480,29 +501,47 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 </section>
 {% endif %}
 
+{% if can_manage_resigned %}
+<section id="web-missing-view">
+  <div class="wr-panel">
+    <div class="wr-panel-hd">
+      <div class="wr-panel-title"><span class="wr-panel-dot blue"></span>Employees Missing in Finacle (HEFM)</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="wm-sub" style="font-size:12px;color:var(--mute);">Active in MySahayog/ZingHR but not present in Finacle</span>
+        <span id="wm-cnt" class="ws-badge">0</span>
+      </div>
+    </div>
+    <div id="wm-list" class="wa-grid"></div>
+  </div>
+</section>
+<section id="web-resigned-view">
+  <div class="wr-panel">
+    <div class="wr-panel-hd">
+      <div class="wr-panel-title"><span class="wr-panel-dot red"></span>Action Required: Resigned Employees</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="wres-sub" style="font-size:12px;color:var(--mute);">Left in ERPNext but still ACTIVE in Finacle Production DR</span>
+        <span id="wres-cnt" class="ws-badge alert">0</span>
+      </div>
+    </div>
+    <div id="wres-list" class="wa-grid"></div>
+  </div>
+</section>
+{% endif %}
+
 <!-- Frappe UI MobileShell (visible on <= 760px) -->
 <div id="mobile-shell">
   <div class="m-hdr">
     <h1 class="m-hdr-title">
-      <span id="m-hdr-text">{% if can_approve_requests or can_create_deputation %}Requests{% else %}Users{% endif %}</span>
+      <span id="m-hdr-text">Users</span>
       <span id="m-hdr-cnt" class="m-hdr-cnt">0</span>
     </h1>
     <div class="m-hdr-actions">
-      {% if can_manage_resigned %}
-      <button id="m-btn-resigned" class="m-icon-btn" title="Resigned Employees" aria-label="Resigned Employees">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span id="m-resigned-dot" class="m-icon-dot" style="display:none;"></span>
-      </button>
-      {% endif %}
       <button id="m-btn-refresh" class="m-icon-btn" title="Refresh" aria-label="Refresh">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
       </button>
       <button id="m-btn-search" class="m-icon-btn" title="Search" aria-label="Search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
-      <a id="m-btn-report" href="/app/query-report/Finacle%20Active%20User%20MIS%20Report" class="m-icon-btn" title="Request Report" aria-label="Request Report" style="text-decoration:none;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-      </a>
       <a id="m-btn-home" href="/app/sahayog-home" class="m-icon-btn" title="Home" aria-label="Home" style="text-decoration:none;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       </a>
@@ -519,8 +558,18 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   </div>
 
   <div class="m-body">
+    <section id="mob-users-view">
+      <div id="mob-users-list" class="m-list"></div>
+    </section>
+
+    {% if branches and branches|length > 1 %}
+    <section id="mob-branches-view" class="mob-hidden">
+      <div id="mob-branches-list" class="m-list"></div>
+    </section>
+    {% endif %}
+
     {% if can_approve_requests or can_create_deputation %}
-    <section id="mob-requests-view">
+    <section id="mob-requests-view" class="mob-hidden">
       <div class="m-tabs-wrap">
         <div class="m-tabs" id="m-req-tabs">
           <button class="m-tab on" data-mreq="pending">
@@ -535,9 +584,14 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     </section>
     {% endif %}
 
-    <section id="mob-users-view" class="{% if can_approve_requests or can_create_deputation %}mob-hidden{% endif %}">
-      <div id="mob-users-list" class="m-list"></div>
+    {% if can_manage_resigned %}
+    <section id="mob-missing-view" class="mob-hidden">
+      <div id="mob-missing-list" class="m-list"></div>
     </section>
+    <section id="mob-resigned-view" class="mob-hidden">
+      <div id="mob-resigned-list" class="m-list"></div>
+    </section>
+    {% endif %}
   </div>
 
   {% if can_create_deputation %}
@@ -596,8 +650,22 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 
   <div id="m-toast"></div>
   <nav class="m-nav" aria-label="Mobile navigation">
+    <button class="m-nav-item on" data-mnav="users">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </span>
+      <span>Users</span>
+    </button>
+    {% if branches and branches|length > 1 %}
+    <button class="m-nav-item" data-mnav="branches">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+      </span>
+      <span>Branches</span>
+    </button>
+    {% endif %}
     {% if can_approve_requests or can_create_deputation %}
-    <button class="m-nav-item on" data-mnav="requests">
+    <button class="m-nav-item" data-mnav="requests">
       <span class="m-nav-ico">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
         <span id="m-nav-req-badge" class="m-nav-badge">0</span>
@@ -605,12 +673,28 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <span>Requests</span>
     </button>
     {% endif %}
-    <button class="m-nav-item{% if not (can_approve_requests or can_create_deputation) %} on{% endif %}" data-mnav="users">
+    {% if can_manage_resigned %}
+    <button class="m-nav-item" data-mnav="missing">
       <span class="m-nav-ico">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        <span id="m-nav-missing-badge" class="m-nav-badge" style="background:#2563eb;">0</span>
       </span>
-      <span>Users</span>
+      <span>HEFM</span>
     </button>
+    <button class="m-nav-item" data-mnav="resigned">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
+        <span id="m-nav-resigned-badge" class="m-nav-badge">0</span>
+      </span>
+      <span>Resigned</span>
+    </button>
+    {% endif %}
+    <a class="m-nav-item" href="/app/query-report/Finacle%20Active%20User%20MIS%20Report" title="Request Report">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      </span>
+      <span>Report</span>
+    </a>
   </nav>
 </div>
 
@@ -631,35 +715,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="list" class="drawer-list"></div>
 </div></div>
 
-<!-- Resigned Employees Drawer -->
-{% if can_manage_resigned %}
-<div id="ov-missing" class="drawer" role="complementary" aria-label="Missing in Finacle"><div class="pop">
-<div class="ph">
-  <div style="flex:1;min-width:0;">
-    <h2 style="color:#1d4ed8;"><span class="dot" style="background:#2563eb;"></span>Employees Missing in Finacle</h2>
-    <p id="missing-sub">Active in MySahayog/ZingHR but not present in Finacle</p>
-  </div>
-  <button id="exp-missing" class="f" style="padding:4px 10px;font-size:12px;margin-left:auto;margin-right:6px;" title="Export Missing List to CSV">Export</button>
-  <button id="x-missing" aria-label="Close">✕</button>
-</div>
-<input id="mq" type="search" placeholder="Search by Employee ID, Name or SOL ID" aria-label="Search missing" autocomplete="off" style="margin-top:12px;">
-<div id="missing-list" class="drawer-list"></div>
-</div></div>
-
-<div id="ov-resigned" class="drawer" role="complementary" aria-label="Resigned employees"><div class="pop">
-<div class="ph">
-  <div style="flex:1;min-width:0;">
-    <h2 style="color:var(--danger);"><span class="dot red"></span>Action Required: Resigned Employees</h2>
-    <p id="resigned-sub">Left in ERPNext but still ACTIVE in Finacle Production DR</p>
-  </div>
-  <button id="exp-resigned" class="f" style="padding:4px 10px;font-size:12px;margin-left:auto;margin-right:6px;" title="Export Resigned List to CSV">Export</button>
-  <button id="x-resigned" aria-label="Close">✕</button>
-</div>
-<input id="rq" type="search" placeholder="Search by Employee ID, Name or Finacle ID" aria-label="Search resigned" autocomplete="off" style="margin-top:12px;">
-<div id="resigned-list" class="drawer-list"></div>
-</div></div>
-
 <!-- Custom Confirmation Dialog -->
+{% if can_manage_resigned %}
 <div id="confirm-modal" role="dialog" aria-modal="true">
   <div class="modal-box">
     <div class="modal-head">
@@ -738,6 +795,29 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       {% if can_update_role %}
       <button class="btn-update" id="um-update">Update Role</button>
       {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- HEFM / Resigned Record Detail Modal -->
+<div id="record-detail-modal" role="dialog" aria-modal="true" aria-label="Record Details">
+  <div class="um-box">
+    <div class="um-head">
+      <div class="um-av" id="rdm-av"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="um-title" id="rdm-name"></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <span class="um-uid-tag" id="rdm-tag" style="margin-top:0;"></span>
+          <span id="rdm-badge" class="m-badge" style="font-size:10.5px;padding:2px 8px;border-radius:99px;"></span>
+        </div>
+      </div>
+      <button class="um-close" id="rdm-close" aria-label="Close">✕</button>
+    </div>
+    <div class="um-body">
+      <div class="um-grid" id="rdm-grid"></div>
+    </div>
+    <div class="um-foot">
+      <button class="btn-cancel" id="rdm-cancel">Close</button>
     </div>
   </div>
 </div>
@@ -840,9 +920,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         </div>
       </div>
       <div class="dm-field" style="position:relative;">
-        <label for="dm-checker-search">Select Checker (COM / ROM / ZOM) *</label>
+        <label for="dm-checker-search">Select Checker (COM / ROM / ZOM / FinUser Checker) *</label>
         <div class="dm-select-wrap" id="dm-checker-wrap">
-          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Loading COM / ROM / ZOM checkers..." autocomplete="off" disabled>
+          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Search or select Checker..." autocomplete="off">
           <span class="dm-select-arrow">▾</span>
         </div>
         <input type="hidden" id="dm-checker">
@@ -859,6 +939,13 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <button class="btn-update" id="dm-submit">Submit to Checker</button>
     </div>
   </div>
+</div>
+
+<!-- Branch Drawer Action Menu -->
+<div id="action-menu" role="menu" aria-label="User Actions">
+  <button type="button" class="am-opt" data-am-mode="deputation">Deputation</button>
+  <button type="button" class="am-opt" data-am-mode="role">Role Update</button>
+  <button type="button" class="am-opt" data-am-mode="both">Deputation &amp; Role Update</button>
 </div>
 
 <!-- User Deputation & Transaction History Modal -->
@@ -974,7 +1061,7 @@ BRANCHES.forEach(b => {
 });
 
 const $ = id => document.getElementById(id);
-const grid = $("grid"), usersView = $("users-view"), ov = $("ov"), ovResigned = $("ov-resigned"), ovMissing = $("ov-missing"), ovPending = $("ov-pending");
+const grid = $("grid"), usersView = $("users-view"), ov = $("ov"), ovPending = $("ov-pending");
 let cur = null, role = "ALL";
 let sortK = "code", grouped = true;
 let utRole = "ALL", utWorkClass = "ALL", utZone = "ALL", utSidebarTab = "roles";
@@ -1179,6 +1266,16 @@ function apply() {
     if (typeof renderWebRequestsList === "function") renderWebRequestsList();
     return;
   }
+  if (window.isWebMissingActive && window.isWebMissingActive()) {
+    $("empty").style.display = "none";
+    renderMissingView();
+    return;
+  }
+  if (window.isWebResignedActive && window.isWebResignedActive()) {
+    $("empty").style.display = "none";
+    renderResignedView();
+    return;
+  }
   const v = $("q").value.trim().toLowerCase();
   
   if (currentTab === "branches") {
@@ -1301,6 +1398,57 @@ function downloadCsv(rows, filename) {
 }
 
 $("exp").onclick = () => {
+  if (window.isWebMissingActive && window.isWebMissingActive()) {
+    const filtered = getFilteredMissingEmployees($("q") ? $("q").value : "");
+    if (!filtered.length) {
+      alert("No missing employee data to export.");
+      return;
+    }
+    const rows = [
+      ["Employee ID", "Expected Finacle ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Date of Joining", "Contact Number"],
+      ...filtered.map(e => [
+        e.emp_id, e.expected_fin_id, e.emp_name, e.designation, e.sol_id, e.branch_name, e.date_of_joining, e.cell_number
+      ])
+    ];
+    downloadCsv(rows, "missing-in-finacle-employees.csv");
+    return;
+  }
+  if (window.isWebResignedActive && window.isWebResignedActive()) {
+    const filtered = getFilteredResignedEmployees($("q") ? $("q").value : "");
+    if (!filtered.length) {
+      alert("No resigned employee data to export.");
+      return;
+    }
+    const rows = [
+      ["Employee ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Relieving Date", "Finacle User ID", "Finacle Roles"],
+      ...filtered.map(e => [
+        e.emp_id || "", e.name || "", e.designation || "", e.sol_id || "",
+        e.branch_name || "", e.relieving_date || "", e.finacle_user_id || "", e.finacle_roles || ""
+      ])
+    ];
+    downloadCsv(rows, "resigned-active-finacle-users.csv");
+    return;
+  }
+  if (window.isWebRequestsActive && window.isWebRequestsActive()) {
+    const pList = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+    const aList = (PENDING_CACHE && PENDING_CACHE.active_deputations) || [];
+    const qVal = $("q") ? $("q").value.trim() : "";
+    const combined = [
+      ...filterRequestsByQuery(pList, qVal).map(r => ({ ...r, _bucket: "Pending" })),
+      ...filterRequestsByQuery(aList, qVal).map(r => ({ ...r, _bucket: "Active" })),
+    ];
+    const rows = [
+      ["Bucket", "Employee ID", "Employee Name", "Action Type", "Status", "Base SOL", "Depute SOL", "From Date", "To Date", "Old Role", "New Role", "Maker", "Checker", "Remarks"],
+      ...combined.map(r => [
+        r._bucket, r.employee || "", r.employee_name || "", r.action_type || "", r.status || "",
+        r.current_sol_id || "", r.depute_sol_id || "", r.from_date || "", r.to_date || "",
+        r.old_role_id || "", r.new_role_id || "", r.maker_name || r.maker_id || "",
+        r.checker_name || r.checker_id || "", r.remarks || ""
+      ])
+    ];
+    downloadCsv(rows, "finacle-requests.csv");
+    return;
+  }
   if (currentTab === "users") {
     const rows = [["Employee ID", "Employee Name", "Designation", "Work Class", "Finacle User ID", "Role", "SOL ID", "Branch Name"]];
     const tbody = $("tbl-body");
@@ -1329,7 +1477,6 @@ $("exp").onclick = () => {
 $("uq").addEventListener("input", () => render());
 
 async function open(code) {
-  closeResignedDrawer();
   cur = code;
   role = "ALL";
   $("uq").value = "";
@@ -1407,7 +1554,7 @@ function render() {
           <span class="rl">${escapeHtml(u.role_id || 'USER')}</span>
           ${isBoBom ? `<div style="display:flex;gap:4px;align-items:center;">
             <button class="history-badge-btn" title="View Transaction History" onclick="event.stopPropagation(); openHistoryModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}')">History</button>
-            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Open Actions (Deputation / Role / Both)" onclick="event.stopPropagation(); openDeputeModal('${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}', 'deputation')">Action</button>` : ''}
+            ${CAN_CREATE_DEPUTATION ? `<button class="depute-badge-btn" title="Select Action" onclick="event.stopPropagation(); openActionMenu(this, '${escapeHtml(u.user_id)}', '${escapeHtml(u.name)}', '${escapeHtml(cur)}', '${escapeHtml(u.role_id || '')}')">Action ▾</button>` : ''}
           </div>` : ''}
         </div>
       </div>
@@ -1415,7 +1562,7 @@ function render() {
   }).join("") : '<div class="none">No active Finacle users found matching criteria.</div>';
 }
 
-/* ===== MISSING IN FINACLE DRAWER LOGIC ===== */
+/* ===== MISSING IN FINACLE FULL-PAGE VIEW LOGIC ===== */
 let MISSING_CACHE = null;
 
 function updateMissingBadge(count) {
@@ -1427,6 +1574,11 @@ function updateMissingBadge(count) {
   }
   const wsBadge = $("ws-missing-badge");
   if (wsBadge) wsBadge.textContent = val;
+  const mNavBadge = $("m-nav-missing-badge");
+  if (mNavBadge) {
+    mNavBadge.textContent = Number(val) > 99 ? "99+" : val;
+    mNavBadge.style.display = Number(val) > 0 ? "flex" : "none";
+  }
 }
 
 async function fetchMissingCache() {
@@ -1442,125 +1594,112 @@ async function fetchMissingCache() {
   }
 }
 
-function renderMissingList() {
-  if (!MISSING_CACHE || !$("missing-list")) return;
-  const emps = MISSING_CACHE.employees || [];
-  const q = $("mq") ? $("mq").value.trim().toLowerCase() : "";
+function getFilteredMissingEmployees(qStr = "") {
+  const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
+  const q = String(qStr || "").trim().toLowerCase();
+  if (!q) return emps;
+  return emps.filter(e =>
+    (e.emp_id && String(e.emp_id).toLowerCase().includes(q)) ||
+    (e.expected_fin_id && e.expected_fin_id.toLowerCase().includes(q)) ||
+    (e.emp_name && e.emp_name.toLowerCase().includes(q)) ||
+    (e.sol_id && String(e.sol_id).toLowerCase().includes(q)) ||
+    (e.branch_name && e.branch_name.toLowerCase().includes(q)) ||
+    (e.designation && e.designation.toLowerCase().includes(q))
+  );
+}
 
-  const filtered = emps.filter(e => {
-    if (!q) return true;
-    return (e.emp_id && e.emp_id.toLowerCase().includes(q)) ||
-           (e.expected_fin_id && e.expected_fin_id.toLowerCase().includes(q)) ||
-           (e.emp_name && e.emp_name.toLowerCase().includes(q)) ||
-           (e.sol_id && e.sol_id.toLowerCase().includes(q)) ||
-           (e.branch_name && e.branch_name.toLowerCase().includes(q));
-  });
-
-  if ($("missing-sub")) {
-    if (q) {
-      $("missing-sub").innerHTML = `Showing <b style="color:#1d4ed8;">${filtered.length} of ${emps.length} users</b> for "${$("mq").value.trim()}"`;
-    } else {
-      $("missing-sub").innerHTML = `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR/MySahayog but MISSING in Finacle`;
-    }
-  }
-
-  if (!filtered.length) {
-    $("missing-list").innerHTML = '<div class="none">No missing employee records found.</div>';
+function renderMissingView() {
+  const listEl = $("wm-list");
+  const mobListEl = $("mob-missing-list");
+  if (!MISSING_CACHE) {
+    if (listEl) listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">Loading missing employees...</div>`;
+    if (mobListEl) mobListEl.innerHTML = `<div class="m-empty">Loading missing employees...</div>`;
+    if ($("wm-cnt")) $("wm-cnt").textContent = "...";
+    if (window.isWebMissingActive && window.isWebMissingActive()) $("cnt").textContent = "Loading...";
     return;
   }
+  const emps = MISSING_CACHE.employees || [];
+  const q = $("q") ? $("q").value.trim() : "";
+  const filtered = getFilteredMissingEmployees(q);
 
-  $("missing-list").innerHTML = filtered.map(e => {
-    const initials = (e.emp_name || e.emp_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
-    return `
-      <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:var(--surf);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <div class="av" style="background:#dbeafe;color:#1d4ed8;">${initials}</div>
-          <div style="flex:1;min-width:0;">
-            <div class="n" style="font-size:13px;font-weight:700;">
-              ${escapeHtml(e.emp_name)}
-              <span style="font-weight:500;color:var(--mute);font-size:11px;">(ID: ${escapeHtml(e.emp_id)})</span>
+  if ($("wm-cnt")) $("wm-cnt").textContent = filtered.length;
+  if ($("wm-sub")) {
+    $("wm-sub").innerHTML = q
+      ? `Showing <b style="color:#1d4ed8;">${filtered.length} of ${emps.length}</b> matching "${escapeHtml(q)}"`
+      : `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR / MySahayog but missing in Finacle`;
+  }
+  if (window.isWebMissingActive && window.isWebMissingActive()) {
+    $("cnt").textContent = `${filtered.length} missing`;
+  }
+
+  if (listEl) {
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">No missing employee records found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      listEl.innerHTML = filtered.map((e, idx) => {
+        const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="wr-row clickable" data-rec-kind="missing" data-rec-emp="${escapeHtml(e.emp_id)}" style="align-items:flex-start;">
+            <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="wr-main">
+              <div class="wr-top">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
+                  <span style="font-size:10px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+                  <span class="wr-title" style="font-size:11px;">${escapeHtml(e.emp_name || e.emp_id)}</span>
+                </div>
+                <span class="m-badge blue" style="padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Expected: ${escapeHtml(e.expected_fin_id)}</span>
+              </div>
+              <div class="wr-sub" style="color:#374151;font-weight:600;">${escapeHtml(e.designation || "N/A")} · ${escapeHtml(branchTxt)}</div>
+              <div class="wr-meta">
+                <span>DOJ: <b style="color:var(--ink);">${escapeHtml(e.date_of_joining ? formatDate(e.date_of_joining) : "N/A")}</b></span>
+                <span>Contact: <b style="color:var(--ink);">${escapeHtml(e.cell_number || "N/A")}</b></span>
+              </div>
             </div>
-            <div class="m" style="color:var(--mute);font-size:11px;">Expected Finacle ID: <b style="color:#1d4ed8;">${escapeHtml(e.expected_fin_id)}</b></div>
-            <div class="m" style="color:var(--mute);font-size:11px;">${escapeHtml(e.designation || 'N/A')} &bull; SOL: <b>${escapeHtml(e.sol_id || 'N/A')}</b> ${e.branch_name ? '(' + escapeHtml(e.branch_name) + ')' : ''}</div>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
-          <span>DOJ: <b>${escapeHtml(e.date_of_joining || 'N/A')}</b></span>
-          <span>Contact: <b>${escapeHtml(e.cell_number || 'N/A')}</b></span>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-async function openMissingDrawer() {
-  if (!ovMissing) return;
-  closeBranchDrawer();
-  closeResignedDrawer();
-  if (typeof setWebNavHighlight === "function") setWebNavHighlight("missing");
-  if ($("mq")) $("mq").value = "";
-  ovMissing.classList.add("on");
-  document.body.classList.add("dr");
-
-  if (!MISSING_CACHE) {
-    $("missing-list").innerHTML = '<div class="none">Loading missing employees...</div>';
-    await fetchMissingCache();
-  }
-  const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
-  $("missing-sub").innerHTML = `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR/MySahayog but MISSING in Finacle`;
-  renderMissingList();
-}
-
-if (ovMissing) {
-  fetchMissingCache();
-}
-
-const closeMissingDrawer = () => {
-  if ($("mq")) $("mq").value = "";
-  if (ovMissing) ovMissing.classList.remove("on");
-  if ((!ov || !ov.classList.contains("on")) && (!ovResigned || !ovResigned.classList.contains("on"))) {
-    document.body.classList.remove("dr");
-  }
-  if (typeof syncWebNavHighlight === "function") syncWebNavHighlight();
-};
-
-if ($("x-missing")) $("x-missing").onclick = closeMissingDrawer;
-if ($("mq")) $("mq").addEventListener("input", () => renderMissingList());
-
-if ($("exp-missing")) {
-  $("exp-missing").onclick = () => {
-    const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
-    if (!emps.length) {
-      alert("No missing employee data to export.");
-      return;
+          </div>`;
+      }).join("");
     }
-    const q = $("mq") ? $("mq").value.trim().toLowerCase() : "";
-    const filtered = emps.filter(e => {
-      if (!q) return true;
-      return (e.emp_id && e.emp_id.toLowerCase().includes(q)) ||
-             (e.expected_fin_id && e.expected_fin_id.toLowerCase().includes(q)) ||
-             (e.emp_name && e.emp_name.toLowerCase().includes(q)) ||
-             (e.sol_id && e.sol_id.toLowerCase().includes(q));
-    });
+  }
 
-    const rows = [
-      ["Employee ID", "Expected Finacle ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Date of Joining", "Contact Number"],
-      ...filtered.map(e => [
-        e.emp_id,
-        e.expected_fin_id,
-        e.emp_name,
-        e.designation,
-        e.sol_id,
-        e.branch_name,
-        e.date_of_joining,
-        e.cell_number
-      ])
-    ];
-    downloadCsv(rows, "missing-in-finacle-employees.csv");
-  };
+  if (mobListEl) {
+    const qMob = $("m-q") ? $("m-q").value.trim() : "";
+    const mobFiltered = getFilteredMissingEmployees(qMob);
+    if (!mobFiltered.length) {
+      mobListEl.innerHTML = `<div class="m-empty">No missing employee records found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      mobListEl.innerHTML = mobFiltered.map((e, idx) => {
+        const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="m-row clickable" data-rec-kind="missing" data-rec-emp="${escapeHtml(e.emp_id)}">
+            <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="m-row-main">
+              <div class="m-row-top">
+                <div class="m-row-title">${formatEmpNameHtml(e.emp_id, e.emp_name || e.emp_id, "font-weight:700;color:var(--ink);font-size:13px;")}</div>
+                <span class="m-badge blue">${escapeHtml(e.expected_fin_id)}</span>
+              </div>
+              <div class="m-row-sub">${escapeHtml(e.designation || "N/A")} · ${escapeHtml(branchTxt)}</div>
+              <div class="m-row-meta">
+                <span class="m-meta-item">DOJ: <b>${escapeHtml(e.date_of_joining ? formatDate(e.date_of_joining) : "N/A")}</b></span>
+                <span class="m-meta-item">Contact: <b>${escapeHtml(e.cell_number || "N/A")}</b></span>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
 }
 
-/* ===== RESIGNED EMPLOYEES DRAWER LOGIC ===== */
+if ($("web-missing-view") || $("mob-missing-view")) {
+  fetchMissingCache().then(() => {
+    if (window.isWebMissingActive && window.isWebMissingActive()) renderMissingView();
+    if (typeof window.renderMobileMissingView === "function") window.renderMobileMissingView();
+  });
+}
+
+/* ===== RESIGNED EMPLOYEES FULL-PAGE VIEW LOGIC ===== */
 function updateResignedBadge(count) {
   const val = count != null ? count : 0;
   const badge = $("resigned-cnt");
@@ -1572,6 +1711,11 @@ function updateResignedBadge(count) {
   if (wsBadge) {
     wsBadge.textContent = val;
     wsBadge.classList.toggle("alert", Number(val) > 0);
+  }
+  const mNavBadge = $("m-nav-resigned-badge");
+  if (mNavBadge) {
+    mNavBadge.textContent = Number(val) > 99 ? "99+" : val;
+    mNavBadge.style.display = Number(val) > 0 ? "flex" : "none";
   }
 }
 
@@ -1588,87 +1732,201 @@ async function fetchResignedCache() {
   }
 }
 
-async function openResignedDrawer() {
-  if (!ovResigned) return;
-  closeBranchDrawer();
-  if (typeof closeMissingDrawer === "function") closeMissingDrawer();
-  if (typeof setWebNavHighlight === "function") setWebNavHighlight("resigned");
-  if ($("rq")) $("rq").value = "";
-  ovResigned.classList.add("on");
-  document.body.classList.add("dr");
-
-  if (!RESIGNED_CACHE) {
-    $("resigned-list").innerHTML = '<div class="none">Loading resigned employees...</div>';
-    await fetchResignedCache();
-  }
+function getFilteredResignedEmployees(qStr = "") {
   const emps = (RESIGNED_CACHE && RESIGNED_CACHE.employees) || [];
-  $("resigned-sub").innerHTML = `<b style="color:var(--danger);">${emps.length} users</b> left organization but STILL ACTIVE in Finacle`;
-  renderResignedList();
+  const q = String(qStr || "").trim().toLowerCase();
+  if (!q) return emps;
+  return emps.filter(e =>
+    (e.name && e.name.toLowerCase().includes(q)) ||
+    (e.emp_id && String(e.emp_id).toLowerCase().includes(q)) ||
+    (e.finacle_user_id && e.finacle_user_id.toLowerCase().includes(q)) ||
+    (e.sol_id && String(e.sol_id).toLowerCase().includes(q)) ||
+    (e.branch_name && e.branch_name.toLowerCase().includes(q)) ||
+    (e.finacle_roles && e.finacle_roles.toLowerCase().includes(q))
+  );
 }
 
-if (ovResigned) {
-  // Pre-fetch count in background
-  fetchResignedCache();
-}
-
-function renderResignedList() {
-  if (!RESIGNED_CACHE) return;
-  const emps = RESIGNED_CACHE.employees || [];
-  const q = $("rq").value.trim().toLowerCase();
-
-  const filtered = emps.filter(e => {
-    return (!q || 
-      e.name.toLowerCase().includes(q) || 
-      String(e.emp_id).toLowerCase().includes(q) || 
-      (e.finacle_user_id && e.finacle_user_id.toLowerCase().includes(q)) ||
-      (e.sol_id && String(e.sol_id).toLowerCase().includes(q))
-    );
-  });
-
-  if (!filtered.length) {
-    $("resigned-list").innerHTML = '<div class="none">No pending action required resigned employees found.</div>';
+function renderResignedView() {
+  const listEl = $("wres-list");
+  const mobListEl = $("mob-resigned-list");
+  if (!RESIGNED_CACHE) {
+    if (listEl) listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">Loading resigned employees...</div>`;
+    if (mobListEl) mobListEl.innerHTML = `<div class="m-empty">Loading resigned employees...</div>`;
+    if ($("wres-cnt")) $("wres-cnt").textContent = "...";
+    if (window.isWebResignedActive && window.isWebResignedActive()) $("cnt").textContent = "Loading...";
     return;
   }
+  const emps = RESIGNED_CACHE.employees || [];
+  const qDesktop = $("q") ? $("q").value.trim() : "";
+  const filtered = getFilteredResignedEmployees(qDesktop);
 
-  $("resigned-list").innerHTML = filtered.map(e => {
-    return `
-      <div class="rcard">
-        <div class="rcard-head">
-          <span class="rcard-user-id">
-            <span class="dot red" style="margin:0;"></span>
-            ${escapeHtml(e.finacle_user_id)}
-          </span>
-          <span class="rcard-role">${escapeHtml(e.finacle_roles || 'USER')}</span>
-        </div>
-        <div class="rcard-name">${escapeHtml(e.name)}</div>
-        <div class="rcard-body">
-          <div class="rcard-row">
-            <span class="rcard-lbl">SOL ID</span>
-            <span class="rcard-val">${escapeHtml(e.sol_id || 'N/A')}</span>
-          </div>
-          <div class="rcard-row">
-            <span class="rcard-lbl">Branch Name</span>
-            <span class="rcard-val" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(e.branch_name)}">${escapeHtml(e.branch_name || 'N/A')}</span>
-          </div>
-          <div class="rcard-row">
-            <span class="rcard-lbl">Left Date</span>
-            <span class="rcard-val alert">${formatDate(e.relieving_date)}</span>
-          </div>
-          <div class="rcard-row">
-            <span class="rcard-lbl">Designation</span>
-            <span class="rcard-val" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(e.designation)}">${escapeHtml(e.designation || 'Staff')}</span>
-          </div>
-        </div>
-        ${CAN_DISABLE_USER ? `
-        <div class="rcard-foot">
-          <button class="btn-disable" data-uid="${escapeHtml(e.finacle_user_id)}" data-emp="${escapeHtml(e.emp_id)}" data-name="${escapeHtml(e.name)}">
-            Disable User
-          </button>
-        </div>` : ''}
-      </div>
-    `;
-  }).join("");
+  if ($("wres-cnt")) $("wres-cnt").textContent = filtered.length;
+  if ($("wres-sub")) {
+    $("wres-sub").innerHTML = qDesktop
+      ? `Showing <b style="color:var(--danger);">${filtered.length} of ${emps.length}</b> matching "${escapeHtml(qDesktop)}"`
+      : `<b style="color:var(--danger);">${emps.length} users</b> left organization but STILL ACTIVE in Finacle`;
+  }
+  if (window.isWebResignedActive && window.isWebResignedActive()) {
+    $("cnt").textContent = `${filtered.length} resigned`;
+  }
+
+  if (listEl) {
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">No pending action required resigned employees found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      listEl.innerHTML = filtered.map((e, idx) => {
+        const initials = (e.name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="wr-row clickable" data-rec-kind="resigned" data-rec-emp="${escapeHtml(e.emp_id)}" style="align-items:flex-start;">
+            <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="wr-main">
+              <div class="wr-top">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
+                  <span style="font-size:11px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+                  <span class="wr-title" style="font-size:11px;">${escapeHtml(e.name)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="rcard-user-id" style="font-size:10px;padding:2px 7px;">${escapeHtml(e.finacle_user_id)}</span>
+                  <span class="rcard-role" style="font-size:10px;padding:2px 7px;">${escapeHtml(e.finacle_roles || "USER")}</span>
+                </div>
+              </div>
+              <div class="wr-sub" style="color:#374151;font-weight:600;">${escapeHtml(e.designation || "Staff")} · ${escapeHtml(branchTxt)}</div>
+              <div class="wr-meta">
+                <span>Left Date: <b style="color:#b91c1c;">${escapeHtml(formatDate(e.relieving_date))}</b></span>
+              </div>
+              ${CAN_DISABLE_USER ? `
+              <div class="wr-actions">
+                <button class="btn-disable" data-uid="${escapeHtml(e.finacle_user_id)}" data-emp="${escapeHtml(e.emp_id)}" data-name="${escapeHtml(e.name)}">Disable User</button>
+              </div>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
+
+  if (mobListEl) {
+    const qMob = $("m-q") ? $("m-q").value.trim() : "";
+    const mobFiltered = getFilteredResignedEmployees(qMob);
+    if (!mobFiltered.length) {
+      mobListEl.innerHTML = `<div class="m-empty">No pending action required resigned employees found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      mobListEl.innerHTML = mobFiltered.map((e, idx) => {
+        const initials = (e.name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="m-row clickable" data-rec-kind="resigned" data-rec-emp="${escapeHtml(e.emp_id)}">
+            <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="m-row-main">
+              <div class="m-row-top">
+                <div class="m-row-title">${formatEmpNameHtml(e.emp_id, e.name, "font-weight:700;color:var(--ink);font-size:13px;")}</div>
+                <span class="m-badge red">${escapeHtml(e.finacle_user_id)}</span>
+              </div>
+              <div class="m-row-sub">${escapeHtml(e.designation || "Staff")} · ${escapeHtml(branchTxt)}</div>
+              <div class="m-row-meta">
+                <span class="m-meta-item" style="color:#b91c1c;font-weight:600;">Left: ${escapeHtml(formatDate(e.relieving_date))}</span>
+                <span class="m-meta-item">${escapeHtml(e.finacle_roles || "USER")}</span>
+              </div>
+              ${CAN_DISABLE_USER ? `<div class="m-row-actions"><button class="m-btn danger-outline btn-disable" data-uid="${escapeHtml(e.finacle_user_id)}" data-emp="${escapeHtml(e.emp_id)}" data-name="${escapeHtml(e.name)}">Disable User</button></div>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
 }
+
+if ($("web-resigned-view") || $("mob-resigned-view")) {
+  fetchResignedCache().then(() => {
+    if (window.isWebResignedActive && window.isWebResignedActive()) renderResignedView();
+    if (typeof window.renderMobileResignedView === "function") window.renderMobileResignedView();
+  });
+}
+
+const recordDetailModal = $("record-detail-modal");
+function closeRecordDetailModal() {
+  if (recordDetailModal) recordDetailModal.classList.remove("on");
+}
+if ($("rdm-close")) $("rdm-close").onclick = closeRecordDetailModal;
+if ($("rdm-cancel")) $("rdm-cancel").onclick = closeRecordDetailModal;
+if (recordDetailModal) {
+  recordDetailModal.addEventListener("click", e => {
+    if (e.target === recordDetailModal) closeRecordDetailModal();
+  });
+}
+
+function openRecordDetailModal(kind, empId) {
+  if (!recordDetailModal) return;
+  const key = String(empId || "");
+  const isMissing = kind === "missing";
+  const source = isMissing
+    ? ((MISSING_CACHE && MISSING_CACHE.employees) || [])
+    : ((RESIGNED_CACHE && RESIGNED_CACHE.employees) || []);
+  const rec = source.find(x => String(x.emp_id || "") === key);
+  if (!rec) return;
+
+  const fullName = (isMissing ? rec.emp_name : rec.name) || rec.emp_id || "User";
+  const initials = fullName.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "U";
+  const branchTxt = rec.branch_name ? `${rec.branch_name} (${rec.sol_id || "N/A"})` : (rec.sol_id || "N/A");
+
+  $("rdm-av").textContent = initials;
+  $("rdm-av").style.background = isMissing ? "#eff6ff" : "#fef2f2";
+  $("rdm-av").style.color = isMissing ? "#1d4ed8" : "#b91c1c";
+  $("rdm-name").textContent = fullName;
+  $("rdm-tag").textContent = isMissing ? `EMP ${rec.emp_id}` : (rec.finacle_user_id || `EMP ${rec.emp_id}`);
+  $("rdm-tag").style.background = isMissing ? "#eff6ff" : "#fee2e2";
+  $("rdm-tag").style.color = isMissing ? "#1d4ed8" : "#b91c1c";
+
+  const badgeEl = $("rdm-badge");
+  if (badgeEl) {
+    badgeEl.textContent = isMissing ? "Missing in Finacle (HEFM)" : "Resigned · Active in Finacle";
+    badgeEl.style.background = isMissing ? "#eff6ff" : "#fef2f2";
+    badgeEl.style.color = isMissing ? "#1d4ed8" : "#b91c1c";
+    badgeEl.style.border = isMissing ? "1px solid #bfdbfe" : "1px solid #fecaca";
+  }
+
+  const fields = isMissing
+    ? [
+        ["Employee ID", rec.emp_id || "N/A"],
+        ["Expected Finacle ID", rec.expected_fin_id || "N/A"],
+        ["Designation", rec.designation || "N/A"],
+        ["SOL ID", rec.sol_id || "N/A"],
+        ["Branch", branchTxt],
+        ["Date of Joining", rec.date_of_joining ? formatDate(rec.date_of_joining) : "N/A"],
+        ["Contact Number", rec.cell_number || "N/A"],
+      ]
+    : [
+        ["Employee ID", rec.emp_id || "N/A"],
+        ["Finacle User ID", rec.finacle_user_id || "N/A"],
+        ["Finacle Role(s)", rec.finacle_roles || "USER"],
+        ["Designation", rec.designation || "Staff"],
+        ["SOL ID", rec.sol_id || "N/A"],
+        ["Branch", branchTxt],
+        ["Relieving Date", rec.relieving_date ? formatDate(rec.relieving_date) : "N/A", "#b91c1c"],
+        ["Finacle Status", "Active (Action Required)", "#b91c1c"],
+      ];
+
+  $("rdm-grid").innerHTML = fields.map(([lbl, val, col]) => `
+    <div class="um-field">
+      <span class="um-flabel">${escapeHtml(lbl)}</span>
+      <span class="um-fval" title="${escapeHtml(val)}"${col ? ` style="color:${col};"` : ""}>${escapeHtml(val)}</span>
+    </div>
+  `).join("");
+
+  recordDetailModal.classList.add("on");
+}
+
+["wm-list", "mob-missing-list", "wres-list", "mob-resigned-list"].forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener("click", e => {
+    if (e.target.closest(".btn-disable")) return;
+    const card = e.target.closest("[data-rec-kind][data-rec-emp]");
+    if (!card) return;
+    openRecordDetailModal(card.dataset.recKind, card.dataset.recEmp);
+  });
+});
 // it is the function of format date in the format of "dd-MMM-yyyy"
 function formatDate(dStr) {
   if (!dStr) return "N/A";
@@ -1715,32 +1973,70 @@ $("tabs").addEventListener("click", e => {
   }
 });
 
-const closeBranchDrawer = () => {
-  ov.classList.remove("on");
-  if (!ovResigned || !ovResigned.classList.contains("on")) {
-    document.body.classList.remove("dr");
+let actionMenuCtx = null;
+function closeActionMenu() {
+  const menu = $("action-menu");
+  if (menu) menu.classList.remove("on");
+  if (actionMenuCtx && actionMenuCtx.btn) actionMenuCtx.btn.classList.remove("open");
+  actionMenuCtx = null;
+}
+
+function openActionMenu(btn, userId, userName, currentSol, currentRole = "") {
+  const menu = $("action-menu");
+  if (!menu) {
+    openDeputeModal(userId, userName, currentSol, currentRole, "deputation", true);
+    return;
   }
+  if (actionMenuCtx && actionMenuCtx.btn === btn && menu.classList.contains("on")) {
+    closeActionMenu();
+    return;
+  }
+  closeActionMenu();
+  actionMenuCtx = { btn, userId, userName, currentSol, currentRole };
+  btn.classList.add("open");
+  menu.classList.add("on");
+  const r = btn.getBoundingClientRect();
+  const mw = menu.offsetWidth || 195;
+  const mh = menu.offsetHeight || 116;
+  const left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw));
+  const top = (r.bottom + 6 + mh <= window.innerHeight - 8) ? (r.bottom + 6) : Math.max(8, r.top - mh - 6);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+if ($("action-menu")) {
+  $("action-menu").addEventListener("click", e => {
+    const opt = e.target.closest("[data-am-mode]");
+    if (!opt || !actionMenuCtx) return;
+    const ctx = actionMenuCtx;
+    closeActionMenu();
+    openDeputeModal(ctx.userId, ctx.userName, ctx.currentSol, ctx.currentRole, opt.dataset.amMode, true);
+  });
+}
+if ($("list")) $("list").addEventListener("scroll", closeActionMenu, { passive: true });
+document.addEventListener("click", e => {
+  const menu = $("action-menu");
+  if (menu && menu.classList.contains("on") && !menu.contains(e.target) && !(actionMenuCtx && actionMenuCtx.btn && actionMenuCtx.btn.contains(e.target))) {
+    closeActionMenu();
+  }
+});
+
+const closeBranchDrawer = () => {
+  closeActionMenu();
+  ov.classList.remove("on");
+  document.body.classList.remove("dr");
   grid.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
 };
 
-const closeResignedDrawer = () => {
-  if ($("rq")) $("rq").value = "";
-  if (ovResigned) ovResigned.classList.remove("on");
-  if (!ov || !ov.classList.contains("on")) {
-    document.body.classList.remove("dr");
-  }
-  if (typeof syncWebNavHighlight === "function") syncWebNavHighlight();
-};
-
 $("x").onclick = closeBranchDrawer;
-if ($("x-resigned")) $("x-resigned").onclick = closeResignedDrawer;
 
 // Close branch drawer when clicking outside
 document.addEventListener("pointerdown", e => {
   if (ov && ov.classList.contains("on")) {
     const isInsideDrawer = e.composedPath ? e.composedPath().includes(ov) : ov.contains(e.target);
     const isBranchBtn = e.target.closest && e.target.closest(".cap");
-    if (!isInsideDrawer && !isBranchBtn) {
+    const isActionMenu = e.target.closest && e.target.closest("#action-menu");
+    if (!isInsideDrawer && !isBranchBtn && !isActionMenu) {
       closeBranchDrawer();
     }
   }
@@ -1754,48 +2050,12 @@ if ($("branch-switcher")) {
   });
 }
 
-if ($("rq")) $("rq").addEventListener("input", () => renderResignedList());
-
-if ($("exp-resigned")) {
-  $("exp-resigned").onclick = () => {
-    const emps = (RESIGNED_CACHE && RESIGNED_CACHE.employees) || [];
-    if (!emps.length) {
-      alert("No resigned employee data to export.");
-      return;
-    }
-    const q = $("rq") ? $("rq").value.trim().toLowerCase() : "";
-    const listToExport = q
-      ? emps.filter(e =>
-          e.name.toLowerCase().includes(q) ||
-          String(e.emp_id).toLowerCase().includes(q) ||
-          (e.finacle_user_id && e.finacle_user_id.toLowerCase().includes(q)) ||
-          (e.sol_id && String(e.sol_id).toLowerCase().includes(q))
-        )
-      : emps;
-
-    const rows = [["Employee ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Relieving Date", "Finacle User ID", "Finacle Roles"]];
-    listToExport.forEach(e => {
-      rows.push([
-        e.emp_id || "",
-        e.name || "",
-        e.designation || "",
-        e.sol_id || "",
-        e.branch_name || "",
-        e.relieving_date || "",
-        e.finacle_user_id || "",
-        e.finacle_roles || ""
-      ]);
-    });
-    downloadCsv(rows, "resigned-active-finacle-users.csv");
-  };
-}
-
-/* Modal & Disable action handlers */
 let pendingDisableUser = null;
 const confirmModal = $("confirm-modal");
 
-if ($("resigned-list")) {
-  $("resigned-list").addEventListener("click", e => {
+[$("wres-list"), $("mob-resigned-list")].forEach(el => {
+  if (!el) return;
+  el.addEventListener("click", e => {
     const btn = e.target.closest(".btn-disable");
     if (!btn) return;
 
@@ -1816,7 +2076,7 @@ if ($("resigned-list")) {
       confirmModal.classList.add("on");
     }
   });
-}
+});
 
 if ($("btn-modal-cancel")) {
   $("btn-modal-cancel").onclick = () => {
@@ -1866,8 +2126,7 @@ async function executeDisable(item) {
       if (RESIGNED_CACHE && RESIGNED_CACHE.employees) {
         RESIGNED_CACHE.employees = RESIGNED_CACHE.employees.filter(e => e.finacle_user_id !== uid);
         updateResignedBadge(RESIGNED_CACHE.employees.length);
-        renderResignedList();
-        $("resigned-sub").innerHTML = `<b style="color:var(--danger);">${RESIGNED_CACHE.employees.length} users</b> left organization but STILL ACTIVE in Finacle`;
+        renderResignedView();
       }
     } else {
       if (window.frappe && frappe.msgprint) {
@@ -2048,7 +2307,10 @@ function parseServerErrorMessage(data, defaultMsg) {
   return errMsg || defaultMsg;
 }
 const deputeModal = $("depute-modal");
+const CHECKERS_CACHE = {};
 let dmCheckersList = [];
+let dmCheckersLoading = false;
+let dmCheckerLoadSeq = 0;
 let dmCheckerSelectedLabel = "";
 let dmNewRolesList = [];
 let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
@@ -2140,6 +2402,11 @@ function formatCheckerLabel(c) {
 function renderCheckerDropdown(query = "") {
   const dd = $("dm-checker-dropdown");
   if (!dd) return;
+  if (dmCheckersLoading) {
+    dd.innerHTML = `<div class="dm-opt-empty">Loading checkers...</div>`;
+    setCheckerDropdownOpen(true);
+    return;
+  }
   const q = String(query || "").trim().toLowerCase();
   const selectedId = $("dm-checker") ? $("dm-checker").value.trim() : "";
   const matches = dmCheckersList.filter(c => {
@@ -2149,7 +2416,7 @@ function renderCheckerDropdown(query = "") {
   });
 
   if (!matches.length) {
-    dd.innerHTML = `<div class="dm-opt-empty">No matching COM / ROM / ZOM checker found</div>`;
+    dd.innerHTML = `<div class="dm-opt-empty">No matching Checker found</div>`;
     setCheckerDropdownOpen(true);
     return;
   }
@@ -2232,39 +2499,68 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
   setDeputeModalMode(mode);
 
+  const applyCheckersLoaded = (list) => {
+    dmCheckersList = list || [];
+    if (!checkerInput) return;
+    checkerInput.disabled = false;
+    if (!dmCheckersList.length) {
+      checkerInput.placeholder = baseSol ? `No Checker found for branch ${baseSol}` : "No Checker found";
+    } else {
+      checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM / FinUser Checker)...";
+      const preselected = (editItem && editItem.checker_id && dmCheckersList.find(c => c.user_id === editItem.checker_id))
+        || (dmCheckersList.length === 1 ? dmCheckersList[0] : null);
+      if (preselected) {
+        $("dm-checker").value = preselected.user_id;
+        dmCheckerSelectedLabel = formatCheckerLabel(preselected);
+        checkerInput.value = dmCheckerSelectedLabel;
+      }
+    }
+    if ($("dm-checker-wrap") && $("dm-checker-wrap").classList.contains("open")) {
+      renderCheckerDropdown(checkerInput.value === dmCheckerSelectedLabel ? "" : checkerInput.value);
+    }
+  };
+
   dmCheckersList = [];
   dmCheckerSelectedLabel = "";
   if ($("dm-checker")) $("dm-checker").value = "";
   const checkerInput = $("dm-checker-search");
+  const cacheKey = baseSol || "__ALL__";
+  const seq = ++dmCheckerLoadSeq;
   if (checkerInput) {
     checkerInput.value = "";
-    checkerInput.placeholder = "Loading COM / ROM / ZOM checkers...";
-    checkerInput.disabled = true;
+    checkerInput.disabled = false;
   }
   setCheckerDropdownOpen(false);
 
   deputeModal.classList.add("on");
 
-  if (checkerInput && baseSol) {
+  if (CHECKERS_CACHE[cacheKey]) {
+    dmCheckersLoading = false;
+    applyCheckersLoaded(CHECKERS_CACHE[cacheKey]);
+    return;
+  }
+
+  if (checkerInput) {
+    checkerInput.placeholder = "Loading Checkers...";
+    dmCheckersLoading = true;
     try {
-      const res = await fetch(`/api/method/banking_api.www.finuser.get_branch_checkers?sol_id=${encodeURIComponent(baseSol)}`);
+      const res = await fetch(`/api/method/banking_api.www.finuser.get_branch_checkers?sol_id=${encodeURIComponent(baseSol || "")}`);
       const data = await res.json();
-      dmCheckersList = (data.message && data.message.checkers) || [];
-      if (!dmCheckersList.length) {
-        checkerInput.placeholder = `No COM / ROM / ZOM checker found in branch ${baseSol}`;
-      } else {
-        checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM)...";
-        checkerInput.disabled = false;
-        const preselected = (editItem && editItem.checker_id && dmCheckersList.find(c => c.user_id === editItem.checker_id))
-          || (dmCheckersList.length === 1 ? dmCheckersList[0] : null);
-        if (preselected) {
-          $("dm-checker").value = preselected.user_id;
-          dmCheckerSelectedLabel = formatCheckerLabel(preselected);
-          checkerInput.value = dmCheckerSelectedLabel;
-        }
+      if (seq !== dmCheckerLoadSeq) return;
+      dmCheckersLoading = false;
+      if (!res.ok) {
+        checkerInput.placeholder = "Failed to load checkers";
+        if ($("dm-checker-wrap") && $("dm-checker-wrap").classList.contains("open")) renderCheckerDropdown("");
+        return;
       }
+      const list = (data.message && data.message.checkers) || [];
+      CHECKERS_CACHE[cacheKey] = list;
+      applyCheckersLoaded(list);
     } catch (e) {
+      if (seq !== dmCheckerLoadSeq) return;
+      dmCheckersLoading = false;
       checkerInput.placeholder = "Failed to load checkers";
+      if ($("dm-checker-wrap") && $("dm-checker-wrap").classList.contains("open")) renderCheckerDropdown("");
     }
   }
 }
@@ -2303,11 +2599,11 @@ const dmCheckerDropdown = $("dm-checker-dropdown");
 
 if (dmCheckerInput) {
   dmCheckerInput.addEventListener("focus", () => {
-    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    if (dmCheckerInput.disabled) return;
     renderCheckerDropdown("");
   });
   dmCheckerInput.addEventListener("click", () => {
-    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    if (dmCheckerInput.disabled) return;
     renderCheckerDropdown("");
   });
   dmCheckerInput.addEventListener("input", (e) => {
@@ -2852,8 +3148,8 @@ function buildRequestBadgeHtml(actionType, isActive, variant = "web") {
     return `<span style="${style}">${label}</span>`;
   }
   const style = isActive
-    ? "padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#f0fdf4;color:#15803d;"
-    : "padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:600;background:#fffbeb;color:#b45309;";
+    ? "padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;"
+    : "padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#fffbeb;color:#b45309;border:1px solid #fde68a;";
   return `<span class="m-badge ${isActive ? "green" : "amber"}" style="${style}">${label}</span>`;
 }
 
@@ -3255,7 +3551,7 @@ function extendPendingItem(employee, rowName) {
 
 function closePendingDrawer() {
   if (ovPending) ovPending.classList.remove("on");
-  if ((!ov || !ov.classList.contains("on")) && (!ovResigned || !ovResigned.classList.contains("on")) && (!ovMissing || !ovMissing.classList.contains("on"))) {
+  if (!ov || !ov.classList.contains("on")) {
     document.body.classList.remove("dr");
   }
 }
@@ -3269,8 +3565,6 @@ if (CAN_APPROVE_REQUESTS || CAN_CREATE_DEPUTATION) {
 async function openPendingDrawer() {
   if (!ovPending) return;
   closeBranchDrawer();
-  if (typeof closeResignedDrawer === "function") closeResignedDrawer();
-  if (typeof closeMissingDrawer === "function") closeMissingDrawer();
   ovPending.classList.add("on");
   document.body.classList.add("dr");
   await fetchPendingApprovals();
@@ -3444,14 +3738,14 @@ async function openHistoryModal(userId, userName, focusRowName = "") {
 
 addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    closeActionMenu();
     closeBranchDrawer();
-    closeResignedDrawer();
-    closeMissingDrawer();
     closePendingDrawer();
     closeUserModal();
+    closeRecordDetailModal();
     closeDeputeModal();
     closeHistoryModal();
-    confirmModal.classList.remove("on");
+    if (confirmModal) confirmModal.classList.remove("on");
   }
 });
 
@@ -3463,7 +3757,7 @@ addEventListener("keydown", e => {
   if (!shell) return;
 
   const hasRequestsTab = Boolean($("mob-requests-view"));
-  let mobNavTab = hasRequestsTab ? "requests" : "users";
+  let mobNavTab = "users";
   let mobReqSub = "pending";
   let mobUserSub = "users";
   try {
@@ -3491,6 +3785,23 @@ addEventListener("keydown", e => {
       const p = (PENDING_CACHE && PENDING_CACHE.total) || 0;
       const a = (PENDING_CACHE && PENDING_CACHE.active_total) || 0;
       hdrCnt.textContent = mobReqSub === "pending" ? p : a;
+    } else if (mobNavTab === "branches") {
+      hdrText.textContent = "Branches";
+      const q = mobQuery.toLowerCase();
+      const bLen = q
+        ? BRANCHES.filter(b =>
+            String(b.code || "").toLowerCase().includes(q) ||
+            String(b.name || "").toLowerCase().includes(q) ||
+            String(b.zone || "").toLowerCase().includes(q)
+          ).length
+        : BRANCHES.length;
+      hdrCnt.textContent = bLen;
+    } else if (mobNavTab === "missing") {
+      hdrText.textContent = "HEFM";
+      hdrCnt.textContent = MISSING_CACHE ? getFilteredMissingEmployees(mobQuery).length : 0;
+    } else if (mobNavTab === "resigned") {
+      hdrText.textContent = "Resigned";
+      hdrCnt.textContent = RESIGNED_CACHE ? getFilteredResignedEmployees(mobQuery).length : 0;
     } else {
       hdrText.textContent = "Users";
       hdrCnt.textContent = ALL_USERS.length;
@@ -3654,14 +3965,90 @@ addEventListener("keydown", e => {
     listEl.innerHTML = html;
   };
 
+  window.renderMobileBranchesList = function() {
+    const listEl = $("mob-branches-list");
+    if (!listEl) return;
+    const q = mobQuery.toLowerCase();
+    let bList = BRANCHES;
+    if (q) {
+      bList = bList.filter(b =>
+        String(b.code || "").toLowerCase().includes(q) ||
+        String(b.name || "").toLowerCase().includes(q) ||
+        String(b.zone || "").toLowerCase().includes(q)
+      );
+    }
+    updateMobileHeader();
+    if (!bList.length) {
+      listEl.innerHTML = `<div class="m-empty">No branches found.</div>`;
+      return;
+    }
+    listEl.innerHTML = bList.slice(0, mobUsersLimit).map(b => {
+      const cnt = act(b.code);
+      return `
+      <div class="m-row clickable" data-mob-branch="${escapeHtml(b.code)}">
+        <div class="m-av teal" style="font-size:11.5px;font-family:ui-monospace,monospace;">${escapeHtml(b.code)}</div>
+        <div class="m-row-main">
+          <div class="m-row-top">
+            <div class="m-row-title">${escapeHtml(b.name || b.code)}</div>
+            <span class="m-badge gray">${cnt} user${cnt === 1 ? "" : "s"}</span>
+          </div>
+          <div class="m-row-sub">SOL ${escapeHtml(b.code)} · ${escapeHtml(b.zone || "General")}</div>
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  window.renderMobileMissingView = function() {
+    if (mobNavTab === "missing") updateMobileHeader();
+    renderMissingView();
+  };
+
+  window.renderMobileResignedView = function() {
+    if (mobNavTab === "resigned") updateMobileHeader();
+    renderResignedView();
+  };
+
+  function renderActiveMobileTab() {
+    if (mobNavTab === "requests") renderMobileRequestsList();
+    else if (mobNavTab === "branches") renderMobileBranchesList();
+    else if (mobNavTab === "missing") renderMobileMissingView();
+    else if (mobNavTab === "resigned") renderMobileResignedView();
+    else renderMobileUsersList();
+  }
+
   function switchMobileNav(tab) {
     mobNavTab = tab;
+    mobUsersLimit = 80;
     shell.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === tab));
     if ($("mob-requests-view")) $("mob-requests-view").style.display = tab === "requests" ? "block" : "none";
     if ($("mob-users-view")) $("mob-users-view").style.display = tab === "users" ? "block" : "none";
+    if ($("mob-branches-view")) $("mob-branches-view").style.display = tab === "branches" ? "block" : "none";
+    if ($("mob-missing-view")) $("mob-missing-view").style.display = tab === "missing" ? "block" : "none";
+    if ($("mob-resigned-view")) $("mob-resigned-view").style.display = tab === "resigned" ? "block" : "none";
+    if ($("m-q")) {
+      const phMap = {
+        requests: "Search requests, users, SOL ID...",
+        users: "Search users by name, ID or SOL...",
+        branches: "Search branches by SOL ID, name or zone...",
+        missing: "Search HEFM by ID, expected Finacle ID or SOL...",
+        resigned: "Search resigned by ID, Finacle ID or SOL...",
+      };
+      $("m-q").placeholder = phMap[tab] || "Search...";
+    }
     updateMobileHeader();
-    if (tab === "requests") renderMobileRequestsList();
-    else renderMobileUsersList();
+    if (tab === "missing") {
+      renderMobileMissingView();
+      fetchMissingCache().then(() => {
+        if (mobNavTab === "missing") renderMobileMissingView();
+      });
+    } else if (tab === "resigned") {
+      renderMobileResignedView();
+      fetchResignedCache().then(() => {
+        if (mobNavTab === "resigned") renderMobileResignedView();
+      });
+    } else {
+      renderActiveMobileTab();
+    }
   }
 
   shell.querySelectorAll("[data-mnav]").forEach(btn => {
@@ -3709,6 +4096,15 @@ addEventListener("keydown", e => {
     });
   }
 
+  if ($("mob-branches-list")) {
+    $("mob-branches-list").addEventListener("click", e => {
+      const bRow = e.target.closest("[data-mob-branch]");
+      if (bRow && typeof open === "function") {
+        open(bRow.dataset.mobBranch);
+      }
+    });
+  }
+
   if ($("m-btn-search")) {
     $("m-btn-search").addEventListener("click", () => {
       const bar = $("m-search-bar");
@@ -3718,8 +4114,7 @@ addEventListener("keydown", e => {
       else if (!openBar && $("m-q") && $("m-q").value) {
         $("m-q").value = "";
         mobQuery = "";
-        if (mobNavTab === "requests") renderMobileRequestsList();
-        else renderMobileUsersList();
+        renderActiveMobileTab();
       }
     });
   }
@@ -3731,14 +4126,9 @@ addEventListener("keydown", e => {
       mTimer = setTimeout(() => {
         mobQuery = e.target.value.trim();
         mobUsersLimit = 80;
-        if (mobNavTab === "requests") renderMobileRequestsList();
-        else renderMobileUsersList();
+        renderActiveMobileTab();
       }, 80);
     });
-  }
-
-  if ($("m-btn-resigned") && ovResigned) {
-    $("m-btn-resigned").addEventListener("click", () => openResignedDrawer());
   }
 
   let toastTimer;
@@ -3974,6 +4364,8 @@ addEventListener("keydown", e => {
 
   let webNav = "users";
   window.isWebRequestsActive = () => webNav === "requests";
+  window.isWebMissingActive = () => webNav === "missing";
+  window.isWebResignedActive = () => webNav === "resigned";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
   if ($("ws-br-badge")) $("ws-br-badge").textContent = BRANCHES.length;
@@ -4018,8 +4410,8 @@ addEventListener("keydown", e => {
       <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials(name))}</div>
       <div class="wr-main">
         <div class="wr-top">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;">
-            <span style="font-size:13px;font-weight:700;color:var(--ink);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
+            <span style="font-size:10px;font-weight:700;color:var(--ink);">(${escapeHtml(item.employee || (!String(item.user_id || "").includes("@") ? item.user_id : ""))})</span>
             <span class="wr-title">${escapeHtml(name)}</span>
           </div>
           ${badge}
@@ -4062,37 +4454,48 @@ addEventListener("keydown", e => {
       wsBadge.textContent = pCnt;
       wsBadge.classList.toggle("alert", pCnt > 0);
     }
+    if (window.isWebRequestsActive && window.isWebRequestsActive() && $("cnt")) {
+      $("cnt").textContent = `${pCnt} pending · ${aCnt} active`;
+    }
 
     renderWebRequestPanel($("wr-list-pending"), pList, false, "No pending approval requests.");
     renderWebRequestPanel($("wr-list-active"), aList, true, "No active deputations found.");
   };
 
   function switchWebNav(nav) {
-    if (nav === "missing") {
-      openMissingDrawer();
-      return;
-    }
-    if (nav === "resigned") {
-      openResignedDrawer();
-      return;
-    }
     webNav = nav;
     setWebNavHighlight(nav);
     if (typeof closeBranchDrawer === "function") closeBranchDrawer();
-    if (typeof closeMissingDrawer === "function") closeMissingDrawer();
-    if (typeof closeResignedDrawer === "function") closeResignedDrawer();
     const reqView = $("web-requests-view");
-    if (nav === "requests") {
-      if (reqView) reqView.style.display = "block";
+    const missView = $("web-missing-view");
+    const resView = $("web-resigned-view");
+    if (reqView) reqView.style.display = nav === "requests" ? "block" : "none";
+    if (missView) missView.style.display = nav === "missing" ? "block" : "none";
+    if (resView) resView.style.display = nav === "resigned" ? "block" : "none";
+
+    if (nav === "requests" || nav === "missing" || nav === "resigned") {
       grid.style.display = "none";
       usersView.style.display = "none";
       $("empty").style.display = "none";
       if ($("srt")) $("srt").style.display = "none";
       if ($("grp")) $("grp").style.display = "none";
-      if ($("q")) $("q").placeholder = "Search requests by name, ID, SOL, role, maker, checker or date...";
-      renderWebRequestsList();
+      if (nav === "requests") {
+        if ($("q")) $("q").placeholder = "Search requests by name, ID, SOL, role, maker, checker or date...";
+        renderWebRequestsList();
+      } else if (nav === "missing") {
+        if ($("q")) $("q").placeholder = "Search missing employees by ID, expected Finacle ID, name, SOL or branch...";
+        renderMissingView();
+        fetchMissingCache().then(() => {
+          if (webNav === "missing") renderMissingView();
+        });
+      } else {
+        if ($("q")) $("q").placeholder = "Search resigned employees by ID, Finacle ID, name, SOL, branch or role...";
+        renderResignedView();
+        fetchResignedCache().then(() => {
+          if (webNav === "resigned") renderResignedView();
+        });
+      }
     } else {
-      if (reqView) reqView.style.display = "none";
       switchView(nav === "branches" ? "branches" : "users");
     }
   }
