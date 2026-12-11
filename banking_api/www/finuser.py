@@ -790,16 +790,35 @@ def disable_finacle_user(user_id, emp_id=None):
         }
 
 
-# get_branch_checkers: Lists active branch COM / ROM / ZOM employees and all active FinUser Checker role users.
+# get_branch_checkers: Lists active branch COM / ROM / ZOM employees for sol_id and all active FinUser Checker role users.
 @frappe.whitelist()
 def get_branch_checkers(sol_id=None):
-    """Returns active branch COM / ROM / ZOM Checkers plus any active FinUser Checker role users."""
+    """Returns active COM / ROM / ZOM Checkers of the requested branch SOL ID plus all active FinUser Checker role users."""
     check_access()
     clean_sol = str(sol_id or "").strip()
 
     allowed_sols = get_user_allowed_sol_ids()
     if clean_sol and allowed_sols is not None and clean_sol not in allowed_sols:
         frappe.throw(_("Permission Denied: You can only view Checkers of your own branch."), frappe.PermissionError)
+
+    mapped_ids = []
+    if clean_sol:
+        target_br = frappe.db.get_value(
+            "Sahayog Branch",
+            {"sol_id": clean_sol},
+            ["cluster_operations_manager", "regional_operations_manager", "regional__zonal_head"],
+            as_dict=True,
+        )
+        if target_br:
+            mapped_ids = [
+                str(x).strip()
+                for x in (
+                    target_br.get("cluster_operations_manager"),
+                    target_br.get("regional_operations_manager"),
+                    target_br.get("regional__zonal_head"),
+                )
+                if str(x or "").strip()
+            ]
 
     rows = frappe.db.sql("""
         SELECT
@@ -815,7 +834,8 @@ def get_branch_checkers(sol_id=None):
                 emp.designation AS designation
             FROM `tabEmployee` emp
             INNER JOIN `tabUser` u ON u.name = emp.user_id AND u.enabled = 1
-            LEFT JOIN `tabSahayog Branch` br ON (br.name = emp.branch OR br.branch = emp.branch OR br.name = emp.sahayog_branch)
+            LEFT JOIN `tabSahayog Branch` emp_br
+                ON (emp_br.name = emp.branch OR emp_br.branch = emp.branch OR emp_br.name = emp.sahayog_branch)
             WHERE %(sol_id)s != ''
               AND emp.status = 'Active'
               AND u.name NOT IN ('Guest', %(current_user)s)
@@ -823,7 +843,8 @@ def get_branch_checkers(sol_id=None):
               AND (
                   TRIM(IFNULL(emp.sol_id, '')) = %(sol_id)s
                   OR TRIM(IFNULL(emp.sahayog_branch, '')) = %(sol_id)s
-                  OR TRIM(IFNULL(br.sol_id, '')) = %(sol_id)s
+                  OR TRIM(IFNULL(emp_br.sol_id, '')) = %(sol_id)s
+                  OR (%(has_mapped)s = 1 AND (emp.name IN %(mapped_ids)s OR emp.user_id IN %(mapped_ids)s))
               )
             UNION ALL
             SELECT
@@ -845,6 +866,8 @@ def get_branch_checkers(sol_id=None):
         "sol_id": clean_sol,
         "current_user": frappe.session.user,
         "desigs": tuple(CHECKER_DESIGNATIONS),
+        "has_mapped": 1 if mapped_ids else 0,
+        "mapped_ids": tuple(mapped_ids) if mapped_ids else ("",),
     }, as_dict=True)
 
     return {"checkers": rows}
@@ -1448,8 +1471,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
         frappe.throw(_("Only active deputations can be reversed."))
 
     allowed_sols = get_user_allowed_sol_ids()
-    if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the home or deputed branch COM/ROM/ZOM Checker or Admin can reverse this deputation."), frappe.PermissionError)
+    if allowed_sols is not None and row.checker_id != frappe.session.user and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
+        frappe.throw(_("Permission Denied: Only the assigned or home/deputed branch COM/ROM/ZOM Checker or Admin can reverse this deputation."), frappe.PermissionError)
 
     row.is_reversed = 1
     row.reversal_date = frappe.utils.now_datetime()
@@ -1501,8 +1524,8 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
         frappe.throw(_("Only active deputations can be extended."))
 
     allowed_sols = get_user_allowed_sol_ids()
-    if allowed_sols is not None and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
-        frappe.throw(_("Permission Denied: Only the home or deputed branch COM/ROM/ZOM Checker or Admin can extend this deputation."), frappe.PermissionError)
+    if allowed_sols is not None and row.checker_id != frappe.session.user and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
+        frappe.throw(_("Permission Denied: Only the assigned or home/deputed branch COM/ROM/ZOM Checker or Admin can extend this deputation."), frappe.PermissionError)
 
     from frappe.utils import getdate, today
     old_to = getdate(row.to_date)
