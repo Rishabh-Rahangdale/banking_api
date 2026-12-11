@@ -915,9 +915,9 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
         </div>
       </div>
       <div class="dm-field" style="position:relative;">
-        <label for="dm-checker-search">Select Checker (COM / ROM / ZOM) *</label>
+        <label for="dm-checker-search">Select Checker (COM / ROM / ZOM / FinUser Checker) *</label>
         <div class="dm-select-wrap" id="dm-checker-wrap">
-          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Loading COM / ROM / ZOM checkers..." autocomplete="off" disabled>
+          <input type="text" id="dm-checker-search" class="dm-input dm-select-input" placeholder="Search or select Checker..." autocomplete="off">
           <span class="dm-select-arrow">▾</span>
         </div>
         <input type="hidden" id="dm-checker">
@@ -2245,7 +2245,10 @@ function parseServerErrorMessage(data, defaultMsg) {
   return errMsg || defaultMsg;
 }
 const deputeModal = $("depute-modal");
+const CHECKERS_CACHE = {};
 let dmCheckersList = [];
+let dmCheckersLoading = false;
+let dmCheckerLoadSeq = 0;
 let dmCheckerSelectedLabel = "";
 let dmNewRolesList = [];
 let dmActiveMode = "deputation"; // "deputation" | "role" | "both"
@@ -2337,6 +2340,11 @@ function formatCheckerLabel(c) {
 function renderCheckerDropdown(query = "") {
   const dd = $("dm-checker-dropdown");
   if (!dd) return;
+  if (dmCheckersLoading) {
+    dd.innerHTML = `<div class="dm-opt-empty">Loading checkers...</div>`;
+    setCheckerDropdownOpen(true);
+    return;
+  }
   const q = String(query || "").trim().toLowerCase();
   const selectedId = $("dm-checker") ? $("dm-checker").value.trim() : "";
   const matches = dmCheckersList.filter(c => {
@@ -2346,7 +2354,7 @@ function renderCheckerDropdown(query = "") {
   });
 
   if (!matches.length) {
-    dd.innerHTML = `<div class="dm-opt-empty">No matching COM / ROM / ZOM checker found</div>`;
+    dd.innerHTML = `<div class="dm-opt-empty">No matching Checker found</div>`;
     setCheckerDropdownOpen(true);
     return;
   }
@@ -2429,39 +2437,68 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
   if (typeof syncDmRoleTrack === "function") syncDmRoleTrack();
   setDeputeModalMode(mode);
 
+  const applyCheckersLoaded = (list) => {
+    dmCheckersList = list || [];
+    if (!checkerInput) return;
+    checkerInput.disabled = false;
+    if (!dmCheckersList.length) {
+      checkerInput.placeholder = baseSol ? `No Checker found for branch ${baseSol}` : "No Checker found";
+    } else {
+      checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM / FinUser Checker)...";
+      const preselected = (editItem && editItem.checker_id && dmCheckersList.find(c => c.user_id === editItem.checker_id))
+        || (dmCheckersList.length === 1 ? dmCheckersList[0] : null);
+      if (preselected) {
+        $("dm-checker").value = preselected.user_id;
+        dmCheckerSelectedLabel = formatCheckerLabel(preselected);
+        checkerInput.value = dmCheckerSelectedLabel;
+      }
+    }
+    if ($("dm-checker-wrap") && $("dm-checker-wrap").classList.contains("open")) {
+      renderCheckerDropdown(checkerInput.value === dmCheckerSelectedLabel ? "" : checkerInput.value);
+    }
+  };
+
   dmCheckersList = [];
   dmCheckerSelectedLabel = "";
   if ($("dm-checker")) $("dm-checker").value = "";
   const checkerInput = $("dm-checker-search");
+  const cacheKey = baseSol || "__ALL__";
+  const seq = ++dmCheckerLoadSeq;
   if (checkerInput) {
     checkerInput.value = "";
-    checkerInput.placeholder = "Loading COM / ROM / ZOM checkers...";
-    checkerInput.disabled = true;
+    checkerInput.disabled = false;
   }
   setCheckerDropdownOpen(false);
 
   deputeModal.classList.add("on");
 
-  if (checkerInput && baseSol) {
+  if (CHECKERS_CACHE[cacheKey]) {
+    dmCheckersLoading = false;
+    applyCheckersLoaded(CHECKERS_CACHE[cacheKey]);
+    return;
+  }
+
+  if (checkerInput) {
+    checkerInput.placeholder = "Loading Checkers...";
+    dmCheckersLoading = true;
     try {
-      const res = await fetch(`/api/method/banking_api.www.finuser.get_branch_checkers?sol_id=${encodeURIComponent(baseSol)}`);
+      const res = await fetch(`/api/method/banking_api.www.finuser.get_branch_checkers?sol_id=${encodeURIComponent(baseSol || "")}`);
       const data = await res.json();
-      dmCheckersList = (data.message && data.message.checkers) || [];
-      if (!dmCheckersList.length) {
-        checkerInput.placeholder = `No COM / ROM / ZOM checker found in branch ${baseSol}`;
-      } else {
-        checkerInput.placeholder = "Search or select Checker (COM / ROM / ZOM)...";
-        checkerInput.disabled = false;
-        const preselected = (editItem && editItem.checker_id && dmCheckersList.find(c => c.user_id === editItem.checker_id))
-          || (dmCheckersList.length === 1 ? dmCheckersList[0] : null);
-        if (preselected) {
-          $("dm-checker").value = preselected.user_id;
-          dmCheckerSelectedLabel = formatCheckerLabel(preselected);
-          checkerInput.value = dmCheckerSelectedLabel;
-        }
+      if (seq !== dmCheckerLoadSeq) return;
+      dmCheckersLoading = false;
+      if (!res.ok) {
+        checkerInput.placeholder = "Failed to load checkers";
+        if ($("dm-checker-wrap") && $("dm-checker-wrap").classList.contains("open")) renderCheckerDropdown("");
+        return;
       }
+      const list = (data.message && data.message.checkers) || [];
+      CHECKERS_CACHE[cacheKey] = list;
+      applyCheckersLoaded(list);
     } catch (e) {
+      if (seq !== dmCheckerLoadSeq) return;
+      dmCheckersLoading = false;
       checkerInput.placeholder = "Failed to load checkers";
+      if ($("dm-checker-wrap") && $("dm-checker-wrap").classList.contains("open")) renderCheckerDropdown("");
     }
   }
 }
@@ -2500,11 +2537,11 @@ const dmCheckerDropdown = $("dm-checker-dropdown");
 
 if (dmCheckerInput) {
   dmCheckerInput.addEventListener("focus", () => {
-    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    if (dmCheckerInput.disabled) return;
     renderCheckerDropdown("");
   });
   dmCheckerInput.addEventListener("click", () => {
-    if (!dmCheckersList.length || dmCheckerInput.disabled) return;
+    if (dmCheckerInput.disabled) return;
     renderCheckerDropdown("");
   });
   dmCheckerInput.addEventListener("input", (e) => {

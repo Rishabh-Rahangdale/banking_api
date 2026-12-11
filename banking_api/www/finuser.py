@@ -48,6 +48,15 @@ ALLOWED_ROLES = {
 ALL_BRANCH_ROLES = {
     "Operations Support Executive",
     "CBS Support Executive",
+    "FinUser Maker",
+    "FinUser Checker",
+    "System Manager",
+    "Administrator"
+}
+
+HO_ADMIN_ROLES = {
+    "Operations Support Executive",
+    "CBS Support Executive",
     "System Manager",
     "Administrator"
 }
@@ -781,44 +790,57 @@ def disable_finacle_user(user_id, emp_id=None):
         }
 
 
-# get_branch_checkers: Lists active COM / ROM / ZOM (or FinUser Checker) employees for user's own branch SOL ID.
+# get_branch_checkers: Lists active branch COM / ROM / ZOM employees and all active FinUser Checker role users.
 @frappe.whitelist()
-def get_branch_checkers(sol_id):
-    """Returns active COM / ROM / ZOM Checker users mapped strictly to the requested branch SOL ID."""
+def get_branch_checkers(sol_id=None):
+    """Returns active branch COM / ROM / ZOM Checkers plus any active FinUser Checker role users."""
     check_access()
     clean_sol = str(sol_id or "").strip()
-    if not clean_sol:
-        return {"checkers": []}
 
     allowed_sols = get_user_allowed_sol_ids()
-    if allowed_sols is not None and clean_sol not in allowed_sols:
+    if clean_sol and allowed_sols is not None and clean_sol not in allowed_sols:
         frappe.throw(_("Permission Denied: You can only view Checkers of your own branch."), frappe.PermissionError)
 
     rows = frappe.db.sql("""
-        SELECT DISTINCT
-            emp.name AS emp_id,
-            emp.employee_name,
-            emp.user_id,
-            emp.designation
-        FROM `tabEmployee` emp
-        LEFT JOIN `tabSahayog Branch` br ON (br.name = emp.branch OR br.branch = emp.branch OR br.name = emp.sahayog_branch)
-        WHERE emp.status = 'Active'
-          AND IFNULL(emp.user_id, '') != ''
-          AND emp.user_id != %(current_user)s
-          AND (
-              TRIM(IFNULL(emp.sol_id, '')) = %(sol_id)s
-              OR TRIM(IFNULL(emp.sahayog_branch, '')) = %(sol_id)s
-              OR TRIM(IFNULL(br.sol_id, '')) = %(sol_id)s
-          )
-          AND (
-              UPPER(TRIM(IFNULL(emp.designation, ''))) IN %(desigs)s
-              OR EXISTS (
-                  SELECT 1 FROM `tabHas Role` hr
-                  WHERE hr.parent = emp.user_id
-                    AND hr.role = 'FinUser Checker'
+        SELECT
+            MAX(emp_id) AS emp_id,
+            MAX(employee_name) AS employee_name,
+            user_id,
+            MAX(designation) AS designation
+        FROM (
+            SELECT
+                emp.name AS emp_id,
+                emp.employee_name AS employee_name,
+                u.name AS user_id,
+                emp.designation AS designation
+            FROM `tabEmployee` emp
+            INNER JOIN `tabUser` u ON u.name = emp.user_id AND u.enabled = 1
+            LEFT JOIN `tabSahayog Branch` br ON (br.name = emp.branch OR br.branch = emp.branch OR br.name = emp.sahayog_branch)
+            WHERE %(sol_id)s != ''
+              AND emp.status = 'Active'
+              AND u.name NOT IN ('Guest', %(current_user)s)
+              AND UPPER(TRIM(IFNULL(emp.designation, ''))) IN %(desigs)s
+              AND (
+                  TRIM(IFNULL(emp.sol_id, '')) = %(sol_id)s
+                  OR TRIM(IFNULL(emp.sahayog_branch, '')) = %(sol_id)s
+                  OR TRIM(IFNULL(br.sol_id, '')) = %(sol_id)s
               )
-          )
-        ORDER BY emp.employee_name ASC
+            UNION ALL
+            SELECT
+                COALESCE(emp.name, u.name) AS emp_id,
+                COALESCE(NULLIF(emp.employee_name, ''), NULLIF(u.full_name, ''), u.name) AS employee_name,
+                u.name AS user_id,
+                COALESCE(NULLIF(emp.designation, ''), 'FinUser Checker') AS designation
+            FROM `tabHas Role` hr
+            INNER JOIN `tabUser` u ON u.name = hr.parent AND u.enabled = 1
+            LEFT JOIN `tabEmployee` emp ON emp.user_id = u.name
+            WHERE hr.parenttype = 'User'
+              AND hr.role = 'FinUser Checker'
+              AND u.name NOT IN ('Guest', %(current_user)s)
+              AND (emp.name IS NULL OR emp.status = 'Active')
+        ) AS checkers_union
+        GROUP BY user_id
+        ORDER BY employee_name ASC
     """, {
         "sol_id": clean_sol,
         "current_user": frappe.session.user,
@@ -893,14 +915,14 @@ def _validate_maker_submission(current_sol_id, checker_id, remarks, user_id=None
 
     clean_checker = str(checker_id or "").strip()
     if not clean_checker:
-        frappe.throw(_("Please select a Checker (COM / ROM / ZOM) to send this request."))
+        frappe.throw(_("Please select a Checker (COM / ROM / ZOM / FinUser Checker) to send this request."))
 
     if clean_checker == frappe.session.user:
         frappe.throw(_("Maker and Checker cannot be the same user."))
 
     valid_checkers = {c.user_id for c in get_branch_checkers(clean_sol).get("checkers", [])}
     if not valid_checkers or clean_checker not in valid_checkers:
-        frappe.throw(_("Selected Checker is not an active COM / ROM / ZOM for branch {0}.").format(clean_sol))
+        frappe.throw(_("Selected Checker is not an active COM / ROM / ZOM or FinUser Checker for branch {0}.").format(clean_sol))
 
     clean_remarks = str(remarks or "").strip()
     if not clean_remarks:
@@ -1876,7 +1898,7 @@ def _fetch_checker_deputation_items(status, allowed_sols):
     """
     params = {"status": status, "current_user": frappe.session.user}
     user_roles = set(frappe.get_roles(frappe.session.user))
-    is_admin_or_ho = frappe.session.user == "Administrator" or bool(user_roles & ALL_BRANCH_ROLES)
+    is_admin_or_ho = frappe.session.user == "Administrator" or bool(user_roles & HO_ADMIN_ROLES)
     is_checker = can_approve_requests()
 
     if status == "Pending Checker Approval" and not is_admin_or_ho:
