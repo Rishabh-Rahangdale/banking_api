@@ -279,10 +279,11 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .m-btn.amber-outline{color:#b45309;border-color:#fde68a;background:#fffbeb}
   .m-btn.blue-outline{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
   .m-empty{padding:48px 20px;text-align:center;color:var(--mute);font-size:13.5px}
-  .m-nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-  .m-nav-item{flex:1;border:none;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0;font:inherit;font-size:11px;font-weight:500;cursor:pointer;position:relative}
+  .m-nav{position:fixed;bottom:0;left:0;right:0;z-index:35;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  .m-nav-item{flex:1;min-width:0;border:none;background:transparent;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font:inherit;font-size:10px;font-weight:500;cursor:pointer;position:relative;text-decoration:none;white-space:nowrap}
   .m-nav-item.on{color:var(--ink);font-weight:600}
-  .m-nav-ico{position:relative;display:flex;align-items:center;justify-content:center;width:24px;height:24px}
+  .m-nav-ico{position:relative;display:flex;align-items:center;justify-content:center;width:22px;height:22px}
+  .m-nav-ico svg{width:18px;height:18px}
   .m-nav-badge{position:absolute;top:-3px;right:-8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;border:1.5px solid #fff}
   .m-fab{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:36;width:54px;height:54px;border-radius:16px;border:none;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(23,23,23,.28);cursor:pointer;transition:transform .12s,opacity .12s}
   .m-fab:active{transform:scale(.93)}
@@ -528,21 +529,12 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <span id="m-hdr-cnt" class="m-hdr-cnt">0</span>
     </h1>
     <div class="m-hdr-actions">
-      {% if can_manage_resigned %}
-      <button id="m-btn-resigned" class="m-icon-btn" title="Resigned Employees" aria-label="Resigned Employees">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span id="m-resigned-dot" class="m-icon-dot" style="display:none;"></span>
-      </button>
-      {% endif %}
       <button id="m-btn-refresh" class="m-icon-btn" title="Refresh" aria-label="Refresh">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
       </button>
       <button id="m-btn-search" class="m-icon-btn" title="Search" aria-label="Search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
-      <a id="m-btn-report" href="/app/query-report/Finacle%20Active%20User%20MIS%20Report" class="m-icon-btn" title="Request Report" aria-label="Request Report" style="text-decoration:none;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-      </a>
       <a id="m-btn-home" href="/app/sahayog-home" class="m-icon-btn" title="Home" aria-label="Home" style="text-decoration:none;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       </a>
@@ -579,7 +571,16 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <div id="mob-users-list" class="m-list"></div>
     </section>
 
+    {% if branches and branches|length > 1 %}
+    <section id="mob-branches-view" class="mob-hidden">
+      <div id="mob-branches-list" class="m-list"></div>
+    </section>
+    {% endif %}
+
     {% if can_manage_resigned %}
+    <section id="mob-missing-view" class="mob-hidden">
+      <div id="mob-missing-list" class="m-list"></div>
+    </section>
     <section id="mob-resigned-view" class="mob-hidden">
       <div id="mob-resigned-list" class="m-list"></div>
     </section>
@@ -657,6 +658,36 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       </span>
       <span>Users</span>
     </button>
+    {% if branches and branches|length > 1 %}
+    <button class="m-nav-item" data-mnav="branches">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+      </span>
+      <span>Branches</span>
+    </button>
+    {% endif %}
+    {% if can_manage_resigned %}
+    <button class="m-nav-item" data-mnav="missing">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        <span id="m-nav-missing-badge" class="m-nav-badge" style="background:#2563eb;">0</span>
+      </span>
+      <span>HEFM</span>
+    </button>
+    <button class="m-nav-item" data-mnav="resigned">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>
+        <span id="m-nav-resigned-badge" class="m-nav-badge">0</span>
+      </span>
+      <span>Resigned</span>
+    </button>
+    {% endif %}
+    <a class="m-nav-item" href="/app/query-report/Finacle%20Active%20User%20MIS%20Report" title="Request Report">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      </span>
+      <span>Report</span>
+    </a>
   </nav>
 </div>
 
@@ -1506,6 +1537,11 @@ function updateMissingBadge(count) {
   }
   const wsBadge = $("ws-missing-badge");
   if (wsBadge) wsBadge.textContent = val;
+  const mNavBadge = $("m-nav-missing-badge");
+  if (mNavBadge) {
+    mNavBadge.textContent = Number(val) > 99 ? "99+" : val;
+    mNavBadge.style.display = Number(val) > 0 ? "flex" : "none";
+  }
 }
 
 async function fetchMissingCache() {
@@ -1537,9 +1573,10 @@ function getFilteredMissingEmployees(qStr = "") {
 
 function renderMissingView() {
   const listEl = $("wm-list");
-  if (!listEl) return;
+  const mobListEl = $("mob-missing-list");
   if (!MISSING_CACHE) {
-    listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">Loading missing employees...</div>`;
+    if (listEl) listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">Loading missing employees...</div>`;
+    if (mobListEl) mobListEl.innerHTML = `<div class="m-empty">Loading missing employees...</div>`;
     if ($("wm-cnt")) $("wm-cnt").textContent = "...";
     if (window.isWebMissingActive && window.isWebMissingActive()) $("cnt").textContent = "Loading...";
     return;
@@ -1558,39 +1595,70 @@ function renderMissingView() {
     $("cnt").textContent = `${filtered.length} missing`;
   }
 
-  if (!filtered.length) {
-    listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">No missing employee records found.</div>`;
-    return;
+  if (listEl) {
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">No missing employee records found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      listEl.innerHTML = filtered.map((e, idx) => {
+        const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="wr-row" style="align-items:flex-start;">
+            <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="wr-main">
+              <div class="wr-top">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
+                  <span style="font-size:10px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+                  <span class="wr-title" style="font-size:11px;">${escapeHtml(e.emp_name || e.emp_id)}</span>
+                </div>
+                <span class="m-badge blue" style="padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Expected: ${escapeHtml(e.expected_fin_id)}</span>
+              </div>
+              <div class="wr-sub" style="color:#374151;font-weight:600;">${escapeHtml(e.designation || "N/A")} · ${escapeHtml(branchTxt)}</div>
+              <div class="wr-meta">
+                <span>DOJ: <b style="color:var(--ink);">${escapeHtml(e.date_of_joining ? formatDate(e.date_of_joining) : "N/A")}</b></span>
+                <span>Contact: <b style="color:var(--ink);">${escapeHtml(e.cell_number || "N/A")}</b></span>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
   }
 
-  const avPalette = getShuffledAvatarPalette();
-  listEl.innerHTML = filtered.map((e, idx) => {
-    const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
-    const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
-    return `
-      <div class="wr-row" style="align-items:flex-start;">
-        <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
-        <div class="wr-main">
-          <div class="wr-top">
-            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
-              <span style="font-size:10px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
-              <span class="wr-title" style="font-size:11px;">${escapeHtml(e.emp_name || e.emp_id)}</span>
+  if (mobListEl) {
+    const qMob = $("m-q") ? $("m-q").value.trim() : "";
+    const mobFiltered = getFilteredMissingEmployees(qMob);
+    if (!mobFiltered.length) {
+      mobListEl.innerHTML = `<div class="m-empty">No missing employee records found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      mobListEl.innerHTML = mobFiltered.map((e, idx) => {
+        const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="m-row">
+            <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="m-row-main">
+              <div class="m-row-top">
+                <div class="m-row-title">${formatEmpNameHtml(e.emp_id, e.emp_name || e.emp_id, "font-weight:700;color:var(--ink);font-size:13px;")}</div>
+                <span class="m-badge blue">${escapeHtml(e.expected_fin_id)}</span>
+              </div>
+              <div class="m-row-sub">${escapeHtml(e.designation || "N/A")} · ${escapeHtml(branchTxt)}</div>
+              <div class="m-row-meta">
+                <span class="m-meta-item">DOJ: <b>${escapeHtml(e.date_of_joining ? formatDate(e.date_of_joining) : "N/A")}</b></span>
+                <span class="m-meta-item">Contact: <b>${escapeHtml(e.cell_number || "N/A")}</b></span>
+              </div>
             </div>
-            <span class="m-badge blue" style="padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Expected: ${escapeHtml(e.expected_fin_id)}</span>
-          </div>
-          <div class="wr-sub" style="color:#374151;font-weight:600;">${escapeHtml(e.designation || "N/A")} · ${escapeHtml(branchTxt)}</div>
-          <div class="wr-meta">
-            <span>DOJ: <b style="color:var(--ink);">${escapeHtml(e.date_of_joining ? formatDate(e.date_of_joining) : "N/A")}</b></span>
-            <span>Contact: <b style="color:var(--ink);">${escapeHtml(e.cell_number || "N/A")}</b></span>
-          </div>
-        </div>
-      </div>`;
-  }).join("");
+          </div>`;
+      }).join("");
+    }
+  }
 }
 
-if ($("web-missing-view")) {
+if ($("web-missing-view") || $("mob-missing-view")) {
   fetchMissingCache().then(() => {
     if (window.isWebMissingActive && window.isWebMissingActive()) renderMissingView();
+    if (typeof window.renderMobileMissingView === "function") window.renderMobileMissingView();
   });
 }
 
@@ -1607,9 +1675,10 @@ function updateResignedBadge(count) {
     wsBadge.textContent = val;
     wsBadge.classList.toggle("alert", Number(val) > 0);
   }
-  const mDot = $("m-resigned-dot");
-  if (mDot) {
-    mDot.style.display = Number(val) > 0 ? "block" : "none";
+  const mNavBadge = $("m-nav-resigned-badge");
+  if (mNavBadge) {
+    mNavBadge.textContent = Number(val) > 99 ? "99+" : val;
+    mNavBadge.style.display = Number(val) > 0 ? "flex" : "none";
   }
 }
 
@@ -3506,9 +3575,23 @@ addEventListener("keydown", e => {
       const p = (PENDING_CACHE && PENDING_CACHE.total) || 0;
       const a = (PENDING_CACHE && PENDING_CACHE.active_total) || 0;
       hdrCnt.textContent = mobReqSub === "pending" ? p : a;
+    } else if (mobNavTab === "branches") {
+      hdrText.textContent = "Branches";
+      const q = mobQuery.toLowerCase();
+      const bLen = q
+        ? BRANCHES.filter(b =>
+            String(b.code || "").toLowerCase().includes(q) ||
+            String(b.name || "").toLowerCase().includes(q) ||
+            String(b.zone || "").toLowerCase().includes(q)
+          ).length
+        : BRANCHES.length;
+      hdrCnt.textContent = bLen;
+    } else if (mobNavTab === "missing") {
+      hdrText.textContent = "HEFM";
+      hdrCnt.textContent = MISSING_CACHE ? getFilteredMissingEmployees(mobQuery).length : 0;
     } else if (mobNavTab === "resigned") {
       hdrText.textContent = "Resigned";
-      hdrCnt.textContent = (RESIGNED_CACHE && (RESIGNED_CACHE.employees || []).length) || 0;
+      hdrCnt.textContent = RESIGNED_CACHE ? getFilteredResignedEmployees(mobQuery).length : 0;
     } else {
       hdrText.textContent = "Users";
       hdrCnt.textContent = ALL_USERS.length;
@@ -3672,25 +3755,90 @@ addEventListener("keydown", e => {
     listEl.innerHTML = html;
   };
 
+  window.renderMobileBranchesList = function() {
+    const listEl = $("mob-branches-list");
+    if (!listEl) return;
+    const q = mobQuery.toLowerCase();
+    let bList = BRANCHES;
+    if (q) {
+      bList = bList.filter(b =>
+        String(b.code || "").toLowerCase().includes(q) ||
+        String(b.name || "").toLowerCase().includes(q) ||
+        String(b.zone || "").toLowerCase().includes(q)
+      );
+    }
+    updateMobileHeader();
+    if (!bList.length) {
+      listEl.innerHTML = `<div class="m-empty">No branches found.</div>`;
+      return;
+    }
+    listEl.innerHTML = bList.slice(0, mobUsersLimit).map(b => {
+      const cnt = act(b.code);
+      return `
+      <div class="m-row clickable" data-mob-branch="${escapeHtml(b.code)}">
+        <div class="m-av teal" style="font-size:11.5px;font-family:ui-monospace,monospace;">${escapeHtml(b.code)}</div>
+        <div class="m-row-main">
+          <div class="m-row-top">
+            <div class="m-row-title">${escapeHtml(b.name || b.code)}</div>
+            <span class="m-badge gray">${cnt} user${cnt === 1 ? "" : "s"}</span>
+          </div>
+          <div class="m-row-sub">SOL ${escapeHtml(b.code)} · ${escapeHtml(b.zone || "General")}</div>
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  window.renderMobileMissingView = function() {
+    if (mobNavTab === "missing") updateMobileHeader();
+    renderMissingView();
+  };
+
   window.renderMobileResignedView = function() {
     if (mobNavTab === "resigned") updateMobileHeader();
     renderResignedView();
   };
 
+  function renderActiveMobileTab() {
+    if (mobNavTab === "requests") renderMobileRequestsList();
+    else if (mobNavTab === "branches") renderMobileBranchesList();
+    else if (mobNavTab === "missing") renderMobileMissingView();
+    else if (mobNavTab === "resigned") renderMobileResignedView();
+    else renderMobileUsersList();
+  }
+
   function switchMobileNav(tab) {
     mobNavTab = tab;
+    mobUsersLimit = 80;
     shell.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === tab));
     if ($("mob-requests-view")) $("mob-requests-view").style.display = tab === "requests" ? "block" : "none";
     if ($("mob-users-view")) $("mob-users-view").style.display = tab === "users" ? "block" : "none";
+    if ($("mob-branches-view")) $("mob-branches-view").style.display = tab === "branches" ? "block" : "none";
+    if ($("mob-missing-view")) $("mob-missing-view").style.display = tab === "missing" ? "block" : "none";
     if ($("mob-resigned-view")) $("mob-resigned-view").style.display = tab === "resigned" ? "block" : "none";
+    if ($("m-q")) {
+      const phMap = {
+        requests: "Search requests, users, SOL ID...",
+        users: "Search users by name, ID or SOL...",
+        branches: "Search branches by SOL ID, name or zone...",
+        missing: "Search HEFM by ID, expected Finacle ID or SOL...",
+        resigned: "Search resigned by ID, Finacle ID or SOL...",
+      };
+      $("m-q").placeholder = phMap[tab] || "Search...";
+    }
     updateMobileHeader();
-    if (tab === "requests") renderMobileRequestsList();
-    else if (tab === "resigned") {
-      fetchResignedCache().then(() => {
-        updateMobileHeader();
-        renderResignedView();
+    if (tab === "missing") {
+      renderMobileMissingView();
+      fetchMissingCache().then(() => {
+        if (mobNavTab === "missing") renderMobileMissingView();
       });
-    } else renderMobileUsersList();
+    } else if (tab === "resigned") {
+      renderMobileResignedView();
+      fetchResignedCache().then(() => {
+        if (mobNavTab === "resigned") renderMobileResignedView();
+      });
+    } else {
+      renderActiveMobileTab();
+    }
   }
 
   shell.querySelectorAll("[data-mnav]").forEach(btn => {
@@ -3738,6 +3886,15 @@ addEventListener("keydown", e => {
     });
   }
 
+  if ($("mob-branches-list")) {
+    $("mob-branches-list").addEventListener("click", e => {
+      const bRow = e.target.closest("[data-mob-branch]");
+      if (bRow && typeof open === "function") {
+        open(bRow.dataset.mobBranch);
+      }
+    });
+  }
+
   if ($("m-btn-search")) {
     $("m-btn-search").addEventListener("click", () => {
       const bar = $("m-search-bar");
@@ -3747,9 +3904,7 @@ addEventListener("keydown", e => {
       else if (!openBar && $("m-q") && $("m-q").value) {
         $("m-q").value = "";
         mobQuery = "";
-        if (mobNavTab === "requests") renderMobileRequestsList();
-        else if (mobNavTab === "resigned") renderResignedView();
-        else renderMobileUsersList();
+        renderActiveMobileTab();
       }
     });
   }
@@ -3761,16 +3916,8 @@ addEventListener("keydown", e => {
       mTimer = setTimeout(() => {
         mobQuery = e.target.value.trim();
         mobUsersLimit = 80;
-        if (mobNavTab === "requests") renderMobileRequestsList();
-        else if (mobNavTab === "resigned") renderResignedView();
-        else renderMobileUsersList();
+        renderActiveMobileTab();
       }, 80);
-    });
-  }
-
-  if ($("m-btn-resigned") && $("mob-resigned-view")) {
-    $("m-btn-resigned").addEventListener("click", () => {
-      switchMobileNav(mobNavTab === "resigned" ? (hasRequestsTab ? "requests" : "users") : "resigned");
     });
   }
 
