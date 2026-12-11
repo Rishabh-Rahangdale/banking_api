@@ -14,7 +14,7 @@ fixtures = [
     },
     {
         "dt": "Custom Field",
-        "filters": [["name", "=", "Employee-finuser_items"]],
+        "filters": [["name", "in", ["Employee-finuser_items", "Employee-section_finuser_access"]]],
     },
 ]
 
