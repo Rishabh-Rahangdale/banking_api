@@ -227,7 +227,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 #mobile-shell{display:none}
 @media(max-width:760px){
   body{background:var(--surf);-webkit-font-smoothing:antialiased}
-  header,main#grid,#users-view,#empty{display:none!important}
+  header,main#grid,#users-view,#empty,#web-requests-view,#web-missing-view,#web-resigned-view{display:none!important}
   .drawer{z-index:45;height:85%;border-radius:16px 16px 0 0}
   #mobile-shell{display:flex;flex-direction:column;min-height:100dvh;background:var(--surf);padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .m-hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
@@ -356,7 +356,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 /* ==========================================================================
    Frappe UI Desktop Sidebar Navigation (min-width: 761px)
    ========================================================================== */
-#web-sidebar,#web-requests-view{display:none}
+#web-sidebar,#web-requests-view,#web-missing-view,#web-resigned-view{display:none}
 @media(min-width:761px){
   #web-sidebar{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:216px;z-index:30;background:var(--surf);border-right:1px solid var(--line);padding:14px 10px;gap:4px}
   .ws-brand{display:flex;align-items:center;gap:8px;padding:6px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
@@ -370,16 +370,29 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .ws-badge{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
   .ws-item.on .ws-badge{background:var(--surf);color:var(--ink)}
   .ws-badge.alert{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
-  header,main#grid,#users-view,#empty,#web-requests-view{margin-left:216px}
-  #web-requests-view{padding:0;background:var(--bg);min-height:calc(100vh - var(--hdr-h,51px))}
+  header,main#grid,#users-view,#empty,#web-requests-view,#web-missing-view,#web-resigned-view{margin-left:216px}
+  #web-requests-view,#web-missing-view,#web-resigned-view{padding:0;background:var(--bg);min-height:calc(100vh - var(--hdr-h,51px))}
   .wr-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:stretch;min-height:calc(100vh - var(--hdr-h,51px))}
+  .wa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 18px;align-items:stretch}
+  @media(max-width:1180px){.wa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .wa-grid .wr-row{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:11px 13px;gap:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .15s,box-shadow .15s}
+  .wa-grid .wr-row:hover{background:var(--surf);border-color:#cbd5e1;box-shadow:0 4px 10px rgba(15,23,42,.07)}
+  .wa-grid .wr-row::after{display:none}
+  .wa-grid .wr-av{width:32px;height:32px;font-size:11.5px}
+  .wa-grid .wr-title{font-size:12.5px}
+  .wa-grid .wr-sub{font-size:11px;margin-top:3px}
+  .wa-grid .wr-meta{font-size:10.5px;gap:10px;margin-top:4px}
   .wr-panel{background:var(--bg);border:none;border-radius:0;min-width:0;display:flex;flex-direction:column}
-  .wr-panel:first-child{border-right:1px solid var(--line)}
+  .wr-split .wr-panel:first-child{border-right:1px solid var(--line)}
   .wr-panel-hd{position:sticky;top:var(--hdr-h,51px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
   .wr-panel-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink)}
   .wr-panel-dot{width:8px;height:8px;border-radius:99px;flex-shrink:0}
   .wr-panel-dot.amber{background:#d97706}
   .wr-panel-dot.green{background:#16a34a}
+  .wr-panel-dot.blue{background:#2563eb}
+  .wr-panel-dot.red{background:#dc2626}
+  .wr-av.blue{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+  .wr-av.red{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
   .wr-list{overflow:visible}
   .wr-row{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:none;background:transparent;transition:background .12s}
   .wr-row:not(:last-child)::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:var(--line-2);pointer-events:none}
@@ -480,6 +493,33 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 </section>
 {% endif %}
 
+{% if can_manage_resigned %}
+<section id="web-missing-view">
+  <div class="wr-panel">
+    <div class="wr-panel-hd">
+      <div class="wr-panel-title"><span class="wr-panel-dot blue"></span>Employees Missing in Finacle (HEFM)</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="wm-sub" style="font-size:12px;color:var(--mute);">Active in MySahayog/ZingHR but not present in Finacle</span>
+        <span id="wm-cnt" class="ws-badge">0</span>
+      </div>
+    </div>
+    <div id="wm-list" class="wa-grid"></div>
+  </div>
+</section>
+<section id="web-resigned-view">
+  <div class="wr-panel">
+    <div class="wr-panel-hd">
+      <div class="wr-panel-title"><span class="wr-panel-dot red"></span>Action Required: Resigned Employees</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="wres-sub" style="font-size:12px;color:var(--mute);">Left in ERPNext but still ACTIVE in Finacle Production DR</span>
+        <span id="wres-cnt" class="ws-badge alert">0</span>
+      </div>
+    </div>
+    <div id="wres-list" class="wa-grid"></div>
+  </div>
+</section>
+{% endif %}
+
 <!-- Frappe UI MobileShell (visible on <= 760px) -->
 <div id="mobile-shell">
   <div class="m-hdr">
@@ -538,6 +578,12 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     <section id="mob-users-view" class="{% if can_approve_requests or can_create_deputation %}mob-hidden{% endif %}">
       <div id="mob-users-list" class="m-list"></div>
     </section>
+
+    {% if can_manage_resigned %}
+    <section id="mob-resigned-view" class="mob-hidden">
+      <div id="mob-resigned-list" class="m-list"></div>
+    </section>
+    {% endif %}
   </div>
 
   {% if can_create_deputation %}
@@ -631,35 +677,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
 <div id="list" class="drawer-list"></div>
 </div></div>
 
-<!-- Resigned Employees Drawer -->
-{% if can_manage_resigned %}
-<div id="ov-missing" class="drawer" role="complementary" aria-label="Missing in Finacle"><div class="pop">
-<div class="ph">
-  <div style="flex:1;min-width:0;">
-    <h2 style="color:#1d4ed8;"><span class="dot" style="background:#2563eb;"></span>Employees Missing in Finacle</h2>
-    <p id="missing-sub">Active in MySahayog/ZingHR but not present in Finacle</p>
-  </div>
-  <button id="exp-missing" class="f" style="padding:4px 10px;font-size:12px;margin-left:auto;margin-right:6px;" title="Export Missing List to CSV">Export</button>
-  <button id="x-missing" aria-label="Close">✕</button>
-</div>
-<input id="mq" type="search" placeholder="Search by Employee ID, Name or SOL ID" aria-label="Search missing" autocomplete="off" style="margin-top:12px;">
-<div id="missing-list" class="drawer-list"></div>
-</div></div>
-
-<div id="ov-resigned" class="drawer" role="complementary" aria-label="Resigned employees"><div class="pop">
-<div class="ph">
-  <div style="flex:1;min-width:0;">
-    <h2 style="color:var(--danger);"><span class="dot red"></span>Action Required: Resigned Employees</h2>
-    <p id="resigned-sub">Left in ERPNext but still ACTIVE in Finacle Production DR</p>
-  </div>
-  <button id="exp-resigned" class="f" style="padding:4px 10px;font-size:12px;margin-left:auto;margin-right:6px;" title="Export Resigned List to CSV">Export</button>
-  <button id="x-resigned" aria-label="Close">✕</button>
-</div>
-<input id="rq" type="search" placeholder="Search by Employee ID, Name or Finacle ID" aria-label="Search resigned" autocomplete="off" style="margin-top:12px;">
-<div id="resigned-list" class="drawer-list"></div>
-</div></div>
-
 <!-- Custom Confirmation Dialog -->
+{% if can_manage_resigned %}
 <div id="confirm-modal" role="dialog" aria-modal="true">
   <div class="modal-box">
     <div class="modal-head">
@@ -974,7 +993,7 @@ BRANCHES.forEach(b => {
 });
 
 const $ = id => document.getElementById(id);
-const grid = $("grid"), usersView = $("users-view"), ov = $("ov"), ovResigned = $("ov-resigned"), ovMissing = $("ov-missing"), ovPending = $("ov-pending");
+const grid = $("grid"), usersView = $("users-view"), ov = $("ov"), ovPending = $("ov-pending");
 let cur = null, role = "ALL";
 let sortK = "code", grouped = true;
 let utRole = "ALL", utWorkClass = "ALL", utZone = "ALL", utSidebarTab = "roles";
@@ -1179,6 +1198,16 @@ function apply() {
     if (typeof renderWebRequestsList === "function") renderWebRequestsList();
     return;
   }
+  if (window.isWebMissingActive && window.isWebMissingActive()) {
+    $("empty").style.display = "none";
+    renderMissingView();
+    return;
+  }
+  if (window.isWebResignedActive && window.isWebResignedActive()) {
+    $("empty").style.display = "none";
+    renderResignedView();
+    return;
+  }
   const v = $("q").value.trim().toLowerCase();
   
   if (currentTab === "branches") {
@@ -1301,6 +1330,57 @@ function downloadCsv(rows, filename) {
 }
 
 $("exp").onclick = () => {
+  if (window.isWebMissingActive && window.isWebMissingActive()) {
+    const filtered = getFilteredMissingEmployees($("q") ? $("q").value : "");
+    if (!filtered.length) {
+      alert("No missing employee data to export.");
+      return;
+    }
+    const rows = [
+      ["Employee ID", "Expected Finacle ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Date of Joining", "Contact Number"],
+      ...filtered.map(e => [
+        e.emp_id, e.expected_fin_id, e.emp_name, e.designation, e.sol_id, e.branch_name, e.date_of_joining, e.cell_number
+      ])
+    ];
+    downloadCsv(rows, "missing-in-finacle-employees.csv");
+    return;
+  }
+  if (window.isWebResignedActive && window.isWebResignedActive()) {
+    const filtered = getFilteredResignedEmployees($("q") ? $("q").value : "");
+    if (!filtered.length) {
+      alert("No resigned employee data to export.");
+      return;
+    }
+    const rows = [
+      ["Employee ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Relieving Date", "Finacle User ID", "Finacle Roles"],
+      ...filtered.map(e => [
+        e.emp_id || "", e.name || "", e.designation || "", e.sol_id || "",
+        e.branch_name || "", e.relieving_date || "", e.finacle_user_id || "", e.finacle_roles || ""
+      ])
+    ];
+    downloadCsv(rows, "resigned-active-finacle-users.csv");
+    return;
+  }
+  if (window.isWebRequestsActive && window.isWebRequestsActive()) {
+    const pList = (PENDING_CACHE && PENDING_CACHE.requests) || [];
+    const aList = (PENDING_CACHE && PENDING_CACHE.active_deputations) || [];
+    const qVal = $("q") ? $("q").value.trim() : "";
+    const combined = [
+      ...filterRequestsByQuery(pList, qVal).map(r => ({ ...r, _bucket: "Pending" })),
+      ...filterRequestsByQuery(aList, qVal).map(r => ({ ...r, _bucket: "Active" })),
+    ];
+    const rows = [
+      ["Bucket", "Employee ID", "Employee Name", "Action Type", "Status", "Base SOL", "Depute SOL", "From Date", "To Date", "Old Role", "New Role", "Maker", "Checker", "Remarks"],
+      ...combined.map(r => [
+        r._bucket, r.employee || "", r.employee_name || "", r.action_type || "", r.status || "",
+        r.current_sol_id || "", r.depute_sol_id || "", r.from_date || "", r.to_date || "",
+        r.old_role_id || "", r.new_role_id || "", r.maker_name || r.maker_id || "",
+        r.checker_name || r.checker_id || "", r.remarks || ""
+      ])
+    ];
+    downloadCsv(rows, "finacle-requests.csv");
+    return;
+  }
   if (currentTab === "users") {
     const rows = [["Employee ID", "Employee Name", "Designation", "Work Class", "Finacle User ID", "Role", "SOL ID", "Branch Name"]];
     const tbody = $("tbl-body");
@@ -1329,7 +1409,6 @@ $("exp").onclick = () => {
 $("uq").addEventListener("input", () => render());
 
 async function open(code) {
-  closeResignedDrawer();
   cur = code;
   role = "ALL";
   $("uq").value = "";
@@ -1415,7 +1494,7 @@ function render() {
   }).join("") : '<div class="none">No active Finacle users found matching criteria.</div>';
 }
 
-/* ===== MISSING IN FINACLE DRAWER LOGIC ===== */
+/* ===== MISSING IN FINACLE FULL-PAGE VIEW LOGIC ===== */
 let MISSING_CACHE = null;
 
 function updateMissingBadge(count) {
@@ -1442,125 +1521,80 @@ async function fetchMissingCache() {
   }
 }
 
-function renderMissingList() {
-  if (!MISSING_CACHE || !$("missing-list")) return;
+function getFilteredMissingEmployees(qStr = "") {
+  const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
+  const q = String(qStr || "").trim().toLowerCase();
+  if (!q) return emps;
+  return emps.filter(e =>
+    (e.emp_id && String(e.emp_id).toLowerCase().includes(q)) ||
+    (e.expected_fin_id && e.expected_fin_id.toLowerCase().includes(q)) ||
+    (e.emp_name && e.emp_name.toLowerCase().includes(q)) ||
+    (e.sol_id && String(e.sol_id).toLowerCase().includes(q)) ||
+    (e.branch_name && e.branch_name.toLowerCase().includes(q)) ||
+    (e.designation && e.designation.toLowerCase().includes(q))
+  );
+}
+
+function renderMissingView() {
+  const listEl = $("wm-list");
+  if (!listEl) return;
+  if (!MISSING_CACHE) {
+    listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">Loading missing employees...</div>`;
+    if ($("wm-cnt")) $("wm-cnt").textContent = "...";
+    if (window.isWebMissingActive && window.isWebMissingActive()) $("cnt").textContent = "Loading...";
+    return;
+  }
   const emps = MISSING_CACHE.employees || [];
-  const q = $("mq") ? $("mq").value.trim().toLowerCase() : "";
+  const q = $("q") ? $("q").value.trim() : "";
+  const filtered = getFilteredMissingEmployees(q);
 
-  const filtered = emps.filter(e => {
-    if (!q) return true;
-    return (e.emp_id && e.emp_id.toLowerCase().includes(q)) ||
-           (e.expected_fin_id && e.expected_fin_id.toLowerCase().includes(q)) ||
-           (e.emp_name && e.emp_name.toLowerCase().includes(q)) ||
-           (e.sol_id && e.sol_id.toLowerCase().includes(q)) ||
-           (e.branch_name && e.branch_name.toLowerCase().includes(q));
-  });
-
-  if ($("missing-sub")) {
-    if (q) {
-      $("missing-sub").innerHTML = `Showing <b style="color:#1d4ed8;">${filtered.length} of ${emps.length} users</b> for "${$("mq").value.trim()}"`;
-    } else {
-      $("missing-sub").innerHTML = `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR/MySahayog but MISSING in Finacle`;
-    }
+  if ($("wm-cnt")) $("wm-cnt").textContent = filtered.length;
+  if ($("wm-sub")) {
+    $("wm-sub").innerHTML = q
+      ? `Showing <b style="color:#1d4ed8;">${filtered.length} of ${emps.length}</b> matching "${escapeHtml(q)}"`
+      : `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR / MySahayog but missing in Finacle`;
+  }
+  if (window.isWebMissingActive && window.isWebMissingActive()) {
+    $("cnt").textContent = `${filtered.length} missing`;
   }
 
   if (!filtered.length) {
-    $("missing-list").innerHTML = '<div class="none">No missing employee records found.</div>';
+    listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">No missing employee records found.</div>`;
     return;
   }
 
-  $("missing-list").innerHTML = filtered.map(e => {
-    const initials = (e.emp_name || e.emp_id || "").split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("");
+  const avPalette = getShuffledAvatarPalette();
+  listEl.innerHTML = filtered.map((e, idx) => {
+    const initials = (e.emp_name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+    const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
     return `
-      <div class="u" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px;background:var(--surf);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <div class="av" style="background:#dbeafe;color:#1d4ed8;">${initials}</div>
-          <div style="flex:1;min-width:0;">
-            <div class="n" style="font-size:13px;font-weight:700;">
-              ${escapeHtml(e.emp_name)}
-              <span style="font-weight:500;color:var(--mute);font-size:11px;">(ID: ${escapeHtml(e.emp_id)})</span>
+      <div class="wr-row" style="align-items:flex-start;">
+        <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+        <div class="wr-main">
+          <div class="wr-top">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
+              <span style="font-size:11.5px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+              <span class="wr-title">${escapeHtml(e.emp_name || e.emp_id)}</span>
             </div>
-            <div class="m" style="color:var(--mute);font-size:11px;">Expected Finacle ID: <b style="color:#1d4ed8;">${escapeHtml(e.expected_fin_id)}</b></div>
-            <div class="m" style="color:var(--mute);font-size:11px;">${escapeHtml(e.designation || 'N/A')} &bull; SOL: <b>${escapeHtml(e.sol_id || 'N/A')}</b> ${e.branch_name ? '(' + escapeHtml(e.branch_name) + ')' : ''}</div>
+            <span class="m-badge blue" style="padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Expected: ${escapeHtml(e.expected_fin_id)}</span>
+          </div>
+          <div class="wr-sub" style="color:#374151;font-weight:600;">${escapeHtml(e.designation || "N/A")} · ${escapeHtml(branchTxt)}</div>
+          <div class="wr-meta">
+            <span>DOJ: <b style="color:var(--ink);">${escapeHtml(e.date_of_joining ? formatDate(e.date_of_joining) : "N/A")}</b></span>
+            <span>Contact: <b style="color:var(--ink);">${escapeHtml(e.cell_number || "N/A")}</b></span>
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px dashed var(--line);padding-top:6px;margin-top:2px;">
-          <span>DOJ: <b>${escapeHtml(e.date_of_joining || 'N/A')}</b></span>
-          <span>Contact: <b>${escapeHtml(e.cell_number || 'N/A')}</b></span>
-        </div>
-      </div>
-    `;
+      </div>`;
   }).join("");
 }
 
-async function openMissingDrawer() {
-  if (!ovMissing) return;
-  closeBranchDrawer();
-  closeResignedDrawer();
-  if (typeof setWebNavHighlight === "function") setWebNavHighlight("missing");
-  if ($("mq")) $("mq").value = "";
-  ovMissing.classList.add("on");
-  document.body.classList.add("dr");
-
-  if (!MISSING_CACHE) {
-    $("missing-list").innerHTML = '<div class="none">Loading missing employees...</div>';
-    await fetchMissingCache();
-  }
-  const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
-  $("missing-sub").innerHTML = `<b style="color:#1d4ed8;">${emps.length} users</b> active in ZingHR/MySahayog but MISSING in Finacle`;
-  renderMissingList();
+if ($("web-missing-view")) {
+  fetchMissingCache().then(() => {
+    if (window.isWebMissingActive && window.isWebMissingActive()) renderMissingView();
+  });
 }
 
-if (ovMissing) {
-  fetchMissingCache();
-}
-
-const closeMissingDrawer = () => {
-  if ($("mq")) $("mq").value = "";
-  if (ovMissing) ovMissing.classList.remove("on");
-  if ((!ov || !ov.classList.contains("on")) && (!ovResigned || !ovResigned.classList.contains("on"))) {
-    document.body.classList.remove("dr");
-  }
-  if (typeof syncWebNavHighlight === "function") syncWebNavHighlight();
-};
-
-if ($("x-missing")) $("x-missing").onclick = closeMissingDrawer;
-if ($("mq")) $("mq").addEventListener("input", () => renderMissingList());
-
-if ($("exp-missing")) {
-  $("exp-missing").onclick = () => {
-    const emps = (MISSING_CACHE && MISSING_CACHE.employees) || [];
-    if (!emps.length) {
-      alert("No missing employee data to export.");
-      return;
-    }
-    const q = $("mq") ? $("mq").value.trim().toLowerCase() : "";
-    const filtered = emps.filter(e => {
-      if (!q) return true;
-      return (e.emp_id && e.emp_id.toLowerCase().includes(q)) ||
-             (e.expected_fin_id && e.expected_fin_id.toLowerCase().includes(q)) ||
-             (e.emp_name && e.emp_name.toLowerCase().includes(q)) ||
-             (e.sol_id && e.sol_id.toLowerCase().includes(q));
-    });
-
-    const rows = [
-      ["Employee ID", "Expected Finacle ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Date of Joining", "Contact Number"],
-      ...filtered.map(e => [
-        e.emp_id,
-        e.expected_fin_id,
-        e.emp_name,
-        e.designation,
-        e.sol_id,
-        e.branch_name,
-        e.date_of_joining,
-        e.cell_number
-      ])
-    ];
-    downloadCsv(rows, "missing-in-finacle-employees.csv");
-  };
-}
-
-/* ===== RESIGNED EMPLOYEES DRAWER LOGIC ===== */
+/* ===== RESIGNED EMPLOYEES FULL-PAGE VIEW LOGIC ===== */
 function updateResignedBadge(count) {
   const val = count != null ? count : 0;
   const badge = $("resigned-cnt");
@@ -1572,6 +1606,10 @@ function updateResignedBadge(count) {
   if (wsBadge) {
     wsBadge.textContent = val;
     wsBadge.classList.toggle("alert", Number(val) > 0);
+  }
+  const mDot = $("m-resigned-dot");
+  if (mDot) {
+    mDot.style.display = Number(val) > 0 ? "block" : "none";
   }
 }
 
@@ -1588,86 +1626,116 @@ async function fetchResignedCache() {
   }
 }
 
-async function openResignedDrawer() {
-  if (!ovResigned) return;
-  closeBranchDrawer();
-  if (typeof closeMissingDrawer === "function") closeMissingDrawer();
-  if (typeof setWebNavHighlight === "function") setWebNavHighlight("resigned");
-  if ($("rq")) $("rq").value = "";
-  ovResigned.classList.add("on");
-  document.body.classList.add("dr");
-
-  if (!RESIGNED_CACHE) {
-    $("resigned-list").innerHTML = '<div class="none">Loading resigned employees...</div>';
-    await fetchResignedCache();
-  }
+function getFilteredResignedEmployees(qStr = "") {
   const emps = (RESIGNED_CACHE && RESIGNED_CACHE.employees) || [];
-  $("resigned-sub").innerHTML = `<b style="color:var(--danger);">${emps.length} users</b> left organization but STILL ACTIVE in Finacle`;
-  renderResignedList();
+  const q = String(qStr || "").trim().toLowerCase();
+  if (!q) return emps;
+  return emps.filter(e =>
+    (e.name && e.name.toLowerCase().includes(q)) ||
+    (e.emp_id && String(e.emp_id).toLowerCase().includes(q)) ||
+    (e.finacle_user_id && e.finacle_user_id.toLowerCase().includes(q)) ||
+    (e.sol_id && String(e.sol_id).toLowerCase().includes(q)) ||
+    (e.branch_name && e.branch_name.toLowerCase().includes(q)) ||
+    (e.finacle_roles && e.finacle_roles.toLowerCase().includes(q))
+  );
 }
 
-if (ovResigned) {
-  // Pre-fetch count in background
-  fetchResignedCache();
-}
-
-function renderResignedList() {
-  if (!RESIGNED_CACHE) return;
-  const emps = RESIGNED_CACHE.employees || [];
-  const q = $("rq").value.trim().toLowerCase();
-
-  const filtered = emps.filter(e => {
-    return (!q || 
-      e.name.toLowerCase().includes(q) || 
-      String(e.emp_id).toLowerCase().includes(q) || 
-      (e.finacle_user_id && e.finacle_user_id.toLowerCase().includes(q)) ||
-      (e.sol_id && String(e.sol_id).toLowerCase().includes(q))
-    );
-  });
-
-  if (!filtered.length) {
-    $("resigned-list").innerHTML = '<div class="none">No pending action required resigned employees found.</div>';
+function renderResignedView() {
+  const listEl = $("wres-list");
+  const mobListEl = $("mob-resigned-list");
+  if (!RESIGNED_CACHE) {
+    if (listEl) listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">Loading resigned employees...</div>`;
+    if (mobListEl) mobListEl.innerHTML = `<div class="m-empty">Loading resigned employees...</div>`;
+    if ($("wres-cnt")) $("wres-cnt").textContent = "...";
+    if (window.isWebResignedActive && window.isWebResignedActive()) $("cnt").textContent = "Loading...";
     return;
   }
+  const emps = RESIGNED_CACHE.employees || [];
+  const qDesktop = $("q") ? $("q").value.trim() : "";
+  const filtered = getFilteredResignedEmployees(qDesktop);
 
-  $("resigned-list").innerHTML = filtered.map(e => {
-    return `
-      <div class="rcard">
-        <div class="rcard-head">
-          <span class="rcard-user-id">
-            <span class="dot red" style="margin:0;"></span>
-            ${escapeHtml(e.finacle_user_id)}
-          </span>
-          <span class="rcard-role">${escapeHtml(e.finacle_roles || 'USER')}</span>
-        </div>
-        <div class="rcard-name">${escapeHtml(e.name)}</div>
-        <div class="rcard-body">
-          <div class="rcard-row">
-            <span class="rcard-lbl">SOL ID</span>
-            <span class="rcard-val">${escapeHtml(e.sol_id || 'N/A')}</span>
-          </div>
-          <div class="rcard-row">
-            <span class="rcard-lbl">Branch Name</span>
-            <span class="rcard-val" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(e.branch_name)}">${escapeHtml(e.branch_name || 'N/A')}</span>
-          </div>
-          <div class="rcard-row">
-            <span class="rcard-lbl">Left Date</span>
-            <span class="rcard-val alert">${formatDate(e.relieving_date)}</span>
-          </div>
-          <div class="rcard-row">
-            <span class="rcard-lbl">Designation</span>
-            <span class="rcard-val" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(e.designation)}">${escapeHtml(e.designation || 'Staff')}</span>
-          </div>
-        </div>
-        ${CAN_DISABLE_USER ? `
-        <div class="rcard-foot">
-          <button class="btn-disable" data-uid="${escapeHtml(e.finacle_user_id)}" data-emp="${escapeHtml(e.emp_id)}" data-name="${escapeHtml(e.name)}">
-            Disable User
-          </button>
-        </div>` : ''}
-      </div>
-    `;
-  }).join("");
+  if ($("wres-cnt")) $("wres-cnt").textContent = filtered.length;
+  if ($("wres-sub")) {
+    $("wres-sub").innerHTML = qDesktop
+      ? `Showing <b style="color:var(--danger);">${filtered.length} of ${emps.length}</b> matching "${escapeHtml(qDesktop)}"`
+      : `<b style="color:var(--danger);">${emps.length} users</b> left organization but STILL ACTIVE in Finacle`;
+  }
+  if (window.isWebResignedActive && window.isWebResignedActive()) {
+    $("cnt").textContent = `${filtered.length} resigned`;
+  }
+
+  if (listEl) {
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="none" style="grid-column:1/-1;">No pending action required resigned employees found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      listEl.innerHTML = filtered.map((e, idx) => {
+        const initials = (e.name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="wr-row" style="align-items:flex-start;">
+            <div class="wr-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="wr-main">
+              <div class="wr-top">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+                  <span class="wr-title">${escapeHtml(e.name)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span class="rcard-user-id" style="font-size:10px;padding:2px 7px;">${escapeHtml(e.finacle_user_id)}</span>
+                  <span class="rcard-role" style="font-size:10px;padding:2px 7px;">${escapeHtml(e.finacle_roles || "USER")}</span>
+                </div>
+              </div>
+              <div class="wr-sub" style="color:#374151;font-weight:600;">${escapeHtml(e.designation || "Staff")} · ${escapeHtml(branchTxt)}</div>
+              <div class="wr-meta">
+                <span>Left Date: <b style="color:#b91c1c;">${escapeHtml(formatDate(e.relieving_date))}</b></span>
+              </div>
+              ${CAN_DISABLE_USER ? `
+              <div class="wr-actions">
+                <button class="btn-disable" data-uid="${escapeHtml(e.finacle_user_id)}" data-emp="${escapeHtml(e.emp_id)}" data-name="${escapeHtml(e.name)}">Disable User</button>
+              </div>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
+
+  if (mobListEl) {
+    const qMob = $("m-q") ? $("m-q").value.trim() : "";
+    const mobFiltered = getFilteredResignedEmployees(qMob);
+    if (!mobFiltered.length) {
+      mobListEl.innerHTML = `<div class="m-empty">No pending action required resigned employees found.</div>`;
+    } else {
+      const avPalette = getShuffledAvatarPalette();
+      mobListEl.innerHTML = mobFiltered.map((e, idx) => {
+        const initials = (e.name || e.emp_id || "U").split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+        const branchTxt = e.branch_name ? `${e.branch_name} (${e.sol_id || "N/A"})` : `SOL ${e.sol_id || "N/A"}`;
+        return `
+          <div class="m-row">
+            <div class="m-av" style="${getAvatarStyleFromPalette(avPalette, idx)}">${escapeHtml(initials)}</div>
+            <div class="m-row-main">
+              <div class="m-row-top">
+                <div class="m-row-title">${formatEmpNameHtml(e.emp_id, e.name, "font-weight:700;color:var(--ink);font-size:13px;")}</div>
+                <span class="m-badge red">${escapeHtml(e.finacle_user_id)}</span>
+              </div>
+              <div class="m-row-sub">${escapeHtml(e.designation || "Staff")} · ${escapeHtml(branchTxt)}</div>
+              <div class="m-row-meta">
+                <span class="m-meta-item" style="color:#b91c1c;font-weight:600;">Left: ${escapeHtml(formatDate(e.relieving_date))}</span>
+                <span class="m-meta-item">${escapeHtml(e.finacle_roles || "USER")}</span>
+              </div>
+              ${CAN_DISABLE_USER ? `<div class="m-row-actions"><button class="m-btn danger-outline btn-disable" data-uid="${escapeHtml(e.finacle_user_id)}" data-emp="${escapeHtml(e.emp_id)}" data-name="${escapeHtml(e.name)}">Disable User</button></div>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+  }
+}
+
+if ($("web-resigned-view") || $("mob-resigned-view")) {
+  fetchResignedCache().then(() => {
+    if (window.isWebResignedActive && window.isWebResignedActive()) renderResignedView();
+    if (typeof window.renderMobileResignedView === "function") window.renderMobileResignedView();
+  });
 }
 // it is the function of format date in the format of "dd-MMM-yyyy"
 function formatDate(dStr) {
@@ -1717,23 +1785,11 @@ $("tabs").addEventListener("click", e => {
 
 const closeBranchDrawer = () => {
   ov.classList.remove("on");
-  if (!ovResigned || !ovResigned.classList.contains("on")) {
-    document.body.classList.remove("dr");
-  }
+  document.body.classList.remove("dr");
   grid.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
 };
 
-const closeResignedDrawer = () => {
-  if ($("rq")) $("rq").value = "";
-  if (ovResigned) ovResigned.classList.remove("on");
-  if (!ov || !ov.classList.contains("on")) {
-    document.body.classList.remove("dr");
-  }
-  if (typeof syncWebNavHighlight === "function") syncWebNavHighlight();
-};
-
 $("x").onclick = closeBranchDrawer;
-if ($("x-resigned")) $("x-resigned").onclick = closeResignedDrawer;
 
 // Close branch drawer when clicking outside
 document.addEventListener("pointerdown", e => {
@@ -1754,48 +1810,12 @@ if ($("branch-switcher")) {
   });
 }
 
-if ($("rq")) $("rq").addEventListener("input", () => renderResignedList());
-
-if ($("exp-resigned")) {
-  $("exp-resigned").onclick = () => {
-    const emps = (RESIGNED_CACHE && RESIGNED_CACHE.employees) || [];
-    if (!emps.length) {
-      alert("No resigned employee data to export.");
-      return;
-    }
-    const q = $("rq") ? $("rq").value.trim().toLowerCase() : "";
-    const listToExport = q
-      ? emps.filter(e =>
-          e.name.toLowerCase().includes(q) ||
-          String(e.emp_id).toLowerCase().includes(q) ||
-          (e.finacle_user_id && e.finacle_user_id.toLowerCase().includes(q)) ||
-          (e.sol_id && String(e.sol_id).toLowerCase().includes(q))
-        )
-      : emps;
-
-    const rows = [["Employee ID", "Employee Name", "Designation", "SOL ID", "Branch Name", "Relieving Date", "Finacle User ID", "Finacle Roles"]];
-    listToExport.forEach(e => {
-      rows.push([
-        e.emp_id || "",
-        e.name || "",
-        e.designation || "",
-        e.sol_id || "",
-        e.branch_name || "",
-        e.relieving_date || "",
-        e.finacle_user_id || "",
-        e.finacle_roles || ""
-      ]);
-    });
-    downloadCsv(rows, "resigned-active-finacle-users.csv");
-  };
-}
-
-/* Modal & Disable action handlers */
 let pendingDisableUser = null;
 const confirmModal = $("confirm-modal");
 
-if ($("resigned-list")) {
-  $("resigned-list").addEventListener("click", e => {
+[$("wres-list"), $("mob-resigned-list")].forEach(el => {
+  if (!el) return;
+  el.addEventListener("click", e => {
     const btn = e.target.closest(".btn-disable");
     if (!btn) return;
 
@@ -1816,7 +1836,7 @@ if ($("resigned-list")) {
       confirmModal.classList.add("on");
     }
   });
-}
+});
 
 if ($("btn-modal-cancel")) {
   $("btn-modal-cancel").onclick = () => {
@@ -1866,8 +1886,7 @@ async function executeDisable(item) {
       if (RESIGNED_CACHE && RESIGNED_CACHE.employees) {
         RESIGNED_CACHE.employees = RESIGNED_CACHE.employees.filter(e => e.finacle_user_id !== uid);
         updateResignedBadge(RESIGNED_CACHE.employees.length);
-        renderResignedList();
-        $("resigned-sub").innerHTML = `<b style="color:var(--danger);">${RESIGNED_CACHE.employees.length} users</b> left organization but STILL ACTIVE in Finacle`;
+        renderResignedView();
       }
     } else {
       if (window.frappe && frappe.msgprint) {
@@ -3255,7 +3274,7 @@ function extendPendingItem(employee, rowName) {
 
 function closePendingDrawer() {
   if (ovPending) ovPending.classList.remove("on");
-  if ((!ov || !ov.classList.contains("on")) && (!ovResigned || !ovResigned.classList.contains("on")) && (!ovMissing || !ovMissing.classList.contains("on"))) {
+  if (!ov || !ov.classList.contains("on")) {
     document.body.classList.remove("dr");
   }
 }
@@ -3269,8 +3288,6 @@ if (CAN_APPROVE_REQUESTS || CAN_CREATE_DEPUTATION) {
 async function openPendingDrawer() {
   if (!ovPending) return;
   closeBranchDrawer();
-  if (typeof closeResignedDrawer === "function") closeResignedDrawer();
-  if (typeof closeMissingDrawer === "function") closeMissingDrawer();
   ovPending.classList.add("on");
   document.body.classList.add("dr");
   await fetchPendingApprovals();
@@ -3445,13 +3462,11 @@ async function openHistoryModal(userId, userName, focusRowName = "") {
 addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeBranchDrawer();
-    closeResignedDrawer();
-    closeMissingDrawer();
     closePendingDrawer();
     closeUserModal();
     closeDeputeModal();
     closeHistoryModal();
-    confirmModal.classList.remove("on");
+    if (confirmModal) confirmModal.classList.remove("on");
   }
 });
 
@@ -3491,6 +3506,9 @@ addEventListener("keydown", e => {
       const p = (PENDING_CACHE && PENDING_CACHE.total) || 0;
       const a = (PENDING_CACHE && PENDING_CACHE.active_total) || 0;
       hdrCnt.textContent = mobReqSub === "pending" ? p : a;
+    } else if (mobNavTab === "resigned") {
+      hdrText.textContent = "Resigned";
+      hdrCnt.textContent = (RESIGNED_CACHE && (RESIGNED_CACHE.employees || []).length) || 0;
     } else {
       hdrText.textContent = "Users";
       hdrCnt.textContent = ALL_USERS.length;
@@ -3654,14 +3672,25 @@ addEventListener("keydown", e => {
     listEl.innerHTML = html;
   };
 
+  window.renderMobileResignedView = function() {
+    if (mobNavTab === "resigned") updateMobileHeader();
+    renderResignedView();
+  };
+
   function switchMobileNav(tab) {
     mobNavTab = tab;
     shell.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === tab));
     if ($("mob-requests-view")) $("mob-requests-view").style.display = tab === "requests" ? "block" : "none";
     if ($("mob-users-view")) $("mob-users-view").style.display = tab === "users" ? "block" : "none";
+    if ($("mob-resigned-view")) $("mob-resigned-view").style.display = tab === "resigned" ? "block" : "none";
     updateMobileHeader();
     if (tab === "requests") renderMobileRequestsList();
-    else renderMobileUsersList();
+    else if (tab === "resigned") {
+      fetchResignedCache().then(() => {
+        updateMobileHeader();
+        renderResignedView();
+      });
+    } else renderMobileUsersList();
   }
 
   shell.querySelectorAll("[data-mnav]").forEach(btn => {
@@ -3719,6 +3748,7 @@ addEventListener("keydown", e => {
         $("m-q").value = "";
         mobQuery = "";
         if (mobNavTab === "requests") renderMobileRequestsList();
+        else if (mobNavTab === "resigned") renderResignedView();
         else renderMobileUsersList();
       }
     });
@@ -3732,13 +3762,16 @@ addEventListener("keydown", e => {
         mobQuery = e.target.value.trim();
         mobUsersLimit = 80;
         if (mobNavTab === "requests") renderMobileRequestsList();
+        else if (mobNavTab === "resigned") renderResignedView();
         else renderMobileUsersList();
       }, 80);
     });
   }
 
-  if ($("m-btn-resigned") && ovResigned) {
-    $("m-btn-resigned").addEventListener("click", () => openResignedDrawer());
+  if ($("m-btn-resigned") && $("mob-resigned-view")) {
+    $("m-btn-resigned").addEventListener("click", () => {
+      switchMobileNav(mobNavTab === "resigned" ? (hasRequestsTab ? "requests" : "users") : "resigned");
+    });
   }
 
   let toastTimer;
@@ -3974,6 +4007,8 @@ addEventListener("keydown", e => {
 
   let webNav = "users";
   window.isWebRequestsActive = () => webNav === "requests";
+  window.isWebMissingActive = () => webNav === "missing";
+  window.isWebResignedActive = () => webNav === "resigned";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
   if ($("ws-br-badge")) $("ws-br-badge").textContent = BRANCHES.length;
@@ -4062,37 +4097,48 @@ addEventListener("keydown", e => {
       wsBadge.textContent = pCnt;
       wsBadge.classList.toggle("alert", pCnt > 0);
     }
+    if (window.isWebRequestsActive && window.isWebRequestsActive() && $("cnt")) {
+      $("cnt").textContent = `${pCnt} pending · ${aCnt} active`;
+    }
 
     renderWebRequestPanel($("wr-list-pending"), pList, false, "No pending approval requests.");
     renderWebRequestPanel($("wr-list-active"), aList, true, "No active deputations found.");
   };
 
   function switchWebNav(nav) {
-    if (nav === "missing") {
-      openMissingDrawer();
-      return;
-    }
-    if (nav === "resigned") {
-      openResignedDrawer();
-      return;
-    }
     webNav = nav;
     setWebNavHighlight(nav);
     if (typeof closeBranchDrawer === "function") closeBranchDrawer();
-    if (typeof closeMissingDrawer === "function") closeMissingDrawer();
-    if (typeof closeResignedDrawer === "function") closeResignedDrawer();
     const reqView = $("web-requests-view");
-    if (nav === "requests") {
-      if (reqView) reqView.style.display = "block";
+    const missView = $("web-missing-view");
+    const resView = $("web-resigned-view");
+    if (reqView) reqView.style.display = nav === "requests" ? "block" : "none";
+    if (missView) missView.style.display = nav === "missing" ? "block" : "none";
+    if (resView) resView.style.display = nav === "resigned" ? "block" : "none";
+
+    if (nav === "requests" || nav === "missing" || nav === "resigned") {
       grid.style.display = "none";
       usersView.style.display = "none";
       $("empty").style.display = "none";
       if ($("srt")) $("srt").style.display = "none";
       if ($("grp")) $("grp").style.display = "none";
-      if ($("q")) $("q").placeholder = "Search requests by name, ID, SOL, role, maker, checker or date...";
-      renderWebRequestsList();
+      if (nav === "requests") {
+        if ($("q")) $("q").placeholder = "Search requests by name, ID, SOL, role, maker, checker or date...";
+        renderWebRequestsList();
+      } else if (nav === "missing") {
+        if ($("q")) $("q").placeholder = "Search missing employees by ID, expected Finacle ID, name, SOL or branch...";
+        renderMissingView();
+        fetchMissingCache().then(() => {
+          if (webNav === "missing") renderMissingView();
+        });
+      } else {
+        if ($("q")) $("q").placeholder = "Search resigned employees by ID, Finacle ID, name, SOL, branch or role...";
+        renderResignedView();
+        fetchResignedCache().then(() => {
+          if (webNav === "resigned") renderResignedView();
+        });
+      }
     } else {
-      if (reqView) reqView.style.display = "none";
       switchView(nav === "branches" ? "branches" : "users");
     }
   }
