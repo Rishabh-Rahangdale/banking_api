@@ -378,10 +378,10 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
   .wa-grid .wr-row{background:#F8F8F8;border:1px solid #17171729;border-radius:12px;padding:11px 13px;gap:10px;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:border-color .15s,box-shadow .15s}
   .wa-grid .wr-row:hover{background:#F8F8F8;border-color:#17171729;box-shadow:0 4px 10px rgba(15,23,42,.07)}
   .wa-grid .wr-row::after{display:none}
-  .wa-grid .wr-av{width:32px;height:32px;font-size:11.5px}
-  .wa-grid .wr-title{font-size:12.5px}
-  .wa-grid .wr-sub{font-size:11px;margin-top:3px}
-  .wa-grid .wr-meta{font-size:10.5px;gap:10px;margin-top:4px}
+  .wa-grid .wr-av{width:32px;height:32px;font-size:12px}
+  .wa-grid .wr-title{font-size:11px}
+  .wa-grid .wr-sub{font-size:10px;margin-top:3px}
+  .wa-grid .wr-meta{font-size:10px;gap:10px;margin-top:4px}
   .wr-panel{background:var(--bg);border:none;border-radius:0;min-width:0;display:flex;flex-direction:column}
   .wr-split .wr-panel:first-child{border-right:1px solid var(--line)}
   .wr-panel-hd{position:sticky;top:var(--hdr-h,51px);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -1573,8 +1573,8 @@ function renderMissingView() {
         <div class="wr-main">
           <div class="wr-top">
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
-              <span style="font-size:11.5px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
-              <span class="wr-title">${escapeHtml(e.emp_name || e.emp_id)}</span>
+              <span style="font-size:10px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+              <span class="wr-title" style="font-size:11px;">${escapeHtml(e.emp_name || e.emp_id)}</span>
             </div>
             <span class="m-badge blue" style="padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Expected: ${escapeHtml(e.expected_fin_id)}</span>
           </div>
@@ -1678,8 +1678,8 @@ function renderResignedView() {
             <div class="wr-main">
               <div class="wr-top">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;">
-                  <span style="font-size:11.5px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
-                  <span class="wr-title">${escapeHtml(e.name)}</span>
+                  <span style="font-size:11px;font-weight:700;color:var(--ink);">(${escapeHtml(e.emp_id)})</span>
+                  <span class="wr-title" style="font-size:11px;">${escapeHtml(e.name)}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                   <span class="rcard-user-id" style="font-size:10px;padding:2px 7px;">${escapeHtml(e.finacle_user_id)}</span>
