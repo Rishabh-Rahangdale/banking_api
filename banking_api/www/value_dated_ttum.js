@@ -850,45 +850,37 @@
 
             const rowNumber = i + 1;
 
-            if (
-                !row.foracid ||
-                !/^\d+$/.test(row.foracid)
-            ) {
+            // Account No: mandatory, numeric only, exactly 15 digits.
+            if (!row.foracid) {
                 throw new Error(
-                    `Invalid or missing Account No in row ${rowNumber}. Only digits are allowed.`
+                    `Account No is required in Excel row ${rowNumber}.`
                 );
             }
 
-            if (!row.tran_crncy_code) {
+            if (!/^\d{15}$/.test(row.foracid)) {
                 throw new Error(
-                    `Missing Currency code in row ${rowNumber}.`
+                    `Invalid Account No in Excel row ${rowNumber}: ${row.foracid}. Account No must contain exactly 15 digits.`
                 );
             }
 
-            if (
-                row.tran_crncy_code.length >
-                FIELD_LENGTHS.tran_crncy_code
-            ) {
+            // Currency code must be exactly uppercase INR.
+            if (row.tran_crncy_code !== "INR") {
                 throw new Error(
-                    `Currency code in row ${rowNumber} exceeds 3 characters.`
+                    `Invalid Currency code in Excel row ${rowNumber}: ${row.tran_crncy_code}. Only exactly INR is allowed.`
                 );
             }
 
-            if (!row.sol_id) {
+            // Service Outlet must contain exactly 4 numeric digits.
+            if (!/^\d{4}$/.test(row.sol_id)) {
                 throw new Error(
-                    `Missing Service Outlet in row ${rowNumber}.`
+                    `Invalid Service Outlet in Excel row ${rowNumber}: ${row.sol_id}. It must contain exactly 4 numeric digits.`
                 );
             }
 
-            if (row.sol_id.length > FIELD_LENGTHS.sol_id) {
+            // Part Tran Type must be uppercase D or C only.
+            if (!["D", "C"].includes(row.part_tran_type)) {
                 throw new Error(
-                    `Service Outlet in row ${rowNumber} exceeds 8 characters.`
-                );
-            }
-
-            if (row.part_tran_type.length !== 1) {
-                throw new Error(
-                    `Part Tran Type in row ${rowNumber} must contain exactly 1 character.`
+                    `Invalid Part Tran Type in Excel row ${rowNumber}: ${row.part_tran_type}. Only D or C is allowed.`
                 );
             }
 
@@ -899,6 +891,16 @@
             ) {
                 throw new Error(
                     `Missing Tran Amount in row ${rowNumber}.`
+                );
+            }
+
+            const amountValue = Number(
+                String(row.tran_amt).replace(/,/g, "").trim()
+            );
+
+            if (!Number.isFinite(amountValue) || amountValue <= 0) {
+                throw new Error(
+                    `Invalid Tran Amount in Excel row ${rowNumber}: ${row.tran_amt}. Amount must be a valid positive number.`
                 );
             }
 
@@ -947,7 +949,6 @@
                 );
             }
 
-
             rows.push(row);
         }
 
@@ -958,6 +959,66 @@
         }
 
         return rows;
+    }
+
+    // Validate that total Debit (D) and Credit (C) amounts are equal.
+    // Convert amounts to paise to avoid floating-point comparison issues.
+    function validateDebitCreditTotal(rows) {
+        let totalDebitPaise = 0;
+        let totalCreditPaise = 0;
+
+        rows.forEach((row, index) => {
+            const amount = Number(
+                String(row.tran_amt).replace(/,/g, "").trim()
+            );
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                throw new Error(
+                    `Invalid Tran Amount in Excel row ${index + 2}: ${row.tran_amt}.`
+                );
+            }
+
+            const amountPaise = Math.round(amount * 100);
+
+            if (row.part_tran_type === "D") {
+                totalDebitPaise += amountPaise;
+            } else if (row.part_tran_type === "C") {
+                totalCreditPaise += amountPaise;
+            }
+        });
+
+        if (totalDebitPaise === 0) {
+            throw new Error(
+                "No Debit (D) transactions found in the Excel file."
+            );
+        }
+
+        if (totalCreditPaise === 0) {
+            throw new Error(
+                "No Credit (C) transactions found in the Excel file."
+            );
+        }
+
+        if (totalDebitPaise !== totalCreditPaise) {
+            const debit = (totalDebitPaise / 100).toFixed(2);
+            const credit = (totalCreditPaise / 100).toFixed(2);
+            const difference = (
+                Math.abs(totalDebitPaise - totalCreditPaise) / 100
+            ).toFixed(2);
+
+            throw new Error(
+                `Debit and Credit totals do not match.\n\n` +
+                `Total Debit (D): ${debit}\n` +
+                `Total Credit (C): ${credit}\n` +
+                `Difference: ${difference}\n\n` +
+                `Please correct the Excel data before generating TTUM.`
+            );
+        }
+
+        return {
+            totalDebit: (totalDebitPaise / 100).toFixed(2),
+            totalCredit: (totalCreditPaise / 100).toFixed(2)
+        };
     }
 
     // Position-based placement uses the supplied 1-based Finacle start positions.
@@ -1091,14 +1152,27 @@
             const workbook = await parseWorkbook(file);
             const rows = extractVendorRows(workbook);
 
+            // Validate total Debit and Credit before generating any TTUM file.
+            const totals = validateDebitCreditTotal(rows);
+
             setVendorStatus(
-                `Excel parsed successfully. Total rows: ${rows.length}. Generating Vendor Invoice TTUM...`
+                `All validations passed.\n` +
+                `Total Records: ${rows.length}\n` +
+                `Total Debit: ${totals.totalDebit}\n` +
+                `Total Credit: ${totals.totalCredit}\n\n` +
+                `Generating Vendor Invoice TTUM...`
             );
 
             const filename = await downloadVendorZip(rows);
 
             setVendorStatus(
-                `Success.\nRows processed: ${rows.length}\nTTUM record length: ${TOTAL_LENGTH} characters\nDownloaded: ${filename}`
+                `Success.\n` +
+                `Rows processed: ${rows.length}\n` +
+                `Total Debit: ${totals.totalDebit}\n` +
+                `Total Credit: ${totals.totalCredit}\n` +
+                `Debit/Credit: Matched\n` +
+                `TTUM record length: ${TOTAL_LENGTH} characters\n` +
+                `Downloaded: ${filename}`
             );
 
         } catch (error) {
