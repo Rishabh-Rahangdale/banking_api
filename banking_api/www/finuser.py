@@ -1660,6 +1660,11 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
             if cur.rowcount == 0:
                 raise Exception(f"User {fin_uid} not found in finfadm.urm_upr_coreserver.")
 
+        cur.execute(
+            'UPDATE tbaadm."get" SET sol_id = %s WHERE emp_id = %s;',
+            (str(target_sol).strip(), fin_uid),
+        )
+
         conn.commit()
         conn.close()
     except Exception as e:
@@ -1697,6 +1702,10 @@ def _update_finacle_role_workclass(user_id, old_role=None, new_role=None, new_wo
                     "UPDATE finfadm.urm_user_role_tbl SET role_id = %s WHERE user_id = %s;",
                     (new_role, fin_uid),
                 )
+            cur.execute(
+                "UPDATE finfadm.user_creds_tbl SET role_id = %s WHERE user_id = %s;",
+                (new_role, fin_uid),
+            )
 
         set_clauses = []
         params = []
