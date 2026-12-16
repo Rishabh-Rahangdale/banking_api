@@ -1620,19 +1620,18 @@ def _resolve_finacle_user_id(cur, user_id):
     if "@" in fin_uid:
         fin_uid = fin_uid.split("@")[0]
     digits = re.sub(r"^[^\d]*0*", "", fin_uid)
+    candidates = [fin_uid]
+    if digits:
+        candidates.extend([f"SAH{digits.zfill(5)}", f"SAH{digits.zfill(4)}", f"SAH{digits}"])
     cur.execute(
         """
         SELECT user_id
         FROM finfadm.urm_upr_coreserver
-        WHERE user_id = %s OR user_id LIKE %s OR user_id LIKE %s
-        ORDER BY CASE
-            WHEN user_id = %s THEN 0
-            WHEN user_id LIKE %s THEN 1
-            ELSE 2
-        END
+        WHERE user_id = ANY(%s)
+        ORDER BY CASE WHEN user_id = %s THEN 0 ELSE 1 END
         LIMIT 1;
         """,
-        (fin_uid, f"SAH%{digits}", f"%{digits}", fin_uid, f"SAH%{digits}"),
+        (candidates, fin_uid),
     )
     row = cur.fetchone()
     return row[0] if (row and row[0]) else fin_uid
