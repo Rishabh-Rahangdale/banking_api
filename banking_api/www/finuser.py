@@ -1112,6 +1112,8 @@ def create_role_workclass_request(
     new_role_id=None,
     old_work_class=None,
     new_work_class=None,
+    from_date=None,
+    to_date=None,
     remarks=None,
     checker_id=None,
 ):
@@ -1161,10 +1163,15 @@ def create_role_workclass_request(
     if duplicate:
         frappe.throw(_("A Role / Work Class update request is already pending Checker approval for this user."))
 
+    if from_date and to_date and str(to_date) < str(from_date):
+        frappe.throw(_("To Date cannot be before From Date."))
+
     emp_doc.append("finuser_items", {
         "action_type": action_type,
         "status": "Pending Checker Approval",
         "current_sol_id": current_sol_id,
+        "from_date": from_date or None,
+        "to_date": to_date or None,
         "old_role_id": old_role,
         "new_role_id": new_role if role_changed else old_role,
         "old_work_class": old_wc,
@@ -1375,7 +1382,7 @@ def approve_finuser_item(employee, row_name, remarks):
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
     row.checker_remarks = remarks
-    row.status = "Active" if row.action_type in DEPUTATION_ACTIONS else "Approved"
+    row.status = "Active" if (row.action_type in DEPUTATION_ACTIONS or (row.action_type in ROLE_WORKCLASS_ACTIONS and row.to_date)) else "Approved"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
     if row.action_type in DEPUTATION_ACTIONS:
@@ -1467,8 +1474,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type not in DEPUTATION_ACTIONS or row.status != "Active" or row.is_reversed:
-        frappe.throw(_("Only active deputations can be reversed."))
+    if not row or row.action_type not in (DEPUTATION_ACTIONS + ROLE_WORKCLASS_ACTIONS) or row.status != "Active" or row.is_reversed:
+        frappe.throw(_("Only active deputations or role updates can be reversed."))
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.checker_id != frappe.session.user and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
@@ -1481,12 +1488,20 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     row.remarks = (row.remarks or "") + f"\nReversal Remark ({frappe.session.user}): {clean_remarks}"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
-    _update_finacle_sol(
-        user_id=finacle_user_id,
-        target_sol=row.current_sol_id,
-        current_sol=row.depute_sol_id,
-        action="Reversal"
-    )
+    if row.action_type in DEPUTATION_ACTIONS:
+        _update_finacle_sol(
+            user_id=finacle_user_id,
+            target_sol=row.current_sol_id,
+            current_sol=row.depute_sol_id,
+            action="Reversal"
+        )
+    if (row.action_type in ROLE_WORKCLASS_ACTIONS or row.action_type == "Deputation & Role Update") and (row.old_role_id or row.old_work_class):
+        _update_finacle_role_workclass(
+            user_id=finacle_user_id,
+            old_role=row.new_role_id,
+            new_role=row.old_role_id,
+            new_work_class=row.old_work_class,
+        )
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
@@ -1520,8 +1535,8 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type not in DEPUTATION_ACTIONS or row.status != "Active" or row.is_reversed:
-        frappe.throw(_("Only active deputations can be extended."))
+    if not row or row.action_type not in (DEPUTATION_ACTIONS + ROLE_WORKCLASS_ACTIONS) or row.status != "Active" or row.is_reversed:
+        frappe.throw(_("Only active deputations or role updates can be extended."))
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.checker_id != frappe.session.user and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
@@ -1883,10 +1898,7 @@ def process_deputation_daily_scheduler():
 def _fetch_checker_deputation_items(status, allowed_sols):
     """Fetches FinUser Item rows for Checker drawer filtered by status and allowed SOL IDs."""
     extra_cond = " AND IFNULL(item.is_reversed, 0) = 0 " if status == "Active" else ""
-    if status == "Pending Checker Approval":
-        action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
-    else:
-        action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update') "
+    action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
     query = f"""
         SELECT 
             item.name as row_name,

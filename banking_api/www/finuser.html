@@ -870,29 +870,6 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           </div>
         </div>
       </div>
-      <div id="dm-dates-wrap" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:6px;align-items:end;">
-        <div class="dm-field" style="min-width:0;">
-          <label>From Date *</label>
-          <div class="dm-date-wrap">
-            <span id="dm-from-date-disp" class="dm-date-display empty">DD/MM/YYYY</span>
-            <input type="date" id="dm-from-date" class="dm-input">
-          </div>
-        </div>
-        <div class="dm-field" style="min-width:0;">
-          <label>To Date *</label>
-          <div class="dm-date-wrap">
-            <span id="dm-to-date-disp" class="dm-date-display empty">DD/MM/YYYY</span>
-            <input type="date" id="dm-to-date" class="dm-input">
-          </div>
-        </div>
-        <div id="dm-days-wrap" class="dm-field" style="min-width:0;">
-          <label>Days</label>
-          <div id="dm-days-pill" class="dm-days-pill">
-            <span id="dm-days-val" style="font-size:12.5px;font-weight:700;white-space:nowrap;">--</span>
-          </div>
-        </div>
-      </div>
-      <div id="dm-auto-rev-note" style="display:none;"></div>
       <div id="dm-role-wrap" class="dm-uber-route" style="display:none;">
         <div class="dm-uber-stop">
           <div class="dm-uber-rail">
@@ -919,6 +896,29 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
           </div>
         </div>
       </div>
+      <div id="dm-dates-wrap" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:6px;align-items:end;">
+        <div class="dm-field" style="min-width:0;">
+          <label>From Date *</label>
+          <div class="dm-date-wrap">
+            <span id="dm-from-date-disp" class="dm-date-display empty">DD/MM/YYYY</span>
+            <input type="date" id="dm-from-date" class="dm-input">
+          </div>
+        </div>
+        <div class="dm-field" style="min-width:0;">
+          <label>To Date *</label>
+          <div class="dm-date-wrap">
+            <span id="dm-to-date-disp" class="dm-date-display empty">DD/MM/YYYY</span>
+            <input type="date" id="dm-to-date" class="dm-input">
+          </div>
+        </div>
+        <div id="dm-days-wrap" class="dm-field" style="min-width:0;">
+          <label>Days</label>
+          <div id="dm-days-pill" class="dm-days-pill">
+            <span id="dm-days-val" style="font-size:12.5px;font-weight:700;white-space:nowrap;">--</span>
+          </div>
+        </div>
+      </div>
+      <div id="dm-auto-rev-note" style="display:none;"></div>
       <div class="dm-field" style="position:relative;">
         <label for="dm-checker-search">Select Checker (COM / ROM / ZOM / FinUser Checker) *</label>
         <div class="dm-select-wrap" id="dm-checker-wrap">
@@ -2363,7 +2363,7 @@ function setDeputeModalMode(mode) {
   const isRole = dmActiveMode === "role" || dmActiveMode === "both";
   if ($("dm-depute-sol-wrap")) $("dm-depute-sol-wrap").style.display = isDep ? "flex" : "none";
   if ($("dm-uber-line-v")) $("dm-uber-line-v").style.display = isDep ? "block" : "none";
-  if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
+  if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = "grid";
   if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "flex" : "none";
   if ($("dm-modal-title")) {
     const shortType = dmActiveMode === "role"
@@ -2842,7 +2842,8 @@ if ($("dm-submit")) {
       } else {
         ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
           user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
-          new_role_id: newRole, checker_id: checkerId, remarks
+          new_role_id: newRole, from_date: fromDate || null, to_date: toDate || null,
+          checker_id: checkerId, remarks
         }));
         failDefault = "Failed to submit role update request.";
       }
