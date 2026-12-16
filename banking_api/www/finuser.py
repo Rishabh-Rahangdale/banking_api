@@ -1112,6 +1112,8 @@ def create_role_workclass_request(
     new_role_id=None,
     old_work_class=None,
     new_work_class=None,
+    from_date=None,
+    to_date=None,
     remarks=None,
     checker_id=None,
 ):
@@ -1161,10 +1163,15 @@ def create_role_workclass_request(
     if duplicate:
         frappe.throw(_("A Role / Work Class update request is already pending Checker approval for this user."))
 
+    if from_date and to_date and str(to_date) < str(from_date):
+        frappe.throw(_("To Date cannot be before From Date."))
+
     emp_doc.append("finuser_items", {
         "action_type": action_type,
         "status": "Pending Checker Approval",
         "current_sol_id": current_sol_id,
+        "from_date": from_date or None,
+        "to_date": to_date or None,
         "old_role_id": old_role,
         "new_role_id": new_role if role_changed else old_role,
         "old_work_class": old_wc,
@@ -1375,7 +1382,7 @@ def approve_finuser_item(employee, row_name, remarks):
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
     row.checker_remarks = remarks
-    row.status = "Active" if row.action_type in DEPUTATION_ACTIONS else "Approved"
+    row.status = "Active" if (row.action_type in DEPUTATION_ACTIONS or (row.action_type in ROLE_WORKCLASS_ACTIONS and row.to_date)) else "Approved"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
     if row.action_type in DEPUTATION_ACTIONS:

@@ -2363,7 +2363,7 @@ function setDeputeModalMode(mode) {
   const isRole = dmActiveMode === "role" || dmActiveMode === "both";
   if ($("dm-depute-sol-wrap")) $("dm-depute-sol-wrap").style.display = isDep ? "flex" : "none";
   if ($("dm-uber-line-v")) $("dm-uber-line-v").style.display = isDep ? "block" : "none";
-  if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = isDep ? "grid" : "none";
+  if ($("dm-dates-wrap")) $("dm-dates-wrap").style.display = "grid";
   if ($("dm-role-wrap")) $("dm-role-wrap").style.display = isRole ? "flex" : "none";
   if ($("dm-modal-title")) {
     const shortType = dmActiveMode === "role"
@@ -2842,7 +2842,8 @@ if ($("dm-submit")) {
       } else {
         ({ res, data, result } = await postReq("/api/method/banking_api.www.finuser.create_role_workclass_request", {
           user_id: userId, current_sol_id: currentSol, old_role_id: oldRole,
-          new_role_id: newRole, checker_id: checkerId, remarks
+          new_role_id: newRole, from_date: fromDate || null, to_date: toDate || null,
+          checker_id: checkerId, remarks
         }));
         failDefault = "Failed to submit role update request.";
       }
