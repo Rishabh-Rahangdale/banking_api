@@ -1467,8 +1467,8 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type not in DEPUTATION_ACTIONS or row.status != "Active" or row.is_reversed:
-        frappe.throw(_("Only active deputations can be reversed."))
+    if not row or row.action_type not in (DEPUTATION_ACTIONS + ROLE_WORKCLASS_ACTIONS) or row.status != "Active" or row.is_reversed:
+        frappe.throw(_("Only active deputations or role updates can be reversed."))
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.checker_id != frappe.session.user and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
@@ -1481,13 +1481,14 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     row.remarks = (row.remarks or "") + f"\nReversal Remark ({frappe.session.user}): {clean_remarks}"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
-    _update_finacle_sol(
-        user_id=finacle_user_id,
-        target_sol=row.current_sol_id,
-        current_sol=row.depute_sol_id,
-        action="Reversal"
-    )
-    if row.action_type == "Deputation & Role Update" and (row.old_role_id or row.old_work_class):
+    if row.action_type in DEPUTATION_ACTIONS:
+        _update_finacle_sol(
+            user_id=finacle_user_id,
+            target_sol=row.current_sol_id,
+            current_sol=row.depute_sol_id,
+            action="Reversal"
+        )
+    if (row.action_type in ROLE_WORKCLASS_ACTIONS or row.action_type == "Deputation & Role Update") and (row.old_role_id or row.old_work_class):
         _update_finacle_role_workclass(
             user_id=finacle_user_id,
             old_role=row.new_role_id,
@@ -1527,8 +1528,8 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     emp_doc = frappe.get_doc("Employee", employee)
     row = next((r for r in emp_doc.finuser_items if r.name == row_name), None)
-    if not row or row.action_type not in DEPUTATION_ACTIONS or row.status != "Active" or row.is_reversed:
-        frappe.throw(_("Only active deputations can be extended."))
+    if not row or row.action_type not in (DEPUTATION_ACTIONS + ROLE_WORKCLASS_ACTIONS) or row.status != "Active" or row.is_reversed:
+        frappe.throw(_("Only active deputations or role updates can be extended."))
 
     allowed_sols = get_user_allowed_sol_ids()
     if allowed_sols is not None and row.checker_id != frappe.session.user and row.depute_sol_id not in allowed_sols and row.current_sol_id not in allowed_sols:
