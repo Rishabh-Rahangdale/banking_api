@@ -1487,6 +1487,13 @@ def reverse_deputation_item(employee, row_name, remarks=None):
         current_sol=row.depute_sol_id,
         action="Reversal"
     )
+    if row.action_type == "Deputation & Role Update" and (row.old_role_id or row.old_work_class):
+        _update_finacle_role_workclass(
+            user_id=finacle_user_id,
+            old_role=row.new_role_id,
+            new_role=row.old_role_id,
+            new_work_class=row.old_work_class,
+        )
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
