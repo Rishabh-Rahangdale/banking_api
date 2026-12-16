@@ -1898,10 +1898,7 @@ def process_deputation_daily_scheduler():
 def _fetch_checker_deputation_items(status, allowed_sols):
     """Fetches FinUser Item rows for Checker drawer filtered by status and allowed SOL IDs."""
     extra_cond = " AND IFNULL(item.is_reversed, 0) = 0 " if status == "Active" else ""
-    if status == "Pending Checker Approval":
-        action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
-    else:
-        action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update') "
+    action_cond = " item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update') "
     query = f"""
         SELECT 
             item.name as row_name,
