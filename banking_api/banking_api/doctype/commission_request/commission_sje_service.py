@@ -26,6 +26,8 @@ ACCOUNT_NUMBER_PATTERN = re.compile(r"^\d{10,18}$")
 SOL_ID_PATTERN = re.compile(r"^\d{4}$")
 PRODUCT_GL_PATTERN = re.compile(r"^\d{11}$")
 GL_ACCOUNT_PATTERN = re.compile(r"^\d{15}$")
+# Maximum number of entries allowed in a single Stage 1 SJE (Sahayog Journal Entry) batch.
+MAX_STAGE1_SJE_ENTRIES = 290
 
 
 def _validate_account_number(account_number, label):
@@ -345,7 +347,6 @@ def plan_stage1_entries(payments, gl_mappings, value_date):
                 row.group_wise_tds_amount, f"{cp.name} Row #{idx} TDS"
             )
             # Mobile Deduction excluded - skip group_wise_deduction_amount
-            _ = row.group_wise_deduction_amount
             netpay = _validate_non_negative_decimal(
                 row.group_wise_netpay_amount, f"{cp.name} Row #{idx} Net Pay"
             )
@@ -472,6 +473,114 @@ def plan_stage1_entries(payments, gl_mappings, value_date):
         "total_debit": float(total_gross),
         "total_credit": float(total_credits),
     }
+
+
+def plan_stage1_batches(
+    payments,
+    gl_mappings,
+    value_date,
+    max_entries_per_sje=MAX_STAGE1_SJE_ENTRIES,
+):
+    """
+    Plan Stage 1 Product GL Distribution into multiple Sahayog Journal Entry
+    records, each capped at `max_entries_per_sje` (default 290) total rows
+    including TDS and Payable GL credit entries.
+    """
+    stage1_plan = plan_stage1_entries(payments, gl_mappings, value_date)
+    all_entries = stage1_plan["entries"]
+
+    debit_items = []
+    total_tds = Decimal("0.00")
+    total_payable = Decimal("0.00")
+
+    for entry in all_entries:
+        if entry["transaction_type"] == "Debit":
+            d = dict(entry)
+            d["amount"] = to_decimal(d["amount"])
+            debit_items.append(d)
+        elif entry["account_category"] == "TDS GL":
+            total_tds += to_decimal(entry["amount"])
+        elif entry["account_category"] == "Payable GL":
+            total_payable += to_decimal(entry["amount"])
+
+    credit_leg_count = sum(
+        1 for v in (total_tds, total_payable) if v > Decimal("0.00")
+    )
+    effective_limit = min(cint(max_entries_per_sje) or MAX_STAGE1_SJE_ENTRIES, MAX_FINACLE_ENTRIES)
+    max_debits_per_sje = effective_limit - credit_leg_count
+
+    if max_debits_per_sje <= 0:
+        frappe.throw(
+            _("Stage 1: Entry limit ({0}) too small for credit legs ({1}).").format(
+                effective_limit, credit_leg_count
+            )
+        )
+
+    chunks = [
+        debit_items[i: i + max_debits_per_sje]
+        for i in range(0, len(debit_items), max_debits_per_sje)
+    ]
+
+    remaining_tds = total_tds
+    remaining_pay = total_payable
+    batch_plans = []
+
+    for batch_idx, chunk in enumerate(chunks, start=1):
+        is_last = batch_idx == len(chunks)
+        chunk_debit_sum = sum((d["amount"] for d in chunk), Decimal("0.00"))
+
+        tds_amt, pay_amt = _allocate_credits_for_chunk(
+            chunk_debit_sum=chunk_debit_sum,
+            total_tds=total_tds,
+            remaining_tds=remaining_tds,
+            remaining_payable=remaining_pay,
+            is_last_chunk=is_last,
+        )
+        remaining_tds -= tds_amt
+        remaining_pay -= pay_amt
+
+        sje_entries = []
+        chunk_sols = set()
+        for d in chunk:
+            entry = dict(d)
+            entry["amount"] = float(d["amount"])
+            entry["api_batch_number"] = 1
+            sje_entries.append(entry)
+            if entry.get("sol_id"):
+                chunk_sols.add(entry["sol_id"])
+
+        credit_specs = [
+            ("TDS", "TDS GL", tds_amt),
+            ("Payable GL", "Payable GL", pay_amt),
+        ]
+        for gl_key, category, amt in credit_specs:
+            if amt > Decimal("0.00"):
+                sje_entries.append(
+                    {
+                        "account_number": gl_mappings[gl_key]["account_number"],
+                        "account_name": gl_key,
+                        "account_category": category,
+                        "transaction_type": "Credit",
+                        "amount": float(amt),
+                        "particular": gl_mappings[gl_key]["particular"],
+                        "value_date": value_date,
+                        "api_batch_number": 1,
+                    }
+                )
+
+        sorted_chunk_sols = sorted(chunk_sols)
+        batch_plans.append(
+            {
+                "entries": sje_entries,
+                "sol_from": sorted_chunk_sols[0] if sorted_chunk_sols else "",
+                "sol_to": sorted_chunk_sols[-1] if sorted_chunk_sols else "",
+                "logical_batch_number": batch_idx,
+                "total_debit": float(chunk_debit_sum),
+                "total_credit": float(tds_amt + pay_amt),
+            }
+        )
+
+    return batch_plans
 
 
 def _group_into_sol_batches(sol_ids, batch_size=10):
@@ -847,35 +956,39 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
 
         # ================= STAGE 1 =================
         if not existing_stage1:
-            from banking_api.banking_api.doctype.commission_request.commission_sje_service import plan_stage1_entries
-            stage1_plan = plan_stage1_entries(
+            from banking_api.banking_api.doctype.commission_request.commission_sje_service import plan_stage1_batches
+            stage1_plans = plan_stage1_batches(
                 payments, gl_mappings, value_date)
-            sje1 = frappe.get_doc(
-                {
-                    "doctype": "Sahayog Journal Entry",
-                    "naming_series": "SJE-.YYYY.-.#####",
-                    "transaction_date": cr_doc.commission_date or nowdate(),
-                    "transaction_type": "GL Distribution",
-                    "transaction_purpose": f"Stage 1 GL Distribution for {cr_doc.name}",
-                    "transaction_status": "Ready",
-                    "execution_mode": "Immediate",
-                    "source_doctype": "Commission Request",
-                    "source_document": cr_doc.name,
-                    "commission_request": cr_doc.name,
-                    "logical_batch_number": 1,
-                    "sol_from": stage1_plan["sol_from"],
-                    "sol_to": stage1_plan["sol_to"],
-                    "source_snapshot_hash": current_hash,
-                    "currency": "INR",
-                    "finacle_status": "Not Initiated",
-                    "account_entries": stage1_plan["entries"],
-                }
-            )
-            sje1.insert(ignore_permissions=True)
-            sje1.submit()
+            created_stage1 = []
+            for plan in stage1_plans:
+                sje1 = frappe.get_doc(
+                    {
+                        "doctype": "Sahayog Journal Entry",
+                        "naming_series": "SJE-.YYYY.-.#####",
+                        "transaction_date": cr_doc.commission_date or nowdate(),
+                        "transaction_type": "GL Distribution",
+                        "transaction_purpose": f"Stage 1 GL Distribution Batch {plan['logical_batch_number']} (SOL {plan['sol_from']}-{plan['sol_to']}) for {cr_doc.name}",
+                        "transaction_status": "Ready",
+                        "execution_mode": "Immediate",
+                        "source_doctype": "Commission Request",
+                        "source_document": cr_doc.name,
+                        "commission_request": cr_doc.name,
+                        "logical_batch_number": plan["logical_batch_number"],
+                        "sol_from": plan["sol_from"],
+                        "sol_to": plan["sol_to"],
+                        "source_snapshot_hash": current_hash,
+                        "currency": "INR",
+                        "finacle_status": "Not Initiated",
+                        "account_entries": plan["entries"],
+                    }
+                )
+                sje1.insert(ignore_permissions=True)
+                sje1.submit()
+                created_stage1.append({"name": sje1.name})
+            existing_stage1 = created_stage1
 
         stage1_trn_ids = []
-        for row in existing_stage1 + [{"name": sje1.name}]:
+        for row in existing_stage1:
             from banking_api.banking_api.doctype.sahayog_journal_entry.sahayog_journal_entry import execute_sje_batches
             res = execute_sje_batches(
                 row["name"], respect_retry_delay=respect_retry_delay)
