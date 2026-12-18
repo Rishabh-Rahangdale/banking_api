@@ -1053,6 +1053,17 @@ def get_statement_download_data(account_id):
 				""", (agent_code,))
 				agent_name = (agt.get("agent_name") or "").strip()
 
+		# Fallback: use agent code/name already present on the ledger rows
+		if not agent_code or not agent_name:
+			for r in base.get("data") or []:
+				rc = str(r.get("AGENT CODE") or "").strip()
+				rn = str(r.get("AGENT NAME") or "").strip()
+				if rc or rn:
+					agent_code = agent_code or rc
+					agent_name = agent_name or rn
+				if agent_code and agent_name:
+					break
+
 		# derive values
 		def fmt_dt(v):
 			return _format_date_display(v)
@@ -1076,6 +1087,17 @@ def get_statement_download_data(account_id):
 		while len(cust_addr_lines) < 3:
 			cust_addr_lines.append("")
 
+		# Maturity date comes from the ledger summary (Term Deposit / RD master);
+		# fall back to the account closing date when it is not available.
+		maturity_raw = ""
+		for r in base.get("data") or []:
+			mat = r.get("MATURITY DATE")
+			if mat:
+				maturity_raw = mat
+				break
+		if not maturity_raw:
+			maturity_raw = gam.get("acct_cls_date")
+
 		front_page = {
 			"bank_name": "SAHAYOG MULTISTATE CREDIT CO.OPERATIVE SOCIETY LTD",
 			"branch_name": (sol.get("sol_desc") or "").strip(),
@@ -1096,7 +1118,7 @@ def get_statement_download_data(account_id):
 			"customer_address_3": cust_addr_lines[2],
 			"ac_open_date": fmt_dt(gam.get("acct_opn_date")),
 			"mobile_no": mobile,
-			"maturity_date": fmt_dt(gam.get("acct_cls_date")),
+			"maturity_date": fmt_dt(maturity_raw),
 			"mop": mop,
 			"ifsc_code": "ICIC0000104",
 			"e_transaction_no": f"SAHG{_clean_acct(gam.get('foracid') or account_id)}",
