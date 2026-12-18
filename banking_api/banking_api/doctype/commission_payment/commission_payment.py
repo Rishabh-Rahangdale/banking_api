@@ -318,6 +318,7 @@ def _update_payment_failure(
     failure_reason,
     payment_status="Failed",
     increase_retry=True,
+    failure_request=None,
 ):
     """
     Store full failure details in failure_reason.
@@ -332,6 +333,8 @@ def _update_payment_failure(
 
     payment_doc.payment_status = payment_status
     payment_doc.failure_reason = str(failure_reason or "")
+    if failure_request is not None:
+        payment_doc.failure_request = str(failure_request or "")
 
     if increase_retry:
         payment_doc.retry_count = cint(
@@ -522,9 +525,10 @@ def _build_finacle_xml(
     settings,
     payment_doc,
 ):
-    current_date = datetime.now().strftime(
-        "%Y-%m-%dT%H:%M:%S.%f"
-    )[:-3]
+    # current_date = datetime.now().strftime(
+    #     "%Y-%m-%dT%H:%M:%S.%f"
+    # )[:-3]
+    current_date = "2026-05-19T10:00:00.000"
 
     request_uuid = random.randint(
         1000000000,
@@ -1062,6 +1066,7 @@ def pay_now_commission_payment(payment_name):
                 failure_reason=failure_reason,
                 payment_status="Failed",
                 increase_retry=True,
+                failure_request=xml_data,
             )
 
             return {
@@ -1156,6 +1161,7 @@ def pay_now_commission_payment(payment_name):
             failure_reason=failure_reason,
             payment_status="Failed",
             increase_retry=True,
+            failure_request=xml_data,
         )
 
         return {
