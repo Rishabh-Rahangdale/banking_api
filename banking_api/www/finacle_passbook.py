@@ -1053,6 +1053,17 @@ def get_statement_download_data(account_id):
 				""", (agent_code,))
 				agent_name = (agt.get("agent_name") or "").strip()
 
+		# Fallback: use agent code/name already present on the ledger rows
+		if not agent_code or not agent_name:
+			for r in base.get("data") or []:
+				rc = str(r.get("AGENT CODE") or "").strip()
+				rn = str(r.get("AGENT NAME") or "").strip()
+				if rc or rn:
+					agent_code = agent_code or rc
+					agent_name = agent_name or rn
+				if agent_code and agent_name:
+					break
+
 		# derive values
 		def fmt_dt(v):
 			return _format_date_display(v)
