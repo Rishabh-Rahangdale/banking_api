@@ -2472,6 +2472,7 @@ def _get_agent_group_wise_commission_details(
     agent_codes=None,
     deferred_product_codes=None,
     calculation_settings=None,
+    only_deferred=False,
 ):
     """
     Aggregate Commission totals per (agent_code, group_name) for non-deferred
@@ -2521,9 +2522,12 @@ def _get_agent_group_wise_commission_details(
         placeholders = ", ".join(
             [f"%(deferred_scheme_{i})s" for i in range(len(deferred_product_codes))]
         )
-        conditions.append(f"c.scheme_code NOT IN ({placeholders})")
+        operator = "IN" if only_deferred else "NOT IN"
+        conditions.append(f"c.scheme_code {operator} ({placeholders})")
         for i, scheme_code in enumerate(deferred_product_codes):
             values[f"deferred_scheme_{i}"] = scheme_code
+    elif only_deferred:
+        return {}, []
 
     where_clause = " AND ".join(conditions)
 
@@ -2621,14 +2625,22 @@ def _set_payment_group_wise_details(payment_doc, group_rows):
 def populate_group_wise_commission_details(agent_code=None, due_date=None):
     """
     Find all unique group_name values in Commission records and populate
-    group_wise_details on each agent's Normal Commission Payment record.
+    group_wise_details on each agent's Normal and Deferred Commission Payment records.
     """
-    grouped_by_agent, unique_groups = _get_agent_group_wise_commission_details(
-        agent_code=agent_code
+    normal_grouped_by_agent, unique_groups = _get_agent_group_wise_commission_details(
+        agent_code=agent_code,
+        only_deferred=False,
     )
+    deferred_grouped_by_agent, deferred_unique_groups = (
+        _get_agent_group_wise_commission_details(
+            agent_code=agent_code,
+            only_deferred=True,
+        )
+    )
+    unique_groups = sorted(set(unique_groups) | set(deferred_unique_groups))
 
     filters = {
-        "payment_type": "Normal",
+        "payment_type": ("in", ["Normal", "Deferred"]),
         "docstatus": ("<", 2),
     }
     if agent_code:
@@ -2652,9 +2664,14 @@ def populate_group_wise_commission_details(agent_code=None, due_date=None):
             continue
 
         doc_agent_code = _safe_str(payment_doc.agent_code)
+        grouped_map = (
+            deferred_grouped_by_agent
+            if payment_doc.payment_type == "Deferred"
+            else normal_grouped_by_agent
+        )
         _set_payment_group_wise_details(
             payment_doc,
-            grouped_by_agent.get(doc_agent_code, []),
+            grouped_map.get(doc_agent_code, []),
         )
         payment_doc.save(ignore_permissions=True)
         updated_payments.append(payment_name)
@@ -7244,6 +7261,20 @@ def _create_missing_deferred_payments_optimized():
     calculation_settings = (
         _get_commission_calculation_settings()
     )
+    deferred_product_codes = _get_deferred_product_codes()
+    deferred_agent_codes = [
+        item.agent_code
+        for item in deferred_items
+        if item.agent_code
+    ]
+    deferred_grouped_by_agent, _ = (
+        _get_agent_group_wise_commission_details(
+            agent_codes=deferred_agent_codes,
+            deferred_product_codes=deferred_product_codes,
+            calculation_settings=calculation_settings,
+            only_deferred=True,
+        )
+    )
 
     for item in deferred_items:
         payment_year = cint(item.year_no)
@@ -7299,6 +7330,13 @@ def _create_missing_deferred_payments_optimized():
             payment_data
         )
 
+        _set_payment_group_wise_details(
+            payment_doc,
+            deferred_grouped_by_agent.get(
+                _safe_str(item.agent_code), []
+            ),
+        )
+
         payment_doc.insert(
             ignore_permissions=True
         )
@@ -7332,6 +7370,15 @@ def _create_missing_deferred_payments_optimized():
 #         }
 
 #     payment_results = []
+    deferred_grouped_by_agent, _ = (
+        _get_agent_group_wise_commission_details(
+            agent_code=commission_doc.agent_code,
+            only_deferred=True,
+        )
+    )
+    deferred_group_rows = deferred_grouped_by_agent.get(
+        _safe_str(commission_doc.agent_code), []
+    )
 
 #     for deferred_row in commission_doc.deferred_commission_details:
 #         payment_year = int(deferred_row.year_no or 0)
@@ -7468,6 +7515,15 @@ def _create_deferred_payment_records(commission_doc):
         }
 
     payment_results = []
+    deferred_grouped_by_agent, _ = (
+        _get_agent_group_wise_commission_details(
+            agent_code=commission_doc.agent_code,
+            only_deferred=True,
+        )
+    )
+    deferred_group_rows = deferred_grouped_by_agent.get(
+        _safe_str(commission_doc.agent_code), []
+    )
 
     for deferred_row in commission_doc.commission_items:
         if deferred_row.commission_type != "Deferred":
@@ -7553,6 +7609,11 @@ def _create_deferred_payment_records(commission_doc):
 
         payment_doc = frappe.get_doc(
             payment_data
+        )
+
+        _set_payment_group_wise_details(
+            payment_doc,
+            deferred_group_rows,
         )
 
         payment_doc.insert(ignore_permissions=True)
