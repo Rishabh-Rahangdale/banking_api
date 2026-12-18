@@ -2628,7 +2628,7 @@ def populate_group_wise_commission_details(agent_code=None, due_date=None):
     )
 
     filters = {
-        "payment_type": ("in", ["Normal", "Deferred"]),
+        "payment_type": "Normal",
         "docstatus": ("<", 2),
     }
     if agent_code:
