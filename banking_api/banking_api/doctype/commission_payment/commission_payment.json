@@ -41,6 +41,7 @@
   "payment_status",
   "payment_initiated_on",
   "paid_on",
+  "failure_request",
   "column_break_sadq",
   "transaction_id",
   "gl_distribution_transaction_id",
@@ -283,13 +284,18 @@
    "fieldname": "sol_id",
    "fieldtype": "Data",
    "label": "Sol ID"
+  },
+  {
+   "fieldname": "failure_request",
+   "fieldtype": "Code",
+   "label": "Failure Request"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-14 13:27:05.303073",
+ "modified": "2026-12-17 17:51:21.586791",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",
