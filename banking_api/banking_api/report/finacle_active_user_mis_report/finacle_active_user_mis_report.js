@@ -241,10 +241,14 @@ frappe.query_reports["Finacle Active User MIS Report"] = {
 			return `<span class="indicator-pill ${color}">${frappe.utils.escape_html(data.reversal_mode)}</span>`;
 		}
 
-		if (column.fieldname === "remaining_days" && data.remaining_days !== null && data.remaining_days !== undefined) {
-			const d = Number(data.remaining_days);
-			const cls = d <= 1 ? "red" : (d <= 3 ? "orange" : "green");
-			return `<span class="indicator-pill ${cls}">${d}d</span>`;
+		if (column.fieldname === "remaining_days" && data.remaining_days !== null && data.remaining_days !== undefined && data.remaining_days !== "") {
+			const raw = String(data.remaining_days).trim();
+			const numMatch = raw.match(/^(\d+)d?$/);
+			const cls = numMatch
+				? (Number(numMatch[1]) <= 1 ? "red" : (Number(numMatch[1]) <= 3 ? "orange" : "green"))
+				: "red";
+			const text = /^\d+$/.test(raw) ? `${raw}d` : raw;
+			return `<span class="indicator-pill ${cls}">${frappe.utils.escape_html(text)}</span>`;
 		}
 
 		return value;
