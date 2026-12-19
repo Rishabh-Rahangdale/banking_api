@@ -3419,8 +3419,9 @@ function openCheckerActionModal(action, employee, rowName) {
   const actionType = item.action_type || "Deputation";
   const isDeputation = actionType === "Deputation" || actionType === "Deputation & Role Update";
   const isCombined = actionType === "Deputation & Role Update";
-  if ((action === "approve" || action === "reject" || action === "delete") && actionType !== "Deputation") {
-    title.textContent = action === "approve" ? `Approve ${actionType}` : (action === "reject" ? `Reject ${actionType}` : `Delete ${actionType}`);
+  if (actionType !== "Deputation") {
+    const titleVerb = { approve: "Approve", reject: "Reject", delete: "Delete", reverse: "Reverse Active", extend: "Extend Active" }[action];
+    if (titleVerb) title.textContent = `${titleVerb} ${actionType}`;
   }
 
   const empName = item.employee ? `(${item.employee}) ${item.employee_name || ''}` : (item.employee_name || item.user_id || employee);
@@ -3428,23 +3429,30 @@ function openCheckerActionModal(action, employee, rowName) {
   const depSol = item.depute_branch_name ? `${item.depute_branch_name} (${item.depute_sol_id})` : (item.depute_sol_id || 'N/A');
   const roleInfo = resolveItemRole(item);
   const roleDiffLine = roleInfo.hasChange
-    ? `<div><b>Role:</b> ${escapeHtml(roleInfo.oldRole)} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(roleInfo.newRole)}</span></div>`
+    ? (action === "reverse"
+        ? `<div><b>Role:</b> ${escapeHtml(roleInfo.newRole)} ➔ <b>Restore:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(roleInfo.oldRole)}</span></div>`
+        : `<div><b>Role:</b> ${escapeHtml(roleInfo.oldRole)} ➔ <span style="color:var(--acc);font-weight:700;">${escapeHtml(roleInfo.newRole)}</span></div>`)
     : (roleInfo.label ? `<div><b>Role:</b> ${escapeHtml(roleInfo.label)}</div>` : "");
   const routeLine = isDeputation
     ? (action === "reverse"
         ? `<div><b>Depute:</b> ${escapeHtml(depSol)} ➔ <b>Restore Base:</b> <span style="color:#b45309;font-weight:700;">${escapeHtml(curSol)}</span></div>${roleDiffLine}`
         : `<div><b>From:</b> ${escapeHtml(curSol)} ➔ <b>To:</b> <span style="color:var(--acc);font-weight:700;">${escapeHtml(depSol)}</span></div>${roleDiffLine}`)
     : `<div><b>Branch:</b> ${escapeHtml(curSol)}</div>${roleDiffLine}`;
-  const durationLine = isDeputation
+  const durationLine = (isDeputation || item.to_date)
     ? `<div><b>Duration:</b> ${escapeHtml(formatDate(item.from_date))} to ${escapeHtml(formatDate(item.to_date))}</div>`
     : '';
-  const noteHtml = (action === "approve" && isCombined)
-    ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID and Role details will be updated immediately upon confirmation.</div>'
-    : ((action === "approve" && !isDeputation)
-      ? '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role details will be updated immediately upon confirmation.</div>'
-      : cfg.note);
+  let noteHtml = cfg.note;
+  if (action === "approve" && isCombined) {
+    noteHtml = '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle SOL ID and Role/Work Class details will be updated immediately upon confirmation.</div>';
+  } else if (action === "approve" && !isDeputation) {
+    noteHtml = '<div style="margin-top:6px;font-size:11.5px;color:#15803d;font-weight:600;">Finacle Role/Work Class details will be updated immediately upon confirmation.</div>';
+  } else if (action === "reverse" && isCombined) {
+    noteHtml = '<div style="margin-top:6px;font-size:11.5px;color:#b45309;font-weight:600;">Finacle SOL ID and original Role/Work Class will be restored immediately upon confirmation.</div>';
+  } else if (action === "reverse" && !isDeputation) {
+    noteHtml = '<div style="margin-top:6px;font-size:11.5px;color:#b45309;font-weight:600;">Original Finacle Role/Work Class will be restored immediately upon confirmation.</div>';
+  }
 
-  const autoRevNote = (isDeputation && action !== "reverse")
+  const autoRevNote = ((isDeputation || item.to_date) && action !== "reverse")
     ? getAutoReverseNoteHtml(item, true)
     : "";
 
@@ -3512,7 +3520,12 @@ if ($("cam-confirm-btn")) {
       const result = data.message || {};
 
       if (res.ok && result.status === "success") {
+        const actionItem = pendingCheckerAction.item || {};
         closeCheckerActionModal();
+        // Sync ALL_USERS and main table row immediately after approve/reverse
+        if (action === "approve" || action === "reverse") {
+          syncAllUsersAfterCheckerAction(action, actionItem);
+        }
         // Invalidate cached branch users so deputed/updated users reflect immediately
         Object.keys(USERS_CACHE).forEach(k => delete USERS_CACHE[k]);
         if (ov && ov.classList.contains("on") && cur) {
@@ -3532,6 +3545,56 @@ if ($("cam-confirm-btn")) {
       btn.textContent = cfg.btnText;
     }
   };
+}
+
+function syncAllUsersAfterCheckerAction(action, item) {
+  if (!item || typeof ALL_USERS === "undefined") return;
+  const targetUid = String(item.user_id || item.employee || "").trim();
+  const targetDigits = targetUid.split("@")[0].replace(/^[^\d]*0*/, "");
+  if (!targetUid && !targetDigits) return;
+
+  const isDep = item.action_type === "Deputation" || item.action_type === "Deputation & Role Update";
+  const hasRoleChange = item.action_type !== "Deputation";
+  const nextSol = isDep ? (action === "reverse" ? item.current_sol_id : item.depute_sol_id) : null;
+  const nextBranch = isDep ? (action === "reverse" ? item.current_branch_name : item.depute_branch_name) : null;
+  const nextRole = hasRoleChange ? (action === "reverse" ? item.old_role_id : item.new_role_id) : null;
+  const nextWc = hasRoleChange ? (action === "reverse" ? item.old_work_class : item.new_work_class) : null;
+  const branchObj = nextSol && Array.isArray(BRANCHES) ? BRANCHES.find(b => String(b.code) === String(nextSol)) : null;
+
+  const matchUser = (uid) => {
+    const clean = String(uid || "").trim();
+    if (!clean) return false;
+    if (clean.toUpperCase() === targetUid.toUpperCase()) return true;
+    const d = clean.split("@")[0].replace(/^[^\d]*0*/, "");
+    return Boolean(targetDigits && d && d === targetDigits);
+  };
+
+  ALL_USERS.forEach(u => {
+    if (!matchUser(u.user_id) && !matchUser(u.emp_id)) return;
+    if (nextSol) u.sol_id = nextSol;
+    if (nextBranch) u.branch_name = nextBranch;
+    else if (branchObj && branchObj.name) u.branch_name = branchObj.name;
+    if (branchObj && branchObj.zone) u.zone = branchObj.zone;
+    if (nextRole) u.role_id = nextRole;
+    if (nextWc) u.work_class = nextWc;
+
+    document.querySelectorAll("#tbl-body tr.user-row").forEach(tr => {
+      if (tr.dataset.uid !== String(u.user_id || "")) return;
+      tr.dataset.role = u.role_id || "";
+      tr.dataset.workclass = u.work_class || "N/A";
+      tr.dataset.zone = u.zone || "";
+      tr.dataset.s = (String(u.user_id||"")+" "+String(u.emp_id||"")+" "+String(u.name||"")+" "+String(u.designation||"")+" "+String(u.work_class||"")+" "+String(u.sol_id||"")+" "+String(u.branch_name||"")+" "+String(u.role_id||"")).toLowerCase();
+      const cells = tr.querySelectorAll("td");
+      if (cells[3]) cells[3].textContent = u.work_class || "N/A";
+      const solEl = tr.querySelector(".tbl-sol");
+      if (solEl) solEl.textContent = u.sol_id || "N/A";
+      if (cells[5]) cells[5].textContent = u.branch_name || "N/A";
+      const zoneEl = tr.querySelector(".tbl-zone");
+      if (zoneEl) zoneEl.textContent = u.zone || "N/A";
+      const roleEl = tr.querySelector(".tbl-role");
+      if (roleEl) roleEl.textContent = u.role_id || "Finacle User";
+    });
+  });
 }
 
 function approvePendingItem(employee, rowName) {
