@@ -1488,20 +1488,7 @@ def reverse_deputation_item(employee, row_name, remarks=None):
     row.remarks = (row.remarks or "") + f"\nReversal Remark ({frappe.session.user}): {clean_remarks}"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
-    if row.action_type in DEPUTATION_ACTIONS:
-        _update_finacle_sol(
-            user_id=finacle_user_id,
-            target_sol=row.current_sol_id,
-            current_sol=row.depute_sol_id,
-            action="Reversal"
-        )
-    if (row.action_type in ROLE_WORKCLASS_ACTIONS or row.action_type == "Deputation & Role Update") and (row.old_role_id or row.old_work_class):
-        _update_finacle_role_workclass(
-            user_id=finacle_user_id,
-            old_role=row.new_role_id,
-            new_role=row.old_role_id,
-            new_work_class=row.old_work_class,
-        )
+    _apply_finuser_reversal(row, finacle_user_id, action="Reversal")
 
     emp_doc.save(ignore_permissions=True)
     emp_title = emp_doc.employee_name or emp_doc.user_id or employee
@@ -1692,8 +1679,36 @@ def _update_finacle_sol(user_id, target_sol, current_sol=None, action="Update"):
         frappe.throw(_("Failed to update SOL in Finacle: {0}").format(str(e)))
 
 
+def _apply_finuser_reversal(row, finacle_user_id, action="Reversal"):
+    """Reverts SOL and/or Role/Work Class in Finacle for an active FinUser Items row."""
+    if row.action_type in DEPUTATION_ACTIONS:
+        _update_finacle_sol(
+            user_id=finacle_user_id,
+            target_sol=row.current_sol_id,
+            current_sol=row.depute_sol_id,
+            action=action,
+        )
+    if row.action_type in ROLE_WORKCLASS_ACTIONS or row.action_type == "Deputation & Role Update":
+        old_r = (row.old_role_id or "").strip()
+        new_r = (row.new_role_id or "").strip()
+        old_wc = (row.old_work_class or "").strip()
+        new_wc = (row.new_work_class or "").strip()
+        revert_role = old_r if (old_r and old_r.upper() != new_r.upper()) else None
+        revert_wc = old_wc if (old_wc and old_wc.upper() != new_wc.upper()) else None
+        if revert_role or revert_wc:
+            _update_finacle_role_workclass(
+                user_id=finacle_user_id,
+                old_role=new_r or None,
+                new_role=revert_role,
+                new_work_class=revert_wc,
+            )
+
+
 def _update_finacle_role_workclass(user_id, old_role=None, new_role=None, new_work_class=None):
     """Updates role_id and/or user_work_class in Finacle tables inside a single transaction."""
+    old_role = str(old_role or "").strip()
+    new_role = str(new_role or "").strip()
+    new_work_class = str(new_work_class or "").strip()
     if not user_id or (not new_role and not new_work_class):
         return
 
@@ -1708,14 +1723,28 @@ def _update_finacle_role_workclass(user_id, old_role=None, new_role=None, new_wo
         if new_role:
             if old_role:
                 cur.execute(
-                    "UPDATE finfadm.urm_user_role_tbl SET role_id = %s WHERE user_id = %s AND role_id = %s;",
+                    "UPDATE finfadm.urm_user_role_tbl SET role_id = %s WHERE user_id = %s AND UPPER(TRIM(role_id)) = UPPER(TRIM(%s));",
                     (new_role, fin_uid, old_role),
                 )
+                if cur.rowcount == 0:
+                    cur.execute(
+                        "SELECT TRIM(role_id) FROM finfadm.urm_user_role_tbl WHERE user_id = %s;",
+                        (fin_uid,),
+                    )
+                    existing_roles = [str(r[0] or "").strip() for r in cur.fetchall()]
+                    if not existing_roles:
+                        raise Exception(f"User {fin_uid} not found in finfadm.urm_user_role_tbl.")
+                    if not any(r.upper() == new_role.upper() for r in existing_roles):
+                        raise Exception(
+                            f"Current Finacle role(s) for {fin_uid} are {existing_roles} (expected '{old_role}')."
+                        )
             else:
                 cur.execute(
                     "UPDATE finfadm.urm_user_role_tbl SET role_id = %s WHERE user_id = %s;",
                     (new_role, fin_uid),
                 )
+                if cur.rowcount == 0:
+                    raise Exception(f"User {fin_uid} not found in finfadm.urm_user_role_tbl.")
             cur.execute(
                 "UPDATE finfadm.user_creds_tbl SET role_id = %s WHERE user_id = %s;",
                 (new_role, fin_uid),
@@ -1736,6 +1765,8 @@ def _update_finacle_role_workclass(user_id, old_role=None, new_role=None, new_wo
                 f"UPDATE finfadm.urm_upr_coreserver SET {', '.join(set_clauses)} WHERE user_id = %s;",
                 tuple(params),
             )
+            if cur.rowcount == 0:
+                raise Exception(f"User {fin_uid} not found in finfadm.urm_upr_coreserver.")
 
         conn.commit()
         conn.close()
@@ -1855,14 +1886,17 @@ def process_deputation_daily_scheduler():
             reference_name=req.employee,
         )
 
-    # 3. Auto-expiry & auto-revert, reversal of expired deputations back to base SOL
+    # 3. Auto-expiry & auto-revert of expired deputations and time-bound role/work class updates
     expired_items = frappe.db.sql("""
         SELECT item.name as row_name, item.parent as employee, emp.employee_name, emp.user_id,
-               item.current_sol_id, item.depute_sol_id, item.maker_id, item.checker_id
+               item.action_type, item.current_sol_id, item.depute_sol_id,
+               item.old_role_id, item.new_role_id, item.old_work_class, item.new_work_class,
+               item.maker_id, item.checker_id
         FROM `tabFinUser Items` item
         JOIN `tabEmployee` emp ON item.parent = emp.name
-        WHERE item.action_type IN ('Deputation', 'Deputation & Role Update')
+        WHERE item.action_type IN ('Deputation', 'Deputation & Role Update', 'Role & Work Class Update', 'Role Update', 'Work Class Update')
           AND item.status = 'Active'
+          AND item.to_date IS NOT NULL
           AND item.to_date < %s
           AND IFNULL(item.is_reversed, 0) = 0
     """, (current_date,), as_dict=True)
@@ -1876,18 +1910,22 @@ def process_deputation_daily_scheduler():
                 row.is_reversed = 1
                 row.reversal_date = frappe.utils.now_datetime()
                 row.remarks = (row.remarks or "") + "\nAuto-expired and reverted by scheduler."
-                _update_finacle_sol(
-                    user_id=exp.user_id or exp.employee,
-                    target_sol=exp.current_sol_id,
-                    current_sol=exp.depute_sol_id,
-                    action="Auto-Reversal"
-                )
+                _apply_finuser_reversal(row, exp.user_id or exp.employee, action="Auto-Reversal")
                 emp_doc.save(ignore_permissions=True)
                 emp_title = exp.employee_name or exp.user_id or exp.employee
+                if row.action_type == "Deputation & Role Update":
+                    subject = f"Deputation & Role Update Expired & Reverted: {emp_title}"
+                    message = f"Deputation & Role Update for {emp_title} has expired. Base SOL {exp.current_sol_id} and original Role/Work Class ({row.old_role_id or 'N/A'}) were auto-restored."
+                elif row.action_type in ROLE_WORKCLASS_ACTIONS:
+                    subject = f"{row.action_type} Expired & Reverted: {emp_title}"
+                    message = f"{row.action_type} for {emp_title} has expired and original Role/Work Class ({row.old_role_id or 'N/A'}) was auto-restored."
+                else:
+                    subject = f"Deputation Expired & Reverted: {emp_title}"
+                    message = f"Deputation for {emp_title} from SOL {exp.depute_sol_id} has expired and base SOL {exp.current_sol_id} was auto-restored."
                 _notify_deputation_users(
                     recipients=[row.maker_id, row.checker_id],
-                    subject=f"Deputation Expired & Reverted: {emp_title}",
-                    message=f"Deputation for {emp_title} from SOL {exp.depute_sol_id} has expired and base SOL {exp.current_sol_id} was auto-restored.",
+                    subject=subject,
+                    message=message,
                     reference_name=emp_doc.name,
                 )
         except Exception:
