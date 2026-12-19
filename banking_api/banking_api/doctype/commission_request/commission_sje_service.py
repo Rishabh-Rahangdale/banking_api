@@ -27,7 +27,7 @@ SOL_ID_PATTERN = re.compile(r"^\d{4}$")
 PRODUCT_GL_PATTERN = re.compile(r"^\d{11}$")
 GL_ACCOUNT_PATTERN = re.compile(r"^\d{15}$")
 # Maximum number of entries allowed in a single Stage 1 SJE (Sahayog Journal Entry) batch.
-MAX_STAGE1_SJE_ENTRIES = 290
+MAX_STAGE1_SJE_ENTRIES = 20
 
 
 def _validate_account_number(account_number, label):

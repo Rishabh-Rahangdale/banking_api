@@ -1,3 +1,4 @@
+import uuid
 # # Copyright (c) 2026, Talib Sheikh and contributors
 # # For license information, please see license.txt
 
@@ -530,10 +531,7 @@ def _build_finacle_xml(
     # )[:-3]
     current_date = "2026-05-19T10:00:00.000"
 
-    request_uuid = random.randint(
-        1000000000,
-        9999999999,
-    )
+    request_uuid = str(uuid.uuid4())
 
     debit_particulars = (
         getattr(settings, "debit_particulars", None)

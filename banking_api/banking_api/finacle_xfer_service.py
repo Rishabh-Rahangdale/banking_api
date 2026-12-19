@@ -52,7 +52,7 @@ requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 def generate_request_uuid():
     """Generate a unique RequestUUID for a Finacle API attempt."""
-    return uuid.uuid4().hex[:20].upper()
+    return str(uuid.uuid4())
 
 
 # def mask_sensitive_xml(xml_text):
@@ -316,6 +316,7 @@ def build_xfer_trn_add_xml(
         particular = xml_escape(
             str(entry.get("particular") or "Commission Transaction").strip())
         val_dt = xml_escape(_format_value_date(entry.get("value_date")))
+        # val_dt = "2026-05-16:T10:00:00.000"
 
         part_blocks.append(
             f"""                    <PartTrnRec>
