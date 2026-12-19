@@ -89,6 +89,7 @@
    "description": "Current Status of the Transaction",
    "fieldname": "transaction_status",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Transaction Status",
    "options": "\nDraft\nReady\nScheduled\nQueued\nProcessing\nSuccess\nFailed\nPartially Completed\nReconciliation Required\nCancelled",
    "reqd": 1
@@ -165,6 +166,7 @@
   {
    "fieldname": "commission_request",
    "fieldtype": "Link",
+   "in_standard_filter": 1,
    "label": "Commission Request",
    "options": "Commission Request"
   },
@@ -348,7 +350,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-15 12:52:00.464298",
+ "modified": "2026-12-19 12:50:08.715045",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Sahayog Journal Entry",
