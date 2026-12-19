@@ -35,7 +35,7 @@ def get_columns():
 		{"fieldname": "from_date", "label": _("From Date"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "to_date", "label": _("To Date"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "duration_days", "label": _("Days"), "fieldtype": "Int", "width": 70},
-		{"fieldname": "remaining_days", "label": _("Days Left"), "fieldtype": "Int", "width": 85},
+		{"fieldname": "remaining_days", "label": _("Days Left"), "fieldtype": "Data", "width": 100},
 		{"fieldname": "role_change", "label": _("Role"), "fieldtype": "Data", "width": 175},
 		{"fieldname": "work_class_change", "label": _("Work Class"), "fieldtype": "Data", "width": 110},
 		{"fieldname": "maker_display", "label": _("Maker"), "fieldtype": "Data", "width": 175},
@@ -237,9 +237,11 @@ def get_data(filters):
 		as_dict=True,
 	)
 
+	now_dt = frappe.utils.now_datetime()
 	for r in rows:
 		if r.get("action_type") in ("Role & Work Class Update", "Work Class Update"):
 			r["action_type"] = "Role Update"
+		r["remaining_days"] = _format_remaining_time(r, now_dt)
 		r["role_change"] = _format_transition(r.get("old_role_id"), r.get("new_role_id"))
 		r["work_class_change"] = _format_transition(r.get("old_work_class"), r.get("new_work_class"))
 		r["maker_display"] = _format_actor(r.get("maker_name"), r.get("maker_emp_id"), r.get("maker_id"))
@@ -247,6 +249,28 @@ def get_data(filters):
 		r["reversal_mode"] = _get_reversal_mode(r)
 
 	return rows
+
+
+def _format_remaining_time(row, now_dt):
+	"""Return days left for future dates, or hrs/mins left until midnight auto-reversal on the final day."""
+	if row.get("status") != "Active" or row.get("is_reversed") or not row.get("to_date"):
+		return ""
+	from datetime import datetime, time, timedelta
+	to_dt = frappe.utils.getdate(row.get("to_date"))
+	rev_dt = datetime.combine(to_dt + timedelta(days=1), time.min)
+	diff_secs = int((rev_dt - now_dt).total_seconds())
+	if diff_secs <= 0:
+		return "Due now"
+	days_left = (to_dt - now_dt.date()).days + 1
+	if days_left <= 1:
+		hours, rem = divmod(diff_secs, 3600)
+		mins = rem // 60
+		if hours > 0 and mins > 0:
+			return f"{hours}h {mins}m"
+		if hours > 0:
+			return f"{hours}h"
+		return f"{max(mins, 1)}m"
+	return f"{days_left}d"
 
 
 def _format_transition(old_val, new_val):
