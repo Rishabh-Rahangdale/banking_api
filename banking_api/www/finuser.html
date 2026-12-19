@@ -3029,7 +3029,7 @@ function getAvatarStyleFromPalette(palette, idx) {
 }
 
 function getRemainingReverseDaysBadgeHtml(item, isDep, isActive) {
-  if (!isDep || !item.to_date) return "";
+  if ((!isDep && !item.to_date) || !item.to_date) return "";
   const parts = String(item.to_date).slice(0, 10).split("-").map(Number);
   if (parts.length !== 3 || parts.some(isNaN)) return "";
   const revDate = new Date(parts[0], parts[1] - 1, parts[2] + 1);
@@ -3163,13 +3163,30 @@ function getAutoReverseDateText(toDateStr) {
 }
 
 function getAutoReverseNoteHtml(item, isDep) {
-  if (!isDep || !item.to_date) return "";
+  if ((!isDep && !item.to_date) || !item.to_date) return "";
   const revDate = getAutoReverseDateText(item.to_date);
   if (!revDate) return "";
+  const actionType = item.action_type || "Deputation";
+  const isCombined = actionType === "Deputation & Role Update";
+  const isRoleOnly = !isDep && actionType !== "Deputation";
   const baseBranch = item.current_branch_name
     ? `${item.current_branch_name} - SOL ${item.current_sol_id || "N/A"}`
     : `SOL ${item.current_sol_id || "N/A"}`;
-  return `<div style="font-size:11.5px;color:#dc2626;font-weight:500;margin-top:4px;line-height:1.4;">On date <b>${escapeHtml(revDate)} 12:00 AM</b>, this record will be auto-reversed to base branch (${escapeHtml(baseBranch)}).</div>`;
+  const targetText = isRoleOnly
+    ? "original Role/Work Class"
+    : (isCombined ? `base branch (${escapeHtml(baseBranch)}) & original Role/Work Class` : `base branch (${escapeHtml(baseBranch)})`);
+  return `<div style="font-size:11.5px;color:#dc2626;font-weight:500;margin-top:4px;line-height:1.4;">On date <b>${escapeHtml(revDate)} 12:00 AM</b>, this record will be auto-reversed to ${targetText}.</div>`;
+}
+
+function getActiveAutoReverseLineHtml(item, isActive) {
+  if (!isActive || !item || !item.to_date) return "";
+  const revDate = getAutoReverseDateText(item.to_date);
+  if (!revDate) return "";
+  const actionType = item.action_type || "Deputation";
+  const isCombined = actionType === "Deputation & Role Update";
+  const isDep = actionType === "Deputation" || isCombined;
+  const target = isCombined ? "Base SOL & Role" : (isDep ? `SOL ${item.current_sol_id || "N/A"}` : "Original Role");
+  return `<div style="font-size:11px;color:#b45309;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="Auto-reverses on ${escapeHtml(revDate)} 12:00 AM to ${escapeHtml(target)}">Auto-reverses on ${escapeHtml(revDate)}, 12:00 AM → ${escapeHtml(target)}</div>`;
 }
 
 function isMakerPendingEditable(item, isActive) {
@@ -3251,6 +3268,7 @@ function renderPendingList() {
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
     const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
     const actorLinesHtml = buildActorLinesHtml(item, isActiveTab, "drawer");
+    const autoRevLineHtml = getActiveAutoReverseLineHtml(item, isActiveTab);
 
     return `
     <div class="u${isMakerEditable ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
@@ -3265,6 +3283,7 @@ function renderPendingList() {
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;background:var(--bg);padding:10px 12px;border-radius:8px;border:1px solid var(--line);">
         ${bodyDetails}
       </div>
+      ${autoRevLineHtml}
       ${item.remarks ? `<div style="font-size:12px;color:var(--mute);white-space:pre-line;">Remarks: ${escapeHtml(item.remarks)}</div>` : ''}
       ${(actorLinesHtml || prettyModHtml) ? `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">${actorLinesHtml || '<span></span>'}${prettyModHtml}</div>` : ''}
       ${actionsHtml ? `<div style="display:flex;gap:8px;margin-top:4px;justify-content:flex-end;">${actionsHtml}</div>` : ''}
@@ -3453,7 +3472,7 @@ function openCheckerActionModal(action, employee, rowName) {
   }
 
   const autoRevNote = ((isDeputation || item.to_date) && action !== "reverse")
-    ? getAutoReverseNoteHtml(item, true)
+    ? getAutoReverseNoteHtml(item, isDeputation)
     : "";
 
   summary.innerHTML = `
@@ -3468,7 +3487,7 @@ function openCheckerActionModal(action, employee, rowName) {
     newToInput.oninput = () => {
       const box = $("cam-auto-rev-note");
       if (!box) return;
-      box.innerHTML = getAutoReverseNoteHtml({ ...item, to_date: newToInput.value || item.to_date }, true);
+      box.innerHTML = getAutoReverseNoteHtml({ ...item, to_date: newToInput.value || item.to_date }, isDeputation);
     };
   }
 
@@ -3928,6 +3947,7 @@ addEventListener("keydown", e => {
       const isMakerEditable = isMakerPendingEditable(item, isActive);
       const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "mobile");
       const actorLinesHtml = buildActorLinesHtml(item, isActive, "mobile");
+      const autoRevLineHtml = getActiveAutoReverseLineHtml(item, isActive);
       const subBranchLine = isDep ? "" : `<div class="m-row-sub" style="margin-top:0;">${escapeHtml(item.current_branch_name ? `${item.current_branch_name} (${curSol})` : `SOL ${curSol}`)}</div>`;
       const trackerRowHtml = isDep
         ? `<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">${depFlowHtml}${prettyModHtml}</div>`
@@ -3945,6 +3965,7 @@ addEventListener("keydown", e => {
           ${roleLine}
           ${topDateLine}
           ${trackerRowHtml}
+          ${autoRevLineHtml}
           ${actorLinesHtml}
           ${actionsHtml ? `<div class="m-row-actions">${actionsHtml}</div>` : ""}
         </div>
@@ -4457,6 +4478,7 @@ addEventListener("keydown", e => {
     const actions = isMakerEditable ? "" : getCheckerActionButtons(item, isActive, "web");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
     const actorLinesHtml = buildActorLinesHtml(item, isActive, "web");
+    const autoRevLineHtml = getActiveAutoReverseLineHtml(item, isActive);
     const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
     const topDateLine = isDep ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span style="display:inline-flex;align-items:center;flex-wrap:wrap;font-weight:600;color:#374151;">${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
     const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
@@ -4483,6 +4505,7 @@ addEventListener("keydown", e => {
         ${roleLineHtml}
         ${topDateLine}
         <div class="wr-sub" style="display:flex;align-items:center;gap:16px;">${branchFlowHtml}${showPrettyOnRole ? "" : prettyModHtml}</div>
+        ${autoRevLineHtml}
         ${actorLinesHtml}
         ${actions ? `<div class="wr-actions">${actions}</div>` : ""}
       </div>
