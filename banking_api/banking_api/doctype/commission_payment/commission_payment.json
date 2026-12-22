@@ -42,6 +42,8 @@
   "payment_initiated_on",
   "paid_on",
   "failure_request",
+  "cp_sje_reference",
+  "cp_commission_request_reference",
   "column_break_sadq",
   "transaction_id",
   "gl_distribution_transaction_id",
@@ -291,13 +293,23 @@
    "fieldname": "failure_request",
    "fieldtype": "Code",
    "label": "Failure Request"
+  },
+  {
+   "fieldname": "cp_sje_reference",
+   "fieldtype": "Data",
+   "label": "SJE Reference"
+  },
+  {
+   "fieldname": "cp_commission_request_reference",
+   "fieldtype": "Data",
+   "label": "Commission Request Reference"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-18 12:41:55.609439",
+ "modified": "2026-12-22 13:54:08.855054",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",
