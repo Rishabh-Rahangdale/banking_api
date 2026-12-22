@@ -194,6 +194,9 @@ scheduler_events = {
         "banking_api.banking_api.doctype.database_integration.database_integration.execute_daily_sync",
         "banking_api.banking_api.doctype.commission.commission.mark_due_deferred_commissions"
     ],
+    "monthly": [
+        "banking_api.banking_api.doctype.commission_payment.commission_payment.mark_previous_month_pending_commissions_due"
+    ],
 
     "cron": {
         # Daily Commission auto-fetch at
