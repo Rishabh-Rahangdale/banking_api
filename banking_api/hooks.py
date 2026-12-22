@@ -192,21 +192,27 @@ scheduler_events = {
     ],
     "daily": [
         "banking_api.banking_api.doctype.database_integration.database_integration.execute_daily_sync",
-        "banking_api.banking_api.doctype.commission.commission.mark_due_deferred_commissions"
+        "banking_api.banking_api.doctype.commission.commission.mark_due_deferred_commissions",
+        # "banking_api.banking_api.doctype.commission.commission.delete_commissions_by_date"
     ],
     "monthly": [
         "banking_api.banking_api.doctype.commission_payment.commission_payment.mark_previous_month_pending_commissions_due"
     ],
 
     "cron": {
-        # Daily Commission auto-fetch at
-        # "0 2 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
-        # ],
 
-        # "30 2 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all"
-        # ],
+        # Daily Commission auto-delete at
+        "10 0 * * *": [
+            "banking_api.banking_api.doctype.commission.commission.delete_commissions_by_date"
+        ],
+        # Daily Commission auto-fetch at
+        "0 2 * * *": [
+            "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
+        ],
+
+        "30 2 * * *": [
+            "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all"
+        ],
 
         # sync employees to finacle every night at 2 AM
         # "0 2 * * *": [
