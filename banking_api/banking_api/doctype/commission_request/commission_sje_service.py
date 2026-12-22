@@ -28,6 +28,20 @@ PRODUCT_GL_PATTERN = re.compile(r"^\d{11}$")
 GL_ACCOUNT_PATTERN = re.compile(r"^\d{15}$")
 # Maximum number of entries allowed in a single Stage 1 SJE (Sahayog Journal Entry) batch.
 MAX_STAGE1_SJE_ENTRIES = 100
+# Maximum number of entries allowed in a single Stage 2 SJE (Sahayog Journal Entry) batch.
+MAX_STAGE2_SJE_ENTRIES = 100
+
+
+def get_commission_sje_max_entries():
+    """Read and validate Stage 1 and Stage 2 max SJE entries from Commission Settings."""
+    settings = frappe.get_single("Commission Settings")
+    stage1_max = cint(settings.get("max_stage1_sje_entries"))
+    stage2_max = cint(settings.get("max_stage2_sje_entries"))
+    if stage1_max <= 0:
+        frappe.throw(_("Please set Max Stage 1 SJE Entries in Commission Settings."))
+    if stage2_max <= 0:
+        frappe.throw(_("Please set Max Stage 2 SJE Entries in Commission Settings."))
+    return stage1_max, stage2_max
 
 
 def _validate_account_number(account_number, label):
@@ -594,7 +608,12 @@ def _group_into_sol_batches(sol_ids, batch_size=10):
     return batches
 
 
-def plan_stage2_batches(payments, gl_mappings, value_date):
+def plan_stage2_batches(
+    payments,
+    gl_mappings,
+    value_date,
+    max_entries_per_sje=MAX_STAGE2_SJE_ENTRIES,
+):
     """
     Plan Stage 2 Agent Payment batches.
 
@@ -619,6 +638,10 @@ def plan_stage2_batches(payments, gl_mappings, value_date):
     batches = _group_into_sol_batches(sol_ids, batch_size=10)
     if not batches:
         return []
+
+    effective_limit = min(
+        cint(max_entries_per_sje) or MAX_STAGE2_SJE_ENTRIES, MAX_FINACLE_ENTRIES
+    )
 
     all_batch_plans = []
 
@@ -707,8 +730,8 @@ def plan_stage2_batches(payments, gl_mappings, value_date):
         all_entries = [debit_entry] + credit_entries
         entry_count = len(all_entries)
 
-        # Check against 2000-entry limit
-        if entry_count <= MAX_FINACLE_ENTRIES:
+        # Check against effective SJE entry limit
+        if entry_count <= effective_limit:
             # Validate batch balances
             from banking_api.banking_api.finacle_xfer_service import validate_xfer_entries
 
@@ -732,7 +755,7 @@ def plan_stage2_batches(payments, gl_mappings, value_date):
             # Need to split the batch into sub-batches.
             # Divide payments into sub-groups, each sub-batch balances independently.
             max_payments_per_sub = min(
-                999, (MAX_FINACLE_ENTRIES - 1) // 2
+                999, (effective_limit - 1) // 2
             )
 
             if max_payments_per_sub <= 0:
@@ -950,15 +973,21 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
 
         from banking_api.banking_api.doctype.commission_request.commission_sje_service import (
             get_active_commission_gl_mappings,
+            get_commission_sje_max_entries,
         )
         gl_mappings = get_active_commission_gl_mappings()
+        stage1_max_entries, stage2_max_entries = get_commission_sje_max_entries()
         value_date = cr_doc.commission_date or nowdate()
 
         # ================= STAGE 1 =================
         if not existing_stage1:
             from banking_api.banking_api.doctype.commission_request.commission_sje_service import plan_stage1_batches
             stage1_plans = plan_stage1_batches(
-                payments, gl_mappings, value_date)
+                payments,
+                gl_mappings,
+                value_date,
+                max_entries_per_sje=stage1_max_entries,
+            )
             created_stage1 = []
             for plan in stage1_plans:
                 sje1 = frappe.get_doc(
@@ -1027,7 +1056,11 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
         if not existing_stage2:
             from banking_api.banking_api.doctype.commission_request.commission_sje_service import plan_stage2_batches
             stage2_plans = plan_stage2_batches(
-                payments_stage2, gl_mappings, value_date)
+                payments_stage2,
+                gl_mappings,
+                value_date,
+                max_entries_per_sje=stage2_max_entries,
+            )
             if not stage2_plans:
                 frappe.throw(
                     _("No payable Stage 2 Agent Payment entries generated for {0}.").format(cr_doc.name))
