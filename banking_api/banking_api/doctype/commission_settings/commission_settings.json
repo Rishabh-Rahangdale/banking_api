@@ -1,6 +1,5 @@
 {
  "actions": [],
- "allow_rename": 1,
  "creation": "2026-09-10 12:46:35.428535",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -18,6 +17,8 @@
   "ssl_verify",
   "sje_max_retry_count",
   "sje_retry_delay_minutes",
+  "max_stage1_sje_entries",
+  "max_stage2_sje_entries",
   "commission_calculation",
   "enable_commission_calculation_section",
   "calculate_commission",
@@ -382,13 +383,25 @@
    "label": "Commission GL",
    "options": "Commission HO GL",
    "reqd": 1
+  },
+  {
+   "description": "Maximum number of entries allowed in a single Stage 1 SJE (Sahayog Journal Entry) batch.",
+   "fieldname": "max_stage1_sje_entries",
+   "fieldtype": "Int",
+   "label": "MAX STAGE 1 SJE ENTRIES"
+  },
+  {
+   "description": "Maximum number of entries allowed in a single Stage 2 SJE (Sahayog Journal Entry) batch.",
+   "fieldname": "max_stage2_sje_entries",
+   "fieldtype": "Int",
+   "label": "MAX STAGE 2 SJE ENTRIES"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-14 11:01:44.760768",
+ "modified": "2026-12-22 11:02:01.081763",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Settings",
