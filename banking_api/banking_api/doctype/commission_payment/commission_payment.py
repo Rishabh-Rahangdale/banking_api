@@ -1494,3 +1494,28 @@ def get_linked_commission_records(payment_name=None, agent_code=None, creation=N
             "deposit_amount": total_deposit,
         },
     }
+
+
+def mark_previous_month_pending_commissions_due():
+    """Update previous month's Pending Commission Payment records to Due on month change."""
+    from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+
+    prev_month_date = add_months(nowdate(), -1)
+    prev_start = get_first_day(prev_month_date)
+    prev_end = get_last_day(prev_month_date)
+
+    pending_names = frappe.get_all(
+        "Commission Payment",
+        filters={
+            "payment_status": "Pending",
+            "commission_creation_date": ("between", [prev_start, prev_end]),
+            "docstatus": ("<", 2),
+        },
+        pluck="name",
+    )
+
+    for name in pending_names:
+        frappe.db.set_value("Commission Payment", name, "payment_status", "Due")
+
+    if pending_names:
+        frappe.db.commit()
