@@ -883,6 +883,27 @@ def retry_commission_request_sje(commission_request_name):
     return execute_commission_request_workflow(commission_request_name, respect_retry_delay=False)
 
 
+def _sync_sje_details(commission_request_name):
+    """Sync all Stage 1 and Stage 2 SJE references into Commission Request.sje_details."""
+    sjes = frappe.get_all(
+        "Sahayog Journal Entry",
+        filters={"commission_request": commission_request_name},
+        fields=["name", "transaction_type"],
+        order_by="creation asc",
+    )
+    cr = frappe.get_doc("Commission Request", commission_request_name)
+    cr.set("sje_details", [])
+    for sje in sjes:
+        cr.append(
+            "sje_details",
+            {
+                "sahayog_journal_entry": sje["name"],
+                "transaction_stage": sje["transaction_type"],
+            },
+        )
+    cr.save(ignore_permissions=True)
+
+
 def execute_commission_request_workflow(commission_request_name, respect_retry_delay=True):
     """
     End-to-end Stage 1 -> Stage 2 Sahayog Journal Entry workflow for an approved Commission Request.
@@ -1015,6 +1036,7 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 sje1.submit()
                 created_stage1.append({"name": sje1.name})
             existing_stage1 = created_stage1
+            _sync_sje_details(cr_doc.name)
 
         stage1_trn_ids = []
         for row in existing_stage1:
@@ -1093,6 +1115,7 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 created_stage2.append({"name": sje2.name})
 
             existing_stage2 = created_stage2
+            _sync_sje_details(cr_doc.name)
 
         any_success = False
         any_reconciliation = False
