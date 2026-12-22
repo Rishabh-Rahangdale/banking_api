@@ -148,6 +148,7 @@ def fetch_linked_commission_payments(cr_doc, validate_eligibility=True):
         filters={
             "commission_request_reference": cr_doc.name,
             "commission_creation_date": cr_doc.commission_date,
+            "payment_status": "Due",
             "docstatus": ("<", 2),
         },
         fields=["name"],
@@ -1129,15 +1130,21 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
             if res.get("status") == "SUCCESS":
                 any_success = True
                 sje2_doc = frappe.get_doc("Sahayog Journal Entry", row["name"])
-                # Update Commission Payment status
-                for cp_name in payments_stage2:
-                    if cp_name in dict.fromkeys([cp.name for cp in payments_stage2]):
-                        cp_doc = frappe.get_doc("Commission Payment", cp_name)
-                        cp_doc.payment_status = "Paid"
-                        cp_doc.transaction_id = res.get("transaction_id", "")
-                        cp_doc.paid_on = now_datetime()
-                        cp_doc.save(ignore_permissions=True)
-                        frappe.db.commit()
+                # Update Commission Payment status and tracking fields
+                for cp in payments_stage2:
+                    cp_doc = frappe.get_doc("Commission Payment", cp.name)
+                    cp_doc.payment_status = "Paid"
+                    cp_doc.payment_initiated_on = sje2_doc.creation or now_datetime()
+                    cp_doc.paid_on = now_datetime()
+                    cp_doc.transaction_id = res.get("transaction_id", "")
+                    cp_doc.retry_count = cint(sje2_doc.get("retry_count") or 0)
+                    cp_doc.gl_distribution_transaction_id = stage1_trn_ids[0] if stage1_trn_ids else ""
+                    cp_doc.gl_distribution_sje = existing_stage1[0]["name"] if existing_stage1 else ""
+                    cp_doc.agent_payment_sje = sje2_doc.name
+                    cp_doc.cp_sje_reference = sje2_doc.name
+                    cp_doc.cp_commission_request_reference = cr_doc.name
+                    cp_doc.save(ignore_permissions=True)
+                    frappe.db.commit()
 
         if any_reconciliation:
             cr_status = "Reconciliation Required"
