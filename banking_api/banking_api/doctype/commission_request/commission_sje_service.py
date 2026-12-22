@@ -27,7 +27,7 @@ SOL_ID_PATTERN = re.compile(r"^\d{4}$")
 PRODUCT_GL_PATTERN = re.compile(r"^\d{11}$")
 GL_ACCOUNT_PATTERN = re.compile(r"^\d{15}$")
 # Maximum number of entries allowed in a single Stage 1 SJE (Sahayog Journal Entry) batch.
-MAX_STAGE1_SJE_ENTRIES = 20
+MAX_STAGE1_SJE_ENTRIES = 100
 
 
 def _validate_account_number(account_number, label):
@@ -622,7 +622,7 @@ def plan_stage2_batches(payments, gl_mappings, value_date):
 
     all_batch_plans = []
 
-    for batch_idx, (batch_from, batch_to, batch_sols) in enumerate(batches, start=1):
+    for batch_idx, (sol_from, sol_to, batch_sols) in enumerate(batches, start=1):
         batch_payments = [cp for cp in payments if cp.sol_id in batch_sols]
 
         # Calculate totals for this batch
