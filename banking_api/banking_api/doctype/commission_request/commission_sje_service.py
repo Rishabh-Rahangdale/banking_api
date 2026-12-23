@@ -148,7 +148,7 @@ def fetch_linked_commission_payments(cr_doc, validate_eligibility=True):
         filters={
             "commission_request_reference": cr_doc.name,
             "commission_creation_date": cr_doc.commission_date,
-            "payment_status": "Due",
+            # "payment_status": "Due",
             "docstatus": ("<", 2),
         },
         fields=["name"],
@@ -1143,7 +1143,11 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                     cp_doc.agent_payment_sje = sje2_doc.name
                     cp_doc.cp_sje_reference = sje2_doc.name
                     cp_doc.cp_commission_request_reference = cr_doc.name
-                    cp_doc.save(ignore_permissions=True)
+                    if cp_doc.docstatus == 0:
+                        cp_doc.save(ignore_permissions=True)
+                        cp_doc.submit()
+                    else:
+                        cp_doc.save(ignore_permissions=True)
                     frappe.db.commit()
 
         if any_reconciliation:

@@ -149,6 +149,30 @@ class CommissionPayment(Document):
         self.validate_required_payment_fields()
         self.calculate_final_netpay()
 
+    def before_submit(self):
+        if self.payment_status != "Paid":
+            frappe.throw(
+                _(
+                    "Commission Payment {0} cannot be submitted unless Payment Status is 'Paid'."
+                ).format(self.name)
+            )
+
+        missing_fields = [
+            label
+            for field, label in (
+                ("transaction_id", "Transaction ID"),
+                ("payment_initiated_on", "Payment Initiated On"),
+                ("paid_on", "Paid On"),
+            )
+            if not self.get(field)
+        ]
+        if missing_fields:
+            frappe.throw(
+                _("Commission Payment {0} cannot be submitted without: {1}.").format(
+                    self.name, ", ".join(missing_fields)
+                )
+            )
+
     def validate_required_payment_fields(self):
         if self.payment_type not in ("Normal", "Deferred"):
             frappe.throw(
@@ -1518,4 +1542,13 @@ def mark_previous_month_pending_commissions_due():
         frappe.db.set_value("Commission Payment", name, "payment_status", "Due")
 
     if pending_names:
+        frappe.db.sql(
+            """
+            UPDATE `tabCommission Item`
+            SET status = 'Due'
+            WHERE payment_reference IN %(payment_names)s
+              AND docstatus < 2
+            """,
+            {"payment_names": tuple(pending_names)},
+        )
         frappe.db.commit()
