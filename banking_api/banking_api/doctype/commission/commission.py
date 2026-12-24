@@ -8397,3 +8397,618 @@ def get_commission_status_counts():
             data.get("not_calculated_records") or 0
         ),
     }
+
+
+
+# def delete_invalid_commissions():
+#     commissions = frappe.get_all(
+#         "Commission",
+#         fields=["name", "sol_id"]
+#     )
+
+#     for commission in commissions:
+#         if commission.sol_id != "1001":
+#             frappe.delete_doc(
+#                 "Commission",
+#                 commission.name,
+#                 force=True
+#             )
+
+#     frappe.db.commit()
+
+
+import frappe
+from tqdm import tqdm
+
+
+def delete_invalid_commissions():
+    commissions = frappe.get_all(
+        "Commission",
+        fields=["name", "sol_id"]
+    )
+
+    deleted_count = 0
+    skipped_count = 0
+
+    for commission in tqdm(
+        commissions,
+        desc="Checking Commissions",
+        unit="record"
+    ):
+        if str(commission.sol_id) == "1001":
+            continue
+
+        try:
+            frappe.delete_doc(
+                "Commission",
+                commission.name,
+                force=True
+            )
+
+            # Commit each deletion to release database locks
+            frappe.db.commit()
+            deleted_count += 1
+
+        except frappe.QueryTimeoutError:
+            # Roll back the failed operation and continue
+            frappe.db.rollback()
+            skipped_count += 1
+
+            tqdm.write(
+                f"Skipped locked record: {commission.name}"
+            )
+
+    frappe.db.commit()
+
+    print("\n========== SUMMARY ==========")
+    print(f"Total records:   {len(commissions)}")
+    print(f"Deleted:         {deleted_count}")
+    print(f"Skipped (locked): {skipped_count}")
+    print("=============================")
+
+
+
+import frappe
+from tqdm import tqdm
+
+
+def update_first_10_commission_payment_accounts():
+    account_numbers = [
+        "100110020403603",
+        # "100110020405042",
+        # "100110020403603",
+        # "100114305109171",
+        # "100114305097539",
+        # "100144590029483",
+        # "100114305109276",
+        # "100110020286366",
+        # "100114305002471",
+        # "100114305010814",
+    ]
+
+    print("\n" + "=" * 80)
+    print("COMMISSION PAYMENT ACCOUNT NUMBER UPDATE")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name", "agent_operative_account", "agent_saving_account"],
+        order_by="creation asc",
+        limit_page_length=10
+    )
+
+    if not records:
+        print("No Commission Payment records found.")
+        return []
+
+    updated_records = []
+    failed_records = []
+
+    for record, account_number in tqdm(
+        zip(records, account_numbers),
+        total=min(len(records), len(account_numbers)),
+        desc="Updating Commission Payments",
+        unit="record"
+    ):
+        try:
+            frappe.db.set_value(
+                "Commission Payment",
+                record.name,
+                {
+                    "agent_operative_account": account_number,
+                    "agent_saving_account": account_number
+                },
+                update_modified=True
+            )
+
+            updated_records.append({
+                "name": record.name,
+                "account_number": account_number
+            })
+
+        except Exception as e:
+            failed_records.append({
+                "name": record.name,
+                "error": str(e)
+            })
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("UPDATE SUMMARY")
+    print("=" * 80)
+
+    print(f"\nTotal Records Found : {len(records)}")
+    print(f"Successfully Updated: {len(updated_records)}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    print("\nSUCCESSFULLY UPDATED DOCUMENTS:")
+
+    for item in updated_records:
+        print(
+            f"Document: {item['name']} | "
+            f"New Account Number: {item['account_number']}"
+        )
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(f"Document: {item['name']} | Error: {item['error']}")
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+def update_all_commission_payment_accounts():
+    account_number = "100201750010003"
+
+    print("\n" + "=" * 80)
+    print("UPDATE ALL COMMISSION PAYMENT ACCOUNT NUMBERS")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name"],
+        order_by="creation asc"
+    )
+
+    if not records:
+        print("No Commission Payment records found.")
+        return []
+
+    updated_records = []
+    failed_records = []
+
+    for record in tqdm(
+        records,
+        total=len(records),
+        desc="Updating Commission Payments",
+        unit="record"
+    ):
+        try:
+            frappe.db.set_value(
+                "Commission Payment",
+                record.name,
+                {
+                    "agent_operative_account": account_number,
+                    "agent_saving_account": account_number
+                },
+                update_modified=True
+            )
+
+            updated_records.append(record.name)
+
+        except Exception as e:
+            failed_records.append({
+                "name": record.name,
+                "error": str(e)
+            })
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("UPDATE SUMMARY")
+    print("=" * 80)
+
+    print(f"Total Records Found : {len(records)}")
+    print(f"Successfully Updated: {len(updated_records)}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    print("\nSUCCESSFULLY UPDATED DOCUMENT NAMES:")
+
+    for name in updated_records:
+        print(name)
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(f"{item['name']} | Error: {item['error']}")
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+
+
+
+
+
+def update_sje_child_account_number():
+    doc_name = "SJE-2026-01741"
+    old_account_number = "100114305002471"
+    new_account_number = "100114305059226"
+
+    print("\n" + "=" * 80)
+    print("SAHAYOG JOURNAL ENTRY ACCOUNT NUMBER UPDATE")
+    print("=" * 80)
+
+    if not frappe.db.exists("Sahayog Journal Entry", doc_name):
+        print(f"Document not found: {doc_name}")
+        return []
+
+    doc = frappe.get_doc("Sahayog Journal Entry", doc_name)
+
+    # Get actual child DocType dynamically
+    table_field = doc.meta.get_field("account_entries")
+    child_doctype = table_field.options
+
+    print(f"Parent Document : {doc_name}")
+    print(f"Child DocType   : {child_doctype}")
+
+    matching_rows = [
+        row for row in doc.account_entries
+        if row.account_number == old_account_number
+    ]
+
+    print(f"\nMatching records found: {len(matching_rows)}")
+
+    if not matching_rows:
+        print("No matching account numbers found.")
+        return []
+
+    updated_records = []
+
+    for row in tqdm(
+        matching_rows,
+        total=len(matching_rows),
+        desc="Updating SJE Account Numbers",
+        unit="record"
+    ):
+        # Direct database update to bypass submitted-document validation
+        frappe.db.sql(
+            f"""
+            UPDATE `tab{child_doctype}`
+            SET account_number = %s,
+                modified = NOW(),
+                modified_by = %s
+            WHERE name = %s
+              AND parent = %s
+              AND parenttype = %s
+              AND parentfield = %s
+            """,
+            (
+                new_account_number,
+                frappe.session.user,
+                row.name,
+                doc_name,
+                "Sahayog Journal Entry",
+                "account_entries"
+            )
+        )
+
+        updated_records.append({
+            "child_name": row.name,
+            "old_account_number": old_account_number,
+            "new_account_number": new_account_number
+        })
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("UPDATE SUMMARY")
+    print("=" * 80)
+
+    print(f"Parent Document : {doc_name}")
+    print(f"Child DocType   : {child_doctype}")
+    print(f"Old Account     : {old_account_number}")
+    print(f"New Account     : {new_account_number}")
+    print(f"Updated Records : {len(updated_records)}")
+
+    print("\nUPDATED CHILD DOCUMENTS:")
+
+    for item in updated_records:
+        print(
+            f"Child Name: {item['child_name']} | "
+            f"Old: {item['old_account_number']} | "
+            f"New: {item['new_account_number']}"
+        )
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+
+def distribute_commission_payment_accounts_equally():
+
+    account_numbers = [
+        "100110020403603",
+        "100201750010003",
+    ]
+
+    print("\n" + "=" * 80)
+    print("COMMISSION PAYMENT ACCOUNT DISTRIBUTION")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name"],
+        order_by="creation asc"
+    )
+
+    total_records = len(records)
+
+    if not total_records:
+        print("No Commission Payment records found.")
+        return []
+
+    # Divide records into two equal halves
+    midpoint = (total_records + 1) // 2
+
+    first_half = records[:midpoint]
+    second_half = records[midpoint:]
+
+    groups = [
+        (first_half, account_numbers[0]),
+        (second_half, account_numbers[1]),
+    ]
+
+    updated_records = []
+    failed_records = []
+
+    print(f"\nTotal Records Found : {total_records}")
+    print(f"First Half          : {len(first_half)}")
+    print(f"Second Half         : {len(second_half)}")
+
+    for group_records, account_number in groups:
+
+        print(f"\nProcessing Account Number: {account_number}")
+
+        for record in tqdm(
+            group_records,
+            total=len(group_records),
+            desc=f"Updating {account_number}",
+            unit="record"
+        ):
+            try:
+                frappe.db.set_value(
+                    "Commission Payment",
+                    record.name,
+                    {
+                        "agent_operative_account": account_number,
+                        "agent_saving_account": account_number
+                    },
+                    update_modified=True
+                )
+
+                updated_records.append({
+                    "name": record.name,
+                    "account_number": account_number
+                })
+
+            except Exception as e:
+                failed_records.append({
+                    "name": record.name,
+                    "error": str(e)
+                })
+
+    frappe.db.commit()
+
+    # Final summary
+    print("\n" + "=" * 80)
+    print("UPDATE COMPLETED")
+    print("=" * 80)
+
+    print(f"Total Records Found : {total_records}")
+    print(f"Successfully Updated: {len(updated_records)}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    # Account-wise distribution
+    print("\nACCOUNT-WISE DISTRIBUTION:")
+
+    for account_number in account_numbers:
+
+        account_records = [
+            item for item in updated_records
+            if item["account_number"] == account_number
+        ]
+
+        print(f"\nAccount Number: {account_number}")
+        print(f"Total Documents: {len(account_records)}")
+
+        print("Updated Document Names:")
+
+        for item in account_records:
+            print(f"  - {item['name']}")
+
+    # Failed records
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(f"Document: {item['name']} | Error: {item['error']}")
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+def delete_invalid_commissions_directly():
+
+    print("\n" + "=" * 80)
+    print("DIRECT COMMISSION RECORD DELETION")
+    print("=" * 80)
+
+    # Find Commission records where SOL ID is not 1001
+    commissions = frappe.get_all(
+        "Commission",
+        filters={
+            "sol_id": ["!=", "1002"]
+        },
+        fields=["name", "sol_id"],
+        order_by="creation asc"
+    )
+
+    total_records = len(commissions)
+
+    if not total_records:
+        print("No invalid Commission records found.")
+        return
+
+    deleted_count = 0
+    failed_records = []
+
+    print(f"\nTotal records to delete: {total_records}")
+
+    for commission in tqdm(
+        commissions,
+        total=total_records,
+        desc="Deleting Commissions",
+        unit="record"
+    ):
+        try:
+            frappe.db.delete(
+                "Commission",
+                {"name": commission.name}
+            )
+
+            deleted_count += 1
+
+        except Exception as e:
+            failed_records.append({
+                "name": commission.name,
+                "sol_id": commission.sol_id,
+                "error": str(e)
+            })
+
+            tqdm.write(
+                f"Failed: {commission.name} | {str(e)}"
+            )
+
+    # Commit all successful deletions together
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("DELETION SUMMARY")
+    print("=" * 80)
+
+    print(f"Total Records Found : {total_records}")
+    print(f"Successfully Deleted: {deleted_count}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(
+                f"Name: {item['name']} | "
+                f"SOL ID: {item['sol_id']} | "
+                f"Error: {item['error']}"
+            )
+
+    print("\n" + "=" * 80)
+
+    return {
+        "total_records": total_records,
+        "deleted_count": deleted_count,
+        "failed_count": len(failed_records),
+        "failed_records": failed_records
+    }
+
+
+def delete_all_commission_payments_directly():
+
+    print("\n" + "=" * 80)
+    print("DIRECT COMMISSION PAYMENT DELETION")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name"],
+        order_by="creation asc"
+    )
+
+    total_records = len(records)
+
+    if not total_records:
+        print("No Commission Payment records found.")
+        return
+
+    deleted_count = 0
+    failed_records = []
+
+    print(f"\nTotal Records to Delete: {total_records}")
+
+    for record in tqdm(
+        records,
+        total=total_records,
+        desc="Deleting Commission Payments",
+        unit="record"
+    ):
+        try:
+            frappe.db.delete(
+                "Commission Payment",
+                {"name": record.name}
+            )
+
+            deleted_count += 1
+
+        except Exception as e:
+            failed_records.append({
+                "name": record.name,
+                "error": str(e)
+            })
+
+            tqdm.write(
+                f"Failed: {record.name} | Error: {str(e)}"
+            )
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("DELETION SUMMARY")
+    print("=" * 80)
+
+    print(f"Total Records Found : {total_records}")
+    print(f"Successfully Deleted: {deleted_count}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(
+                f"Document: {item['name']} | "
+                f"Error: {item['error']}"
+            )
+
+    print("\n" + "=" * 80)
+
+    return {
+        "total_records": total_records,
+        "deleted_count": deleted_count,
+        "failed_count": len(failed_records),
+        "failed_records": failed_records
+    }
