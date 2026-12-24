@@ -2030,7 +2030,7 @@ def _create_normal_commission_item(
             "commission_rate": flt(rate),
             "eligible_amount": flt(eligible_amount),
             "gross_commission": flt(commission_amount),
-            "due_date": getdate(commission_doc.creation),
+            "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
             "status": "Pending",
             "tds": flt(tds),
             "security_deposit": flt(security_deposit),
