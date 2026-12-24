@@ -67,7 +67,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Pending\nDue\nPaid\nSkipped"
+   "options": "\nPending\nDue\nPaid\nHold\nSkipped"
   },
   {
    "fieldname": "paid_on",
@@ -113,7 +113,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-24 15:32:56.391209",
+ "modified": "2026-12-24 15:43:24.545694",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Item",
