@@ -1130,8 +1130,26 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
             if res.get("status") == "SUCCESS":
                 any_success = True
                 sje2_doc = frappe.get_doc("Sahayog Journal Entry", row["name"])
-                # Update Commission Payment status and tracking fields
-                for cp in payments_stage2:
+                sje_sol_ids = {
+                    str(entry.sol_id or "").strip()
+                    for entry in (sje2_doc.get("account_entries") or [])
+                    if entry.get("sol_id")
+                }
+                if sje_sol_ids:
+                    batch_cps = [
+                        cp for cp in payments_stage2
+                        if str(cp.sol_id or "").strip() in sje_sol_ids
+                    ]
+                elif sje2_doc.get("sol_from") and sje2_doc.get("sol_to"):
+                    batch_cps = [
+                        cp for cp in payments_stage2
+                        if str(sje2_doc.sol_from) <= str(cp.sol_id or "").strip() <= str(sje2_doc.sol_to)
+                    ]
+                else:
+                    batch_cps = payments_stage2
+
+                # Update Commission Payment status and tracking fields for this SJE's payments only
+                for cp in batch_cps:
                     cp_doc = frappe.get_doc("Commission Payment", cp.name)
                     cp_doc.payment_status = "Paid"
                     cp_doc.payment_initiated_on = sje2_doc.creation or now_datetime()
@@ -1149,6 +1167,12 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                     else:
                         cp_doc.save(ignore_permissions=True)
                     frappe.db.commit()
+            elif res.get("status") == "RECONCILIATION_REQUIRED":
+                any_reconciliation = True
+                last_error_msg = res.get("error", "") or last_error_msg
+            else:
+                any_failed = True
+                last_error_msg = res.get("error", "") or last_error_msg
 
         if any_reconciliation:
             cr_status = "Reconciliation Required"
