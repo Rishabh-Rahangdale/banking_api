@@ -7989,6 +7989,17 @@ def calculate_commission_for_all():
     )
 
 
+def enqueue_calculate_commission_for_all():
+    """
+    Enqueue calculate_commission_for_all on the long queue with a 2-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all",
+        queue="long",
+        timeout=10800,
+    )
+
+
 @frappe.whitelist()
 def calculate_commission_for_all_with_progress_bar():
     """
