@@ -152,7 +152,7 @@ class CommissionRequest(Document):
             frappe.enqueue(
                 "banking_api.banking_api.doctype.commission_request.commission_sje_service.execute_commission_request_workflow",
                 queue="long",
-                timeout=3600,
+                timeout=7200,
                 enqueue_after_commit=True,
                 job_id=f"cr_sje::{self.name}",
                 commission_request_name=self.name,
