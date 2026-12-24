@@ -1913,12 +1913,12 @@ def _create_deferred_commission_schedule(
             _("Commission child table field 'commission_items' is missing")
         )
 
-    if commission_doc.commission_items:
-        frappe.throw(
-            _("Commission Item rows already exist for Commission record: {0}").format(
-                commission_doc.name
-            )
-        )
+    # if commission_doc.commission_items:
+    #     frappe.throw(
+    #         _("Commission Item rows already exist for Commission record: {0}").format(
+    #             commission_doc.name
+    #         )
+    #     )
 
     schedule_rows = _get_valid_deferred_schedule_rows(product_doc)
 
@@ -1971,22 +1971,46 @@ def _create_deferred_commission_schedule(
             as_string=True,
         )
 
-        commission_doc.append(
-            "commission_items",
-            {
-                "commission_type": "Deferred",
-                "year_no": year_no,
-                "commission_rate": rate,
-                "eligible_amount": eligible_amount,
-                "gross_commission": gross_commission,
-                "due_date": due_date,
-                "status": "Pending",
-                "tds": tds,
-                "security_deposit": security_deposit,
-                "netpay": netpay,
-                "remarks": schedule["remarks"],
-            },
+        # commission_doc.append(
+        #     "commission_items",
+        #     {
+        #         "commission_type": "Deferred",
+        #         "year_no": year_no,
+        #         "commission_rate": rate,
+        #         "eligible_amount": eligible_amount,
+        #         "gross_commission": gross_commission,
+        #         "due_date": due_date,
+        #         "status": "Pending",
+        #         "tds": tds,
+        #         "security_deposit": security_deposit,
+        #         "netpay": netpay,
+        #         "remarks": schedule["remarks"],
+        #     },
+        item_data = {
+            "commission_type": "Deferred",
+            "year_no": year_no,
+            "commission_rate": rate,
+            "eligible_amount": eligible_amount,
+            "gross_commission": gross_commission,
+            "due_date": due_date,
+            "status": "Pending",
+            "tds": tds,
+            "security_deposit": security_deposit,
+            "netpay": netpay,
+            "remarks": schedule["remarks"],
+        }
+        existing_row = next(
+            (
+                r
+                for r in (commission_doc.get("commission_items") or [])
+                if r.commission_type == "Deferred" and cint(r.year_no) == cint(year_no)
+            ),
+            None,
         )
+        if existing_row:
+            existing_row.update(item_data)
+        else:
+            commission_doc.append("commission_items", item_data)
 
         total_commission += gross_commission
         total_rate += rate
@@ -2022,22 +2046,46 @@ def _create_normal_commission_item(
             _("Commission child table field 'commission_items' is missing")
         )
 
-    commission_doc.append(
-        "commission_items",
-        {
-            "commission_type": "Normal",
-            "year_no": 1,
-            "commission_rate": flt(rate),
-            "eligible_amount": flt(eligible_amount),
-            "gross_commission": flt(commission_amount),
-            "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
-            "status": "Pending",
-            "tds": flt(tds),
-            "security_deposit": flt(security_deposit),
-            "netpay": flt(netpay),
-            "remarks": commission_type,
-        },
+    #  commission_doc.append(
+    #     "commission_items",
+    #     {
+    #         "commission_type": "Normal",
+    #         "year_no": 1,
+    #         "commission_rate": flt(rate),
+    #         "eligible_amount": flt(eligible_amount),
+    #         "gross_commission": flt(commission_amount),
+    #         "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+    #         "status": "Pending",
+    #         "tds": flt(tds),
+    #         "security_deposit": flt(security_deposit),
+    #         "netpay": flt(netpay),
+    #         "remarks": commission_type,
+    #     },
+    item_data = {
+        "commission_type": "Normal",
+        "year_no": 1,
+        "commission_rate": flt(rate),
+        "eligible_amount": flt(eligible_amount),
+        "gross_commission": flt(commission_amount),
+        "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        "status": "Pending",
+        "tds": flt(tds),
+        "security_deposit": flt(security_deposit),
+        "netpay": flt(netpay),
+        "remarks": commission_type,
+    }
+    existing_row = next(
+        (
+            r
+            for r in (commission_doc.get("commission_items") or [])
+            if r.commission_type == "Normal" and cint(r.year_no) == 1
+        ),
+        None,
     )
+    if existing_row:
+        existing_row.update(item_data)
+    else:
+        commission_doc.append("commission_items", item_data)
 
 
 # def _update_agent_deduction_and_final_net_pay(agent_code):
