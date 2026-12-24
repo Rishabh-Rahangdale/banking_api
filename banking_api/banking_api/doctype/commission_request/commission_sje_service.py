@@ -1166,6 +1166,25 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                         cp_doc.submit()
                     else:
                         cp_doc.save(ignore_permissions=True)
+
+                    linked_commissions = frappe.get_all(
+                        "Commission Item",
+                        filters={"payment_reference": cp_doc.name},
+                        pluck="parent",
+                        distinct=True,
+                    )
+                    for comm_name in linked_commissions:
+                        comm_doc = frappe.get_doc("Commission", comm_name)
+                        for item in comm_doc.get("commission_items") or []:
+                            if item.payment_reference == cp_doc.name:
+                                item.status = "Paid"
+                                item.paid_on = cp_doc.paid_on
+                        if comm_doc.docstatus == 0:
+                            comm_doc.save(ignore_permissions=True)
+                            comm_doc.submit()
+                        else:
+                            comm_doc.save(ignore_permissions=True)
+
                     frappe.db.commit()
             elif res.get("status") == "RECONCILIATION_REQUIRED":
                 any_reconciliation = True
