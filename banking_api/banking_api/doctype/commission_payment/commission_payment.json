@@ -169,7 +169,8 @@
    "allow_on_submit": 1,
    "fieldname": "payment_initiated_on",
    "fieldtype": "Datetime",
-   "label": "Payment Initiated On"
+   "label": "Payment Initiated On",
+   "read_only": 1
   },
   {
    "fieldname": "paid_on",
@@ -310,7 +311,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-23 17:59:02.306882",
+ "modified": "2026-12-24 14:03:24.311967",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",
