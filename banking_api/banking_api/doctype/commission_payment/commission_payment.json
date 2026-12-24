@@ -163,7 +163,7 @@
    "fieldname": "payment_status",
    "fieldtype": "Select",
    "label": "Payment Status",
-   "options": "\nPending\nDue\nProcessing\nPaid\nFailed\nCancelled\nReversed\nSkipped"
+   "options": "\nPending\nDue\nProcessing\nPaid\nFailed\nHold\nCancelled\nReversed\nSkipped"
   },
   {
    "allow_on_submit": 1,
@@ -311,7 +311,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-24 14:03:24.311967",
+ "modified": "2026-12-24 15:42:40.680485",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",
