@@ -696,34 +696,34 @@ def plan_stage2_batches(
 
                 # Credit 1: Agent Operative Account
                 if netpay > Decimal("0.00"):
-                    operative_acct = str(
-                        cp.agent_operative_account or "").strip()
-                    credit_entries.append(
-                        {
-                            "account_number": operative_acct,
-                            "account_name": cp.agent_operative_account or "Agent Operative",
-                            "account_category": "Agent Operative",
-                            "transaction_type": "Credit",
-                            "amount": float(netpay),
-                            "sol_id": cp.sol_id,
-                            "particular": f"Agent Operative {cp.agent_code or ''}",
-                            "remarks": cp.name,
-                            "value_date": value_date,
-                        }
-                    )
-
-                # Credit 2: Agent Saving Account
-                if security > Decimal("0.00"):
-                    saving_acct = str(cp.agent_saving_account or "").strip()
+                    saving_acct = str(
+                        cp.agent_saving_account or "").strip()
                     credit_entries.append(
                         {
                             "account_number": saving_acct,
                             "account_name": cp.agent_saving_account or "Agent Saving",
                             "account_category": "Agent Saving",
                             "transaction_type": "Credit",
-                            "amount": float(security),
+                            "amount": float(netpay),
                             "sol_id": cp.sol_id,
                             "particular": f"Agent Saving {cp.agent_code or ''}",
+                            "remarks": cp.name,
+                            "value_date": value_date,
+                        }
+                    )
+
+                # Credit 2: Agent Security Account
+                if security > Decimal("0.00"):
+                    security_acct = str(cp.agent_security_account or "").strip()
+                    credit_entries.append(
+                        {
+                            "account_number": security_acct,
+                            "account_name": cp.agent_security_account or "Agent Security",
+                            "account_category": "Agent Security",
+                            "transaction_type": "Credit",
+                            "amount": float(security),
+                            "sol_id": cp.sol_id,
+                            "particular": f"Agent Security {cp.agent_code or ''}",
                             "remarks": cp.name,
                             "value_date": value_date,
                         }
@@ -820,24 +820,6 @@ def plan_stage2_batches(
 
                         # Credit 1: Agent Operative Account
                         if netpay > Decimal("0.00"):
-                            operative_acct = str(
-                                cp.agent_operative_account or "").strip()
-                            sub_credit_entries.append(
-                                {
-                                    "account_number": operative_acct,
-                                    "account_name": cp.agent_operative_account or "Agent Operative",
-                                    "account_category": "Agent Operative",
-                                    "transaction_type": "Credit",
-                                    "amount": float(netpay),
-                                    "sol_id": cp.sol_id,
-                                    "particular": f"Agent Operative {cp.agent_code or ''}",
-                                    "remarks": cp.name,
-                                    "value_date": value_date,
-                                }
-                            )
-
-                        # Credit 2: Agent Saving Account
-                        if security > Decimal("0.00"):
                             saving_acct = str(
                                 cp.agent_saving_account or "").strip()
                             sub_credit_entries.append(
@@ -846,9 +828,27 @@ def plan_stage2_batches(
                                     "account_name": cp.agent_saving_account or "Agent Saving",
                                     "account_category": "Agent Saving",
                                     "transaction_type": "Credit",
-                                    "amount": float(security),
+                                    "amount": float(netpay),
                                     "sol_id": cp.sol_id,
                                     "particular": f"Agent Saving {cp.agent_code or ''}",
+                                    "remarks": cp.name,
+                                    "value_date": value_date,
+                                }
+                            )
+
+                        # Credit 2: Agent Security Account
+                        if security > Decimal("0.00"):
+                            security_acct = str(
+                                cp.agent_security_account or "").strip()
+                            sub_credit_entries.append(
+                                {
+                                    "account_number": security_acct,
+                                    "account_name": cp.agent_security_account or "Agent Security",
+                                    "account_category": "Agent Security",
+                                    "transaction_type": "Credit",
+                                    "amount": float(security),
+                                    "sol_id": cp.sol_id,
+                                    "particular": f"Agent Security {cp.agent_code or ''}",
                                     "remarks": cp.name,
                                     "value_date": value_date,
                                 }
