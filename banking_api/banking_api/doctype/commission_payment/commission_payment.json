@@ -19,6 +19,7 @@
   "payment_year",
   "source_deferred_detail",
   "agent_operative_account",
+  "agent_security_account",
   "commission_request_reference",
   "sol_id",
   "column_break_xlxm",
@@ -305,13 +306,21 @@
    "fieldname": "cp_commission_request_reference",
    "fieldtype": "Data",
    "label": "Commission Request Reference"
+  },
+  {
+   "fieldname": "agent_security_account",
+   "fieldtype": "Data",
+   "label": "Agent Security Account",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-24 15:42:40.680485",
+ "modified": "2026-12-26 11:40:29.204462",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",
