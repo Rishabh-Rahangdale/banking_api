@@ -47,6 +47,19 @@ class CommissionRequest(Document):
             if not self.commission_date:
                 frappe.throw("Commission Date is required.")
 
+            if not frappe.db.exists(
+                "Commission Payment",
+                {
+                    "commission_creation_date": self.commission_date,
+                    "docstatus": ("<", 2),
+                },
+            ):
+                frappe.throw(
+                    "No Commission Payment found for Commission Date {0}.".format(
+                        self.commission_date
+                    )
+                )
+
             # Set Maker User ID
             frappe.db.set_value(
                 "Commission Request",
@@ -120,6 +133,19 @@ class CommissionRequest(Document):
 
             if not self.commission_date:
                 frappe.throw("Commission Date is required.")
+
+            if not frappe.db.exists(
+                "Commission Payment",
+                {
+                    "commission_creation_date": self.commission_date,
+                    "docstatus": ("<", 2),
+                },
+            ):
+                frappe.throw(
+                    "No Commission Payment found for Commission Date {0}.".format(
+                        self.commission_date
+                    )
+                )
 
             # Verify linked Commission Payments using BOTH exact filters
             payment_docs = frappe.get_all(
