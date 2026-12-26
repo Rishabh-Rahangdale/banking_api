@@ -1128,6 +1128,11 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
         last_error_msg = ""
 
         for row in existing_stage2:
+            if row.get("status") == "Success":
+                any_success = True
+                continue
+            if row.get("transaction_status") == "Hold":
+                continue
             if frappe.db.get_value("Commission Request", commission_request_name, "execution_error") == "Stopped by user":
                 any_failed = True
                 last_error_msg = _("Execution stopped by user.")
