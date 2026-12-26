@@ -8557,7 +8557,7 @@ def update_first_10_commission_payment_accounts():
 
     records = frappe.get_all(
         "Commission Payment",
-        fields=["name", "agent_operative_account", "agent_saving_account"],
+        fields=["name", "agent_security_account", "agent_saving_account"],
         order_by="creation asc",
         limit_page_length=10
     )
@@ -8580,7 +8580,7 @@ def update_first_10_commission_payment_accounts():
                 "Commission Payment",
                 record.name,
                 {
-                    "agent_operative_account": account_number,
+                    "agent_security_account": account_number,
                     "agent_saving_account": account_number
                 },
                 update_modified=True
@@ -8659,7 +8659,7 @@ def update_all_commission_payment_accounts():
                 "Commission Payment",
                 record.name,
                 {
-                    "agent_operative_account": account_number,
+                    "agent_security_account": account_number,
                     "agent_saving_account": account_number
                 },
                 update_modified=True
@@ -8860,7 +8860,7 @@ def distribute_commission_payment_accounts_equally():
                     "Commission Payment",
                     record.name,
                     {
-                        "agent_operative_account": account_number,
+                        "agent_security_account": account_number,
                         "agent_saving_account": account_number
                     },
                     update_modified=True
