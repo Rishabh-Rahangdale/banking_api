@@ -1124,6 +1124,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
         last_error_msg = ""
 
         for row in existing_stage2:
+            if frappe.db.get_value("Commission Request", commission_request_name, "execution_error") == "Stopped by user":
+                any_failed = True
+                last_error_msg = _("Execution stopped by user.")
+                break
             from banking_api.banking_api.doctype.sahayog_journal_entry.sahayog_journal_entry import execute_sje_batches
             res = execute_sje_batches(
                 row["name"], respect_retry_delay=respect_retry_delay)
@@ -1239,3 +1243,21 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
             frappe.cache().delete_value(lock_key)
         except Exception:
             pass
+
+
+@frappe.whitelist()
+def stop_commission_request_sje(commission_request_name):
+    """Stop remaining Ready SJE executions while letting any currently Processing SJE finish."""
+    frappe.db.set_value(
+        "Commission Request",
+        commission_request_name,
+        {
+            "execution_status": "Failed",
+            "execution_error": "Stopped by user",
+        },
+    )
+    frappe.db.commit()
+    return {
+        "status": "STOPPED",
+        "message": _("Stop requested. Remaining Ready SJEs will not start; any Processing SJE will finish."),
+    }

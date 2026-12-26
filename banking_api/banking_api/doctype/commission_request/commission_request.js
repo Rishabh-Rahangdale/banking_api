@@ -78,6 +78,36 @@ function render_sje_controls(frm) {
             );
         }).addClass("btn-primary");
     }
+
+    if (
+        canExecute &&
+        frm.doc.workflow_state === "Approved" &&
+        frm.doc.docstatus === 1 &&
+        ["Pending", "Processing", "In Progress"].includes(status)
+    ) {
+        frm.add_custom_button(__("Stop Execution"), () => {
+            frappe.confirm(
+                __("Stop remaining Ready SJE executions for {0}? Any SJE currently Processing will finish.", [frm.doc.name]),
+                () => {
+                    frappe.call({
+                        method: "banking_api.banking_api.doctype.commission_request.commission_sje_service.stop_commission_request_sje",
+                        args: { commission_request_name: frm.doc.name },
+                        freeze: true,
+                        freeze_message: __("Stopping SJE execution..."),
+                        callback(r) {
+                            const data = r.message || {};
+                            frappe.msgprint({
+                                title: __("Stop Execution"),
+                                message: data.message || __("Execution stopped."),
+                                indicator: "orange",
+                            });
+                            frm.reload_doc();
+                        },
+                    });
+                }
+            );
+        }).addClass("btn-danger");
+    }
 }
 
 function set_user_descriptions(frm) {
