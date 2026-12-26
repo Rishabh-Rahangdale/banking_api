@@ -707,6 +707,7 @@ def plan_stage2_batches(
                             "amount": float(netpay),
                             "sol_id": cp.sol_id,
                             "particular": f"Agent Operative {cp.agent_code or ''}",
+                            "remarks": cp.name,
                             "value_date": value_date,
                         }
                     )
@@ -723,6 +724,7 @@ def plan_stage2_batches(
                             "amount": float(security),
                             "sol_id": cp.sol_id,
                             "particular": f"Agent Saving {cp.agent_code or ''}",
+                            "remarks": cp.name,
                             "value_date": value_date,
                         }
                     )
@@ -829,6 +831,7 @@ def plan_stage2_batches(
                                     "amount": float(netpay),
                                     "sol_id": cp.sol_id,
                                     "particular": f"Agent Operative {cp.agent_code or ''}",
+                                    "remarks": cp.name,
                                     "value_date": value_date,
                                 }
                             )
@@ -846,6 +849,7 @@ def plan_stage2_batches(
                                     "amount": float(security),
                                     "sol_id": cp.sol_id,
                                     "particular": f"Agent Saving {cp.agent_code or ''}",
+                                    "remarks": cp.name,
                                     "value_date": value_date,
                                 }
                             )
@@ -1134,23 +1138,36 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
             if res.get("status") == "SUCCESS":
                 any_success = True
                 sje2_doc = frappe.get_doc("Sahayog Journal Entry", row["name"])
+                sje_cp_names = {
+                    str(entry.remarks or "").strip()
+                    for entry in (sje2_doc.get("account_entries") or [])
+                    if entry.get("remarks")
+                }
                 sje_sol_ids = {
                     str(entry.sol_id or "").strip()
                     for entry in (sje2_doc.get("account_entries") or [])
                     if entry.get("sol_id")
                 }
-                if sje_sol_ids:
+                if sje_cp_names:
+                    batch_cps = [
+                        cp for cp in payments_stage2
+                        if cp.name in sje_cp_names
+                        and cp.payment_status != "Paid"
+                    ]
+                elif sje_sol_ids:
                     batch_cps = [
                         cp for cp in payments_stage2
                         if str(cp.sol_id or "").strip() in sje_sol_ids
+                        and cp.payment_status != "Paid"
                     ]
                 elif sje2_doc.get("sol_from") and sje2_doc.get("sol_to"):
                     batch_cps = [
                         cp for cp in payments_stage2
                         if str(sje2_doc.sol_from) <= str(cp.sol_id or "").strip() <= str(sje2_doc.sol_to)
+                        and cp.payment_status != "Paid"
                     ]
                 else:
-                    batch_cps = payments_stage2
+                    batch_cps = []
 
                 # Update Commission Payment status and tracking fields for this SJE's payments only
                 for cp in batch_cps:
