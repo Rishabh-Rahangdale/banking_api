@@ -2859,6 +2859,9 @@ def _create_normal_agent_payment_if_missing(
         MAX(NULLIF(TRIM(c.agent_saving_account), ''))
             AS agent_saving_account,
 
+        MAX(NULLIF(TRIM(c.agent_security_account), ''))
+            AS agent_security_account,
+
         MAX(NULLIF(TRIM(c.sol_id), ''))
             AS sol_id,
 
@@ -2943,6 +2946,13 @@ def _create_normal_agent_payment_if_missing(
     agent_saving_account = (
         _safe_str(
             totals.get("agent_saving_account")
+        )
+        or "0"
+    )
+
+    agent_security_account = (
+        _safe_str(
+            totals.get("agent_security_account")
         )
         or "0"
     )
@@ -3037,6 +3047,10 @@ def _create_normal_agent_payment_if_missing(
             agent_saving_account
         )
 
+        payment_doc.agent_security_account = (
+            agent_security_account
+        )
+
         payment_doc.gross_commission = (
             payment_data["gross_commission"]
         )
@@ -3124,6 +3138,9 @@ def _create_normal_agent_payment_if_missing(
         ),
         "agent_saving_account": (
             agent_saving_account
+        ),
+        "agent_security_account": (
+            agent_security_account
         ),
         "sol_id": sol_id,
         "commission_creation_date": commission_creation_date,
@@ -8612,7 +8629,7 @@ def update_first_10_commission_payment_accounts():
 
 
 def update_all_commission_payment_accounts():
-    account_number = "100201750010003"
+    account_number = "100110020403603"
 
     print("\n" + "=" * 80)
     print("UPDATE ALL COMMISSION PAYMENT ACCOUNT NUMBERS")
@@ -8913,7 +8930,7 @@ def delete_invalid_commissions_directly():
     commissions = frappe.get_all(
         "Commission",
         filters={
-            "sol_id": ["!=", "1002"]
+            "sol_id": ["!=", "1001"]
         },
         fields=["name", "sol_id"],
         order_by="creation asc"
