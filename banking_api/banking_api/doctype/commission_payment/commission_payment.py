@@ -1552,3 +1552,157 @@ def mark_previous_month_pending_commissions_due():
             {"payment_names": tuple(pending_names)},
         )
         frappe.db.commit()
+
+
+def db_connection():
+    """Connect to external PostgreSQL using Finacle DB Credentials."""
+    import psycopg2
+    try:
+        creds = frappe.get_single("Finacle DB Credentials")
+
+        port = int(creds.db_port) if creds.db_port else 5432
+
+        return psycopg2.connect(
+            host=creds.db_host,
+            port=port,
+            user=creds.db_user,
+            password=creds.get_password("db_password"),
+            database=creds.db_name,
+        )
+
+    except Exception:
+        frappe.log_error(
+            frappe.get_traceback(),
+            "PostgreSQL Connection Failed",
+        )
+        frappe.throw(_("Database Connection Error"))
+
+
+def _is_finacle_account_valid(cursor, account_no):
+    """Run the exact Finacle GAM query for account_no and validate all required statuses."""
+    acct = str(account_no or "").strip()
+    if not acct:
+        return False
+
+    query = """
+SELECT
+    g.cif_id,
+    g.foracid                                                   AS account_no,
+    g.acct_name,
+    g.sol_id,
+    g.schm_code,
+    g.schm_type,
+    g.acct_opn_date::date                                       AS acct_opn_date,
+    g.clr_bal_amt,
+    -- 1. Verified Status
+    g.entity_cre_flg,
+    CASE
+        WHEN g.entity_cre_flg = 'Y' THEN 'Verified'
+        ELSE 'Unverified'
+    END                                                         AS verified_status,
+    -- 2. Closed Status
+    g.acct_cls_flg,
+    g.acct_cls_date::date                                       AS acct_cls_date,
+    CASE
+        WHEN g.acct_cls_flg = 'Y' THEN 'Closed'
+        ELSE 'Open'
+    END                                                         AS close_status,
+    -- 3. Freeze Status
+    g.frez_code,
+    g.frez_reason_code,
+    g.last_frez_date::date                                      AS last_frez_date,
+    CASE TRIM(COALESCE(g.frez_code, ''))
+        WHEN 'D' THEN 'Debit Freeze'
+        WHEN 'C' THEN 'Credit Freeze'
+        WHEN 'T' THEN 'Total Freeze'
+        ELSE 'No Freeze'
+    END                                                         AS freeze_status,
+    -- 4. Lien Status
+    COALESCE(g.lien_amt, 0)                                     AS lien_amt,
+    CASE
+        WHEN COALESCE(g.lien_amt, 0) > 0 THEN 'Lien Marked'
+        ELSE 'No Lien'
+    END                                                         AS lien_status,
+    -- 5. Active / Inactive / Dormant Status
+    COALESCE(smt.acct_status, tam.acct_status, g.active_status) AS raw_acct_status,
+    CASE
+        WHEN g.acct_cls_flg = 'Y' THEN 'Closed (Not Active)'
+        WHEN COALESCE(smt.acct_status, tam.acct_status, g.active_status) = 'A' THEN 'Active'
+        WHEN COALESCE(smt.acct_status, tam.acct_status, g.active_status) = 'I' THEN 'Inactive'
+        WHEN COALESCE(smt.acct_status, tam.acct_status, g.active_status) = 'D' THEN 'Dormant'
+        ELSE 'Active'
+    END                                                         AS active_status,
+    -- 6. Overall Combined Summary Status
+    CASE
+        WHEN g.entity_cre_flg <> 'Y' THEN 'Unverified'
+        WHEN g.acct_cls_flg = 'Y'    THEN 'Closed'
+        WHEN TRIM(COALESCE(g.frez_code, '')) IN ('D', 'C', 'T')
+             AND COALESCE(g.lien_amt, 0) > 0 THEN 'Freeze & Lien'
+        WHEN TRIM(COALESCE(g.frez_code, '')) IN ('D', 'C', 'T') THEN 'Frozen (' || TRIM(g.frez_code) || ')'
+        WHEN COALESCE(g.lien_amt, 0) > 0 THEN 'Lien Marked'
+        WHEN COALESCE(smt.acct_status, tam.acct_status, g.active_status) = 'D' THEN 'Dormant'
+        WHEN COALESCE(smt.acct_status, tam.acct_status, g.active_status) = 'I' THEN 'Inactive'
+        ELSE 'Active & Clear'
+    END                                                         AS overall_status
+FROM tbaadm.gam g
+LEFT JOIN tbaadm.smt smt
+    ON g.acid = smt.acid
+LEFT JOIN tbaadm.tam tam
+    ON g.acid = tam.acid
+WHERE g.del_flg = 'N'
+  AND g.entity_cre_flg = 'Y'
+  AND g.foracid = %s
+  AND g.schm_type IN ('SBA', 'CAA')
+ORDER BY g.sol_id, g.foracid;
+"""
+    cursor.execute(query, (acct,))
+    row = cursor.fetchone()
+    if not row:
+        return False
+
+    return (
+        row.get("entity_cre_flg") == "Y"
+        and row.get("verified_status") == "Verified"
+        and row.get("acct_cls_flg") == "N"
+        and not row.get("acct_cls_date")
+        and row.get("close_status") == "Open"
+        and row.get("freeze_status") == "No Freeze"
+        and row.get("lien_status") == "No Lien"
+        and row.get("active_status") == "Active"
+        and row.get("overall_status") == "Active & Clear"
+    )
+
+
+@frappe.whitelist()
+def verify_commission_payment_accounts():
+    """Verify agent_security_account and agent_saving_account for Pending/Due Commission Payments."""
+    import psycopg2.extras
+
+    payments = frappe.get_all(
+        "Commission Payment",
+        filters={
+            "payment_status": ["in", ["Pending", "Due"]],
+            "docstatus": ["<", 2],
+        },
+        fields=["name", "agent_security_account", "agent_saving_account"],
+    )
+
+    checked = len(payments)
+    held = 0
+    if not payments:
+        return {"checked": 0, "held": 0}
+
+    conn = db_connection()
+    try:
+        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
+            for cp in payments:
+                sec_ok = _is_finacle_account_valid(cursor, cp.agent_security_account)
+                sav_ok = _is_finacle_account_valid(cursor, cp.agent_saving_account)
+                if not (sec_ok and sav_ok):
+                    frappe.db.set_value("Commission Payment", cp.name, "payment_status", "Hold")
+                    held += 1
+        frappe.db.commit()
+    finally:
+        conn.close()
+
+    return {"checked": checked, "held": held}

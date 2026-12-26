@@ -70,5 +70,36 @@ frappe.listview_settings["Commission Payment"] = {
             },
             action_label
         );
+
+        listview.page.add_inner_button(
+            __("Verify Accounts"),
+            () => {
+                frappe.confirm(
+                    __("Verify accounts for all Pending and Due Commission Payment records?"),
+                    () => {
+                        frappe.call({
+                            method: "banking_api.banking_api.doctype.commission_payment.commission_payment.verify_commission_payment_accounts",
+                            freeze: true,
+                            freeze_message: __("Verifying accounts..."),
+                            callback(r) {
+                                const data = r.message || {};
+                                frappe.msgprint({
+                                    title: __("Account Verification Complete"),
+                                    indicator: "green",
+                                    message: `
+                                        <div>
+                                            <p><b>Checked:</b> ${data.checked || 0}</p>
+                                            <p><b>Held:</b> ${data.held || 0}</p>
+                                        </div>
+                                    `
+                                });
+                                listview.refresh();
+                            }
+                        });
+                    }
+                );
+            },
+            action_label
+        );
     }
 };
