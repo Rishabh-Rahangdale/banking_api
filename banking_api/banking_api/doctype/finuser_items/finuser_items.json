@@ -16,6 +16,7 @@
   "new_work_class",
   "from_date",
   "to_date",
+  "extended_date",
   "column_break_1",
   "audit_status",
   "is_reversed",
@@ -96,6 +97,12 @@
    "fieldtype": "Date",
    "in_list_view": 1,
    "label": "To Date"
+  },
+  {
+   "fieldname": "extended_date",
+   "fieldtype": "Date",
+   "label": "Extended Date",
+   "read_only": 1
   },
   {
    "fieldname": "column_break_1",
