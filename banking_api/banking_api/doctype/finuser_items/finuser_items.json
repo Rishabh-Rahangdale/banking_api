@@ -45,7 +45,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Draft\nPending Checker Approval\nApproved\nActive\nExpired\nReversed\nRejected"
+   "options": "Draft\nPending Checker Approval\nActive\nExpired\nReversed\nRejected"
   },
   {
    "fieldname": "current_sol_id",

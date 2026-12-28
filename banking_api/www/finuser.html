@@ -3734,7 +3734,7 @@ async function openHistoryModal(userId, userName, focusRowName = "") {
       const statusLabel = item.is_reversed
         ? (isAutoRev ? "Auto-Reversed (Expired)" : "Reversed")
         : item.status;
-      if (item.status === "Active" || item.status === "Approved") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
+      if (item.status === "Active") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
       else if (item.status === "Pending Checker Approval") { statusColor = "#b45309"; statusBg = "#fef3c7"; }
       else if (item.status === "Rejected") { statusColor = "#b91c1c"; statusBg = "#fee2e2"; }
       else if (item.status === "Expired" || item.is_reversed) { statusColor = "#b45309"; statusBg = "#fef3c7"; }
