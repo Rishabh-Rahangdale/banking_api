@@ -1578,7 +1578,7 @@ def db_connection():
         frappe.throw(_("Database Connection Error"))
 
 
-def _is_finacle_account_valid(cursor, account_no):
+def _is_finacle_account_valid(cursor, account_no, is_security=False):
     """Run the exact Finacle GAM query for account_no and validate all required statuses."""
     acct = str(account_no or "").strip()
     if not acct:
@@ -1660,16 +1660,14 @@ ORDER BY g.sol_id, g.foracid;
     if not row:
         return False
 
+    allowed_freeze = ("No Freeze", "Debit Freeze") if is_security else ("No Freeze",)
     return (
         row.get("entity_cre_flg") == "Y"
         and row.get("verified_status") == "Verified"
         and row.get("acct_cls_flg") == "N"
-        and not row.get("acct_cls_date")
         and row.get("close_status") == "Open"
-        and row.get("freeze_status") == "No Freeze"
         and row.get("lien_status") == "No Lien"
-        and row.get("active_status") == "Active"
-        and row.get("overall_status") == "Active & Clear"
+        and row.get("freeze_status") in allowed_freeze
     )
 
 
@@ -1692,16 +1690,24 @@ def verify_commission_payment_accounts():
     if not payments:
         return {"checked": 0, "held": 0}
 
+    batch_size = cint(
+        frappe.db.get_single_value("Commission Settings", "verify_account_limit") or 100
+    )
+    if batch_size <= 0:
+        batch_size = 100
+
     conn = db_connection()
     try:
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
-            for cp in payments:
-                sec_ok = _is_finacle_account_valid(cursor, cp.agent_security_account)
-                sav_ok = _is_finacle_account_valid(cursor, cp.agent_saving_account)
-                if not (sec_ok and sav_ok):
-                    frappe.db.set_value("Commission Payment", cp.name, "payment_status", "Hold")
-                    held += 1
-        frappe.db.commit()
+            for i in range(0, checked, batch_size):
+                batch = payments[i : i + batch_size]
+                for cp in batch:
+                    sec_ok = _is_finacle_account_valid(cursor, cp.agent_security_account, is_security=True)
+                    sav_ok = _is_finacle_account_valid(cursor, cp.agent_saving_account)
+                    if not (sec_ok and sav_ok):
+                        frappe.db.set_value("Commission Payment", cp.name, "payment_status", "Hold")
+                        held += 1
+                frappe.db.commit()
     finally:
         conn.close()
 
