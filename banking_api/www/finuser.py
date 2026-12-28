@@ -1412,7 +1412,7 @@ def approve_finuser_item(employee, row_name, remarks):
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
     row.checker_remarks = remarks
-    row.status = "Active" if (row.action_type in DEPUTATION_ACTIONS or (row.action_type in ROLE_WORKCLASS_ACTIONS and row.to_date)) else "Approved"
+    row.status = "Active"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
     if row.action_type in DEPUTATION_ACTIONS:
