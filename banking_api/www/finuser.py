@@ -1595,6 +1595,7 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     clean_remarks = str(remarks).strip()
     row.to_date = new_to
+    row.extended_date = new_to
     if not row.checker_id:
         row.checker_id = frappe.session.user
         row.checker_datetime = frappe.utils.now_datetime()
