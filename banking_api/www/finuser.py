@@ -1647,7 +1647,7 @@ def _get_employee_by_user_id(user_id):
         emp = frappe.db.get_value("Employee", {"name": digits}, "name")
         if emp:
             return emp
-        emp = frappe.db.get_value("Employee", {"user_id": ["like", f"%{digits}@%"]}, "name")
+        emp = frappe.db.get_value("Employee", {"user_id": ["like", f"{digits}@%"]}, "name")
         if emp:
             return emp
 
