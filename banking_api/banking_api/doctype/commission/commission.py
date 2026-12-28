@@ -8920,17 +8920,120 @@ def distribute_commission_payment_accounts_equally():
 
 
 
+# def delete_invalid_commissions_directly():
+
+#     print("\n" + "=" * 80)
+#     print("DIRECT COMMISSION RECORD DELETION")
+#     print("=" * 80)
+
+#     # Find Commission records where SOL ID is not 1001
+#     commissions = frappe.get_all(
+#         "Commission",
+#         filters={
+#             "sol_id": ["!=", "1001"]
+#         },
+#         fields=["name", "sol_id"],
+#         order_by="creation asc"
+#     )
+
+#     total_records = len(commissions)
+
+#     if not total_records:
+#         print("No invalid Commission records found.")
+#         return
+
+#     deleted_count = 0
+#     failed_records = []
+
+#     print(f"\nTotal records to delete: {total_records}")
+
+#     for commission in tqdm(
+#         commissions,
+#         total=total_records,
+#         desc="Deleting Commissions",
+#         unit="record"
+#     ):
+#         try:
+#             frappe.db.delete(
+#                 "Commission",
+#                 {"name": commission.name}
+#             )
+
+#             deleted_count += 1
+
+#         except Exception as e:
+#             failed_records.append({
+#                 "name": commission.name,
+#                 "sol_id": commission.sol_id,
+#                 "error": str(e)
+#             })
+
+#             tqdm.write(
+#                 f"Failed: {commission.name} | {str(e)}"
+#             )
+
+#     # Commit all successful deletions together
+#     frappe.db.commit()
+
+#     print("\n" + "=" * 80)
+#     print("DELETION SUMMARY")
+#     print("=" * 80)
+
+#     print(f"Total Records Found : {total_records}")
+#     print(f"Successfully Deleted: {deleted_count}")
+#     print(f"Failed Records      : {len(failed_records)}")
+
+#     if failed_records:
+#         print("\nFAILED DOCUMENTS:")
+
+#         for item in failed_records:
+#             print(
+#                 f"Name: {item['name']} | "
+#                 f"SOL ID: {item['sol_id']} | "
+#                 f"Error: {item['error']}"
+#             )
+
+#     print("\n" + "=" * 80)
+
+#     return {
+#         "total_records": total_records,
+#         "deleted_count": deleted_count,
+#         "failed_count": len(failed_records),
+#         "failed_records": failed_records
+#     }
+
+
+
+
 def delete_invalid_commissions_directly():
+
+    # SOL IDs to PRESERVE (add one, three, four, or more)
+    preserve_sol_ids = [
+    "1001",
+    "1002",
+    "1003",
+    "1004",
+    "1005",
+    "1006",
+    "1007",
+    "1008",
+    "1009",
+    "1010",
+]
+
+    preserve_sol_ids = [str(sol_id) for sol_id in preserve_sol_ids]
 
     print("\n" + "=" * 80)
     print("DIRECT COMMISSION RECORD DELETION")
     print("=" * 80)
 
-    # Find Commission records where SOL ID is not 1001
+    print(f"\nSOL IDs to Preserve: {', '.join(preserve_sol_ids)}")
+
+    # Fetch all Commission records except preserved SOL IDs
     commissions = frappe.get_all(
         "Commission",
         filters={
-            "sol_id": ["!=", "1001"]
+            "sol_id": ["not in", preserve_sol_ids]
         },
         fields=["name", "sol_id"],
         order_by="creation asc"
@@ -8939,13 +9042,18 @@ def delete_invalid_commissions_directly():
     total_records = len(commissions)
 
     if not total_records:
-        print("No invalid Commission records found.")
-        return
+        print("\nNo Commission records found for deletion.")
+        return {
+            "total_records": 0,
+            "deleted_count": 0,
+            "failed_count": 0,
+            "failed_records": []
+        }
 
     deleted_count = 0
     failed_records = []
 
-    print(f"\nTotal records to delete: {total_records}")
+    print(f"\nTotal Records to Delete: {total_records}")
 
     for commission in tqdm(
         commissions,
@@ -8969,19 +9077,19 @@ def delete_invalid_commissions_directly():
             })
 
             tqdm.write(
-                f"Failed: {commission.name} | {str(e)}"
+                f"Failed: {commission.name} | SOL ID: {commission.sol_id} | {str(e)}"
             )
 
-    # Commit all successful deletions together
     frappe.db.commit()
 
     print("\n" + "=" * 80)
     print("DELETION SUMMARY")
     print("=" * 80)
 
-    print(f"Total Records Found : {total_records}")
-    print(f"Successfully Deleted: {deleted_count}")
-    print(f"Failed Records      : {len(failed_records)}")
+    print(f"SOL IDs Preserved    : {', '.join(preserve_sol_ids)}")
+    print(f"Total Records Found  : {total_records}")
+    print(f"Successfully Deleted : {deleted_count}")
+    print(f"Failed Records       : {len(failed_records)}")
 
     if failed_records:
         print("\nFAILED DOCUMENTS:")
@@ -8999,7 +9107,8 @@ def delete_invalid_commissions_directly():
         "total_records": total_records,
         "deleted_count": deleted_count,
         "failed_count": len(failed_records),
-        "failed_records": failed_records
+        "failed_records": failed_records,
+        "preserved_sol_ids": preserve_sol_ids
     }
 
 
