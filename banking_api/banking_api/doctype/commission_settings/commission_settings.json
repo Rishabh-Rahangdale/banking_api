@@ -19,6 +19,7 @@
   "sje_retry_delay_minutes",
   "max_stage1_sje_entries",
   "max_stage2_sje_entries",
+  "verify_account_limit",
   "commission_calculation",
   "enable_commission_calculation_section",
   "calculate_commission",
@@ -395,13 +396,20 @@
    "fieldname": "max_stage2_sje_entries",
    "fieldtype": "Int",
    "label": "MAX STAGE 2 SJE ENTRIES"
+  },
+  {
+   "default": "100",
+   "fieldname": "verify_account_limit",
+   "fieldtype": "Int",
+   "label": "Verify Account Limit",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 11:02:01.081763",
+ "modified": "2026-12-26 13:51:34.590981",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Settings",
