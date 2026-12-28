@@ -33,6 +33,7 @@ def get_columns():
 		{"fieldname": "depute_branch_name", "label": _("Depute Branch"), "fieldtype": "Data", "width": 150},
 		{"fieldname": "from_date", "label": _("From Date"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "to_date", "label": _("To Date"), "fieldtype": "Date", "width": 100},
+		{"fieldname": "extended_date", "label": _("Extended Date"), "fieldtype": "Date", "width": 110},
 		{"fieldname": "duration_days", "label": _("Days"), "fieldtype": "Int", "width": 70},
 		{"fieldname": "remaining_days", "label": _("Days Left"), "fieldtype": "Data", "width": 100},
 		{"fieldname": "reversed_in_days", "label": _("Reversed In (Days)"), "fieldtype": "Int", "width": 130},
@@ -193,6 +194,7 @@ def get_data(filters):
 			dep_br.branch AS depute_branch_name,
 			item.from_date,
 			item.to_date,
+			item.extended_date,
 			CASE
 				WHEN item.from_date IS NOT NULL AND item.to_date IS NOT NULL
 				THEN DATEDIFF(item.to_date, item.from_date) + 1

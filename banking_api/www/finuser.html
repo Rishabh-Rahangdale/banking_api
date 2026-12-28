@@ -936,6 +936,8 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
     <div class="dm-foot">
       <button type="button" class="btn-cancel" id="dm-delete" title="Delete request" aria-label="Delete request" style="display:none;margin-right:auto;width:36px;height:36px;padding:0;align-items:center;justify-content:center;color:#b91c1c;border-color:#fca5a5;background:#fef2f2;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
       <button class="btn-cancel" id="dm-cancel">Cancel</button>
+      <button type="button" class="btn-cancel" id="dm-reverse" style="display:none;color:#b91c1c;border-color:#fca5a5;background:#fef2f2;">Reverse</button>
+      <button type="button" class="btn-update" id="dm-extend" style="display:none;">Extend</button>
       <button class="btn-update" id="dm-submit">Submit to Checker</button>
     </div>
   </div>
@@ -2369,7 +2371,7 @@ function setDeputeModalMode(mode) {
     const shortType = dmActiveMode === "role"
       ? "Role Update"
       : (dmActiveMode === "both" ? "Deputation & Role Update" : "Deputation");
-    $("dm-modal-title").textContent = dmEditContext ? `Edit ${shortType}` : `Finacle User Action · ${dmActiveMode === "both" ? "Deputation & Role" : shortType}`;
+    $("dm-modal-title").textContent = dmEditContext ? `${(dmEditContext.item && dmEditContext.item._readOnly) ? "View" : "Edit"} ${shortType}` : `Finacle User Action · ${dmActiveMode === "both" ? "Deputation & Role" : shortType}`;
   }
   if ($("dm-edit-status-badge")) {
     if (dmEditContext && dmEditContext.item) {
@@ -2443,9 +2445,37 @@ async function openDeputeModal(userId, userName, currentSol, currentRole = "", m
     if ($(id) && typeof $(id).blur === "function") $(id).blur();
   });
   dmEditContext = editItem ? { employee: editItem.employee, row_name: editItem.row_name, item: editItem } : null;
+  const isReadOnly = Boolean(editItem && editItem._readOnly);
   if ($("dm-mode-tabs")) $("dm-mode-tabs").style.display = lockMode ? "none" : "grid";
-  if ($("dm-submit")) $("dm-submit").textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
-  if ($("dm-delete")) $("dm-delete").style.display = dmEditContext ? "inline-flex" : "none";
+  if ($("dm-submit")) {
+    $("dm-submit").textContent = dmEditContext ? "Save Changes" : "Submit to Checker";
+    $("dm-submit").style.display = isReadOnly ? "none" : "inline-flex";
+  }
+  if ($("dm-delete")) $("dm-delete").style.display = (dmEditContext && !isReadOnly) ? "inline-flex" : "none";
+  const showCheckerActiveBtns = Boolean(isReadOnly && typeof CAN_APPROVE_REQUESTS !== "undefined" && CAN_APPROVE_REQUESTS && dmEditContext);
+  if ($("dm-reverse")) {
+    $("dm-reverse").style.display = showCheckerActiveBtns ? "inline-flex" : "none";
+    $("dm-reverse").onclick = () => {
+      if (!dmEditContext) return;
+      const { employee, row_name } = dmEditContext;
+      closeDeputeModal();
+      openCheckerActionModal("reverse", employee, row_name);
+    };
+  }
+  if ($("dm-extend")) {
+    $("dm-extend").style.display = showCheckerActiveBtns ? "inline-flex" : "none";
+    $("dm-extend").onclick = () => {
+      if (!dmEditContext) return;
+      const { employee, row_name } = dmEditContext;
+      closeDeputeModal();
+      openCheckerActionModal("extend", employee, row_name);
+    };
+  }
+  if (deputeModal) {
+    deputeModal.querySelectorAll("input, select, textarea").forEach(el => {
+      if (el.id !== "dm-close") el.disabled = isReadOnly;
+    });
+  }
   $("dm-user-id").value = userId || (editItem && editItem.employee) || "";
   $("dm-user-display").value = userId ? `${userName} (${userId})` : userName;
   const baseSol = String(currentSol || cur || "").trim();
@@ -2714,8 +2744,16 @@ document.addEventListener("click", (e) => {
 function closeDeputeModal() {
   dmEditContext = null;
   if (dmBranchDropdown) dmBranchDropdown.style.display = "none";
-  if ($("dm-submit")) $("dm-submit").textContent = "Submit to Checker";
+  if ($("dm-submit")) {
+    $("dm-submit").textContent = "Submit to Checker";
+    $("dm-submit").style.display = "inline-flex";
+  }
   if ($("dm-delete")) $("dm-delete").style.display = "none";
+  if ($("dm-reverse")) $("dm-reverse").style.display = "none";
+  if ($("dm-extend")) $("dm-extend").style.display = "none";
+  if (deputeModal) {
+    deputeModal.querySelectorAll("input, select, textarea").forEach(el => { el.disabled = false; });
+  }
   if ($("dm-user-role-badge")) $("dm-user-role-badge").style.display = "none";
   if ($("dm-edit-status-badge")) $("dm-edit-status-badge").style.display = "none";
   setNewRoleDropdownOpen(false);
@@ -3232,6 +3270,17 @@ function editPendingItem(employee, rowName) {
   openDeputeModal(finUid, item.employee_name || item.employee, item.current_sol_id, item.old_role_id || item.user_role || "", mode, true, item);
 }
 
+function viewActiveItem(employee, rowName) {
+  const list = (PENDING_CACHE && PENDING_CACHE.active_deputations) || [];
+  const item = list.find(x => x.employee === employee && x.row_name === rowName);
+  if (!item) return;
+  const act = item.action_type || "Deputation";
+  const mode = act === "Deputation & Role Update" ? "both" : (act.includes("Role") || act.includes("Work Class") ? "role" : "deputation");
+  const uObj = ALL_USERS.find(x => x.emp_id === item.employee) || {};
+  const finUid = uObj.user_id || (!String(item.user_id || "").includes("@") ? item.user_id : "") || item.employee;
+  openDeputeModal(finUid, item.employee_name || item.employee, item.current_sol_id, item.old_role_id || item.user_role || "", mode, true, { ...item, _readOnly: true });
+}
+
 function deletePendingItem(employee, rowName) {
   openCheckerActionModal("delete", employee, rowName);
 }
@@ -3276,12 +3325,14 @@ function renderPendingList() {
     const isMakerEditable = isMakerPendingEditable(item, isActiveTab);
     const actionsHtml = isMakerEditable ? "" : getCheckerActionButtons(item, isActiveTab, "drawer");
     const prettyModHtml = getPrettyModifiedBadgeHtml(item);
-    const cardClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
+    const cardClickAttrs = isMakerEditable
+      ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"`
+      : (isActiveTab ? ` onclick="viewActiveItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to view request details"` : "");
     const actorLinesHtml = buildActorLinesHtml(item, isActiveTab, "drawer");
     const autoRevLineHtml = getActiveAutoReverseLineHtml(item, isActiveTab);
 
     return `
-    <div class="u${isMakerEditable ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
+    <div class="u${(isMakerEditable || isActiveTab) ? " clickable" : ""}" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;"${cardClickAttrs}>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
           <span style="font-size:12.5px;font-weight:700;color:var(--ink);margin-right:4px;">(${escapeHtml(item.employee)})</span>
@@ -3734,7 +3785,7 @@ async function openHistoryModal(userId, userName, focusRowName = "") {
       const statusLabel = item.is_reversed
         ? (isAutoRev ? "Auto-Reversed (Expired)" : "Reversed")
         : item.status;
-      if (item.status === "Active" || item.status === "Approved") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
+      if (item.status === "Active") { statusColor = "#15803d"; statusBg = "#dcfce7"; }
       else if (item.status === "Pending Checker Approval") { statusColor = "#b45309"; statusBg = "#fef3c7"; }
       else if (item.status === "Rejected") { statusColor = "#b91c1c"; statusBg = "#fee2e2"; }
       else if (item.status === "Expired" || item.is_reversed) { statusColor = "#b45309"; statusBg = "#fef3c7"; }
@@ -3963,7 +4014,9 @@ addEventListener("keydown", e => {
       const trackerRowHtml = isDep
         ? `<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">${depFlowHtml}${prettyModHtml}</div>`
         : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;">${subBranchLine}${showPrettyOnRole ? "" : prettyModHtml}</div>`;
-      const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"` : "";
+      const rowClickAttrs = isMakerEditable
+        ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"`
+        : (isActive ? ` onclick="viewActiveItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')"` : "");
 
       return `
       <div class="m-row${isMakerEditable ? " clickable" : ""}"${rowClickAttrs}>
@@ -4492,7 +4545,9 @@ addEventListener("keydown", e => {
     const autoRevLineHtml = getActiveAutoReverseLineHtml(item, isActive);
     const remDaysBadge = getRemainingReverseDaysBadgeHtml(item, isDep, isActive);
     const topDateLine = (isDep || (item.from_date && item.to_date)) ? `<div class="wr-meta" style="margin-top:4px;margin-bottom:4px;align-items:center;"><span style="display:inline-flex;align-items:center;flex-wrap:wrap;font-weight:600;color:#374151;">${escapeHtml(formatShortDate(item.from_date))} → ${escapeHtml(formatShortDate(item.to_date))}${remDaysBadge}</span></div>` : "";
-    const rowClickAttrs = isMakerEditable ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"` : "";
+    const rowClickAttrs = isMakerEditable
+      ? ` onclick="editPendingItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to edit or delete request"`
+      : (isActive ? ` onclick="viewActiveItem('${escapeHtml(item.employee)}','${escapeHtml(item.row_name)}')" title="Click to view request details"` : "");
 
     const showPrettyOnRole = !isDep && roleInfo.hasChange;
     const roleLineHtml = roleInfo.hasChange

@@ -1412,7 +1412,7 @@ def approve_finuser_item(employee, row_name, remarks):
     row.checker_id = frappe.session.user
     row.checker_datetime = frappe.utils.now_datetime()
     row.checker_remarks = remarks
-    row.status = "Active" if (row.action_type in DEPUTATION_ACTIONS or (row.action_type in ROLE_WORKCLASS_ACTIONS and row.to_date)) else "Approved"
+    row.status = "Active"
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
     if row.action_type in DEPUTATION_ACTIONS:
@@ -1595,6 +1595,7 @@ def extend_deputation_item(employee, row_name, new_to_date, remarks):
 
     clean_remarks = str(remarks).strip()
     row.to_date = new_to
+    row.extended_date = new_to
     if not row.checker_id:
         row.checker_id = frappe.session.user
         row.checker_datetime = frappe.utils.now_datetime()
@@ -1646,7 +1647,7 @@ def _get_employee_by_user_id(user_id):
         emp = frappe.db.get_value("Employee", {"name": digits}, "name")
         if emp:
             return emp
-        emp = frappe.db.get_value("Employee", {"user_id": ["like", f"%{digits}@%"]}, "name")
+        emp = frappe.db.get_value("Employee", {"user_id": ["like", f"{digits}@%"]}, "name")
         if emp:
             return emp
 
