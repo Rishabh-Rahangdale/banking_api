@@ -165,6 +165,14 @@ def fetch_linked_commission_payments(cr_doc, validate_eligibility=True):
 
     payments = [frappe.get_doc("Commission Payment", name)
                 for name in payment_names]
+    payments = [cp for cp in payments if cp.payment_status != "Hold"]
+
+    if not payments:
+        frappe.throw(
+            _(
+                "No eligible Commission Payment records found for Commission Request {0} "
+                "with Commission Creation Date {1}.").format(cr_doc.name, cr_doc.commission_date)
+        )
 
     if validate_eligibility:
         ELIGIBLE_PAYMENT_STATUSES = ("Pending", "Due", "Failed")
