@@ -41,6 +41,11 @@ frappe.ui.form.on("Commission", {
     refresh(frm) {
         if (frm.is_new()) return;
 
+        const items = frm.doc.commission_items || [];
+        if (items.some((row) => row.status === "Paid" && row.paid_on)) {
+            frm.disable_form();
+        }
+
         frm.add_custom_button(__("Calculate Commission"), function () {
             if (!frm.doc.scheme_code) {
                 frappe.msgprint(__("Scheme Code is required."));

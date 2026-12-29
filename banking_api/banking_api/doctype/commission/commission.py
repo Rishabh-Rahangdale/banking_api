@@ -21,7 +21,40 @@ from dateutil.relativedelta import relativedelta
 
 
 class Commission(Document):
-    pass
+    def validate(self):
+        self._prevent_edit_after_paid()
+
+    def before_update_after_submit(self):
+        self._prevent_edit_after_paid()
+
+    def _prevent_edit_after_paid(self):
+        previous_doc = self.get_doc_before_save()
+        if not previous_doc:
+            return
+
+        prev_items = previous_doc.get("commission_items") or []
+        if not any(row.status == "Paid" and row.paid_on for row in prev_items):
+            return
+
+        ignored = {"modified", "modified_by", "idx", "commission_items"}
+        for df in self.meta.fields:
+            if df.fieldname in ignored or df.fieldtype in ("Table", "Section Break", "Column Break", "Tab Break", "HTML", "Button"):
+                continue
+            if self.get(df.fieldname) != previous_doc.get(df.fieldname):
+                frappe.throw(_("Commission is locked after a payment is Paid. No details can be changed."))
+
+        curr_items = self.get("commission_items") or []
+        if len(curr_items) != len(prev_items):
+            frappe.throw(_("Commission is locked after a payment is Paid. Rows cannot be added or removed."))
+
+        for prev_row, curr_row in zip(prev_items, curr_items):
+            was_paid = prev_row.status == "Paid" and prev_row.paid_on
+            allowed = set() if was_paid else {"status", "paid_on"}
+            for df in curr_row.meta.fields:
+                if df.fieldname in ("modified", "modified_by", "idx") or df.fieldtype in ("Section Break", "Column Break", "Tab Break", "HTML", "Button"):
+                    continue
+                if df.fieldname not in allowed and curr_row.get(df.fieldname) != prev_row.get(df.fieldname):
+                    frappe.throw(_("Commission is locked after a payment is Paid. Only unpaid rows' status and paid_on can be updated."))
 
 
 def db_connection():
