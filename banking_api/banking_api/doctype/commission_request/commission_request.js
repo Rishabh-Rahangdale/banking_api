@@ -12,6 +12,7 @@ frappe.ui.form.on("Commission Request", {
     refresh(frm) {
         set_user_descriptions(frm);
         render_sje_controls(frm);
+        lock_completed_request(frm);
     },
 
     maker_user_id(frm) {
@@ -154,6 +155,31 @@ function set_user_descriptions(frm) {
                     "description",
                     full_name
                 );
+            }
+        });
+    }
+}
+
+function lock_completed_request(frm) {
+    if (frm.is_new()) return;
+    if (frm.doc.workflow_state === "Approved" && frm.doc.execution_status === "Completed") {
+        frm.disable_save();
+        (frm.meta.fields || []).forEach((df) => {
+            if (df.fieldname) {
+                frm.set_df_property(df.fieldname, "read_only", 1);
+            }
+        });
+        Object.keys(frm.fields_dict || {}).forEach((fieldname) => {
+            const field = frm.fields_dict[fieldname];
+            if (field && field.grid) {
+                field.grid.cannot_add_rows = true;
+                field.grid.cannot_delete_rows = true;
+                (field.grid.docfields || []).forEach((df) => {
+                    if (df.fieldname) {
+                        field.grid.update_docfield_property(df.fieldname, "read_only", 1);
+                    }
+                });
+                field.grid.refresh();
             }
         });
     }

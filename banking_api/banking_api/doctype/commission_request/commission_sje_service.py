@@ -1185,21 +1185,22 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 # Update Commission Payment status and tracking fields for this SJE's payments only
                 for cp in batch_cps:
                     cp_doc = frappe.get_doc("Commission Payment", cp.name)
-                    cp_doc.payment_status = "Paid"
-                    cp_doc.payment_initiated_on = sje2_doc.creation or now_datetime()
-                    cp_doc.paid_on = now_datetime()
-                    cp_doc.transaction_id = res.get("transaction_id", "")
-                    cp_doc.retry_count = cint(sje2_doc.get("retry_count") or 0)
-                    cp_doc.gl_distribution_transaction_id = stage1_trn_ids[0] if stage1_trn_ids else ""
-                    cp_doc.gl_distribution_sje = existing_stage1[0]["name"] if existing_stage1 else ""
-                    cp_doc.agent_payment_sje = sje2_doc.name
-                    cp_doc.cp_sje_reference = sje2_doc.name
-                    cp_doc.cp_commission_request_reference = cr_doc.name
-                    if cp_doc.docstatus == 0:
-                        cp_doc.save(ignore_permissions=True)
-                        cp_doc.submit()
-                    else:
-                        cp_doc.save(ignore_permissions=True)
+                    if not (cp_doc.docstatus == 1 and cp_doc.payment_status == "Paid"):
+                        cp_doc.payment_status = "Paid"
+                        cp_doc.payment_initiated_on = sje2_doc.creation or now_datetime()
+                        cp_doc.paid_on = cp_doc.paid_on or sje2_doc.completed_on or now_datetime()
+                        cp_doc.transaction_id = res.get("transaction_id", "")
+                        cp_doc.retry_count = cint(sje2_doc.get("retry_count") or 0)
+                        cp_doc.gl_distribution_transaction_id = stage1_trn_ids[0] if stage1_trn_ids else ""
+                        cp_doc.gl_distribution_sje = existing_stage1[0]["name"] if existing_stage1 else ""
+                        cp_doc.agent_payment_sje = sje2_doc.name
+                        cp_doc.cp_sje_reference = sje2_doc.name
+                        cp_doc.cp_commission_request_reference = cr_doc.name
+                        if cp_doc.docstatus == 0:
+                            cp_doc.save(ignore_permissions=True)
+                            cp_doc.submit()
+                        else:
+                            cp_doc.save(ignore_permissions=True)
 
                     linked_commissions = frappe.get_all(
                         "Commission Item",
@@ -1212,7 +1213,7 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                         for item in comm_doc.get("commission_items") or []:
                             if item.payment_reference == cp_doc.name:
                                 item.status = "Paid"
-                                item.paid_on = cp_doc.paid_on
+                                item.paid_on = item.paid_on or cp_doc.paid_on
                         if comm_doc.docstatus == 0:
                             comm_doc.save(ignore_permissions=True)
                             comm_doc.submit()

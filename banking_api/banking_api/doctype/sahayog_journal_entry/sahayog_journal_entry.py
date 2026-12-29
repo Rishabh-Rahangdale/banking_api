@@ -22,11 +22,46 @@ from banking_api.banking_api.finacle_xfer_service import (
 )
 
 
+def _is_sje_succeeded(doc):
+    if not doc or not doc.commission_request:
+        return False
+    if doc.transaction_status != "Success":
+        return False
+    if doc.finacle_status != "Success":
+        return False
+    if not doc.finacle_transaction_id:
+        return False
+    if not cint(doc.execution_completed):
+        return False
+    if not doc.completed_on:
+        return False
+
+    return any(
+        row.execution_status == "Success"
+        and row.finacle_transaction_id
+        and row.response_code == "SUCCESS"
+        and row.response_datetime
+        and row.finacle_transaction_id == doc.finacle_transaction_id
+        for row in (doc.execution_logs or [])
+    )
+
+
 class SahayogJournalEntry(Document):
     def validate(self):
+        self._prevent_edit_after_success()
         self.validate_source_reference()
         self.validate_and_calculate_totals()
         self.validate_api_batches()
+
+    def before_update_after_submit(self):
+        self._prevent_edit_after_success()
+
+    def _prevent_edit_after_success(self):
+        previous_doc = self.get_doc_before_save()
+        if previous_doc and _is_sje_succeeded(previous_doc):
+            frappe.throw(
+                _("This Sahayog Journal Entry has already succeeded and is locked. No details can be changed.")
+            )
 
     def validate_source_reference(self):
         if self.transaction_type in ("GL Distribution", "SOL Agent Payment") and not self.commission_request:

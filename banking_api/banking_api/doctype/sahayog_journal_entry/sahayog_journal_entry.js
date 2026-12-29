@@ -5,6 +5,8 @@ frappe.ui.form.on("Sahayog Journal Entry", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 
+		lock_succeeded_sje(frm);
+
 		const canReconcile =
 			frappe.user_roles.includes("System Manager") ||
 			frappe.user_roles.includes("Commission Request Checker") ||
@@ -64,3 +66,46 @@ frappe.ui.form.on("Sahayog Journal Entry", {
 		}
 	},
 });
+
+function is_sje_succeeded(doc) {
+	if (!doc || !doc.commission_request) return false;
+	if (doc.transaction_status !== "Success") return false;
+	if (doc.finacle_status !== "Success") return false;
+	if (!doc.finacle_transaction_id) return false;
+	if (!cint(doc.execution_completed)) return false;
+	if (!doc.completed_on) return false;
+
+	const logs = doc.execution_logs || [];
+	return logs.some(
+		(row) =>
+			row.execution_status === "Success" &&
+			row.finacle_transaction_id &&
+			row.response_code === "SUCCESS" &&
+			row.response_datetime &&
+			row.finacle_transaction_id === doc.finacle_transaction_id
+	);
+}
+
+function lock_succeeded_sje(frm) {
+	if (!is_sje_succeeded(frm.doc)) return;
+
+	frm.disable_save();
+	(frm.meta.fields || []).forEach((df) => {
+		if (df.fieldname) {
+			frm.set_df_property(df.fieldname, "read_only", 1);
+		}
+	});
+	Object.keys(frm.fields_dict || {}).forEach((fieldname) => {
+		const field = frm.fields_dict[fieldname];
+		if (field && field.grid) {
+			field.grid.cannot_add_rows = true;
+			field.grid.cannot_delete_rows = true;
+			(field.grid.docfields || []).forEach((df) => {
+				if (df.fieldname) {
+					field.grid.update_docfield_property(df.fieldname, "read_only", 1);
+				}
+			});
+			field.grid.refresh();
+		}
+	});
+}

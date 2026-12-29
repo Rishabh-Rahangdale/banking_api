@@ -8,6 +8,24 @@ from frappe.model.document import Document
 
 class CommissionRequest(Document):
 
+    def validate(self):
+        self._prevent_edit_after_completion()
+
+    def before_update_after_submit(self):
+        self._prevent_edit_after_completion()
+
+    def _prevent_edit_after_completion(self):
+        previous_doc = self.get_doc_before_save()
+        if (
+            previous_doc
+            and previous_doc.workflow_state == "Approved"
+            and previous_doc.execution_status == "Completed"
+        ):
+            frappe.throw(
+                "This Commission Request is Approved and SJE execution is Completed. "
+                "No details can be changed."
+            )
+
     def on_update(self):
 
         # Get previous document state
