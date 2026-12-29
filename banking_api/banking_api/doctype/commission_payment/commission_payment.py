@@ -1712,3 +1712,194 @@ def verify_commission_payment_accounts():
         conn.close()
 
     return {"checked": checked, "held": held}
+
+
+@frappe.whitelist()
+def download_commission_hold_template():
+    import os
+
+    file_path = frappe.get_app_path(
+        "banking_api",
+        "banking_api",
+        "doctype",
+        "commission_payment",
+        "commission_hold_excel.xlsx",
+    )
+    if not os.path.exists(file_path):
+        frappe.throw(_("Template file commission_hold_excel.xlsx not found."))
+
+    with open(file_path, "rb") as f:
+        frappe.local.response.filename = "commission_hold_excel.xlsx"
+        frappe.local.response.filecontent = f.read()
+        frappe.local.response.type = "download"
+
+
+@frappe.whitelist()
+def bulk_hold_commission_payments(file_url):
+    import re
+    from datetime import datetime
+    import openpyxl
+    from frappe.utils.file_manager import get_file_path
+
+    if not file_url:
+        frappe.throw(_("Please upload an Excel file."))
+
+    file_path = get_file_path(file_url)
+    wb = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
+    ws = wb.active
+
+    expected_headers = [
+        "Agent Code",
+        "Commission Creation Date",
+        "Payment Type",
+        "Payment Year",
+        "Payment Status",
+    ]
+
+    rows_iter = ws.iter_rows(values_only=True)
+    first_row = next(rows_iter, None)
+    if not first_row or [str(c).strip() if c is not None else "" for c in first_row[:5]] != expected_headers:
+        wb.close()
+        frappe.throw(
+            _("Invalid Excel headers. Expected exact order: {0}").format(
+                ", ".join(expected_headers)
+            )
+        )
+
+    parsed_rows = []
+    for row_idx, row in enumerate(rows_iter, start=2):
+        if not row or all(c is None or str(c).strip() == "" for c in row[:5]):
+            continue
+
+        agent_code = str(row[0]).strip() if row[0] is not None else ""
+        raw_date = row[1]
+        payment_type = str(row[2]).strip() if row[2] is not None else ""
+        raw_year = row[3]
+        payment_status = str(row[4]).strip() if row[4] is not None else ""
+
+        if not agent_code:
+            wb.close()
+            frappe.throw(_("Row {0}: Agent Code is required.").format(row_idx))
+
+        if isinstance(raw_date, datetime):
+            comm_date = raw_date.strftime("%Y-%m-%d")
+        else:
+            date_str = str(raw_date).strip() if raw_date is not None else ""
+            if not re.match(r"^\d{2}-\d{2}-\d{4}$", date_str):
+                wb.close()
+                frappe.throw(
+                    _("Row {0}: Commission Creation Date must be in dd-mm-yyyy format (e.g. 01-12-2026).").format(row_idx)
+                )
+            try:
+                comm_date = datetime.strptime(date_str, "%d-%m-%Y").strftime("%Y-%m-%d")
+            except ValueError:
+                wb.close()
+                frappe.throw(_("Row {0}: Invalid Commission Creation Date '{1}'.").format(row_idx, date_str))
+
+        if payment_type not in ("Normal", "Deferred"):
+            wb.close()
+            frappe.throw(_("Row {0}: Payment Type must be Normal or Deferred.").format(row_idx))
+
+        year_str = str(int(raw_year)) if isinstance(raw_year, (int, float)) and raw_year == int(raw_year) else (str(raw_year).strip() if raw_year is not None else "")
+        if not re.match(r"^[1-9]$", year_str):
+            wb.close()
+            frappe.throw(_("Row {0}: Payment Year must be a single digit from 1 to 9.").format(row_idx))
+
+        if payment_status != "Hold":
+            wb.close()
+            frappe.throw(_("Row {0}: Payment Status must be Hold.").format(row_idx))
+
+        parsed_rows.append((row_idx, agent_code, comm_date, payment_type, int(year_str)))
+
+    wb.close()
+
+    if not parsed_rows:
+        frappe.throw(_("No data rows found in the uploaded Excel file."))
+
+    agent_codes = list({r[1] for r in parsed_rows})
+    comm_dates = list({r[2] for r in parsed_rows})
+
+    candidates = frappe.get_all(
+        "Commission Payment",
+        filters={
+            "agent_code": ["in", agent_codes],
+            "commission_creation_date": ["in", comm_dates],
+            "payment_type": ["in", ["Normal", "Deferred"]],
+            "docstatus": ["<", 2],
+        },
+        fields=[
+            "name",
+            "agent_code",
+            "commission_creation_date",
+            "payment_type",
+            "payment_year",
+            "payment_status",
+            "transaction_id",
+            "gl_distribution_transaction_id",
+            "gl_distribution_sje",
+            "agent_payment_sje",
+            "payment_initiated_on",
+            "paid_on",
+            "cp_sje_reference",
+            "cp_commission_request_reference",
+        ],
+    )
+
+    paid_tracking_fields = (
+        "transaction_id",
+        "gl_distribution_transaction_id",
+        "gl_distribution_sje",
+        "agent_payment_sje",
+        "payment_initiated_on",
+        "paid_on",
+        "cp_sje_reference",
+        "cp_commission_request_reference",
+    )
+
+    lookup = {}
+    for c in candidates:
+        key = (
+            str(c.agent_code).strip(),
+            str(c.commission_creation_date),
+            str(c.payment_type).strip(),
+            int(c.payment_year or 0),
+        )
+        lookup.setdefault(key, []).append(c)
+
+    to_update = set()
+    not_found_rows = []
+    skipped_paid_rows = []
+    for row_idx, agent_code, comm_date, payment_type, payment_year in parsed_rows:
+        matched_docs = lookup.get((agent_code, comm_date, payment_type, payment_year))
+        if not matched_docs:
+            not_found_rows.append(row_idx)
+            continue
+
+        for doc in matched_docs:
+            is_paid_with_details = doc.payment_status == "Paid" and any(
+                doc.get(f) for f in paid_tracking_fields
+            )
+            if is_paid_with_details:
+                skipped_paid_rows.append(row_idx)
+            else:
+                to_update.add(doc.name)
+
+    if to_update:
+        frappe.db.sql(
+            """
+            UPDATE `tabCommission Payment`
+            SET payment_status = 'Hold', modified = NOW(), modified_by = %s
+            WHERE name IN %s
+            """,
+            (frappe.session.user, tuple(to_update)),
+        )
+        frappe.db.commit()
+
+    return {
+        "total_rows": len(parsed_rows),
+        "updated_count": len(to_update),
+        "not_found_count": len(not_found_rows),
+        "not_found_rows": not_found_rows,
+        "skipped_paid_count": len(skipped_paid_rows),
+        "skipped_paid_rows": skipped_paid_rows,
+    }
