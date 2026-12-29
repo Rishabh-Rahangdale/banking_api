@@ -7468,15 +7468,15 @@ def _create_missing_deferred_payments_optimized():
 #         }
 
 #     payment_results = []
-    deferred_grouped_by_agent, _ = (
-        _get_agent_group_wise_commission_details(
-            agent_code=commission_doc.agent_code,
-            only_deferred=True,
-        )
-    )
-    deferred_group_rows = deferred_grouped_by_agent.get(
-        _safe_str(commission_doc.agent_code), []
-    )
+    # deferred_grouped_by_agent, _ = (
+    #     _get_agent_group_wise_commission_details(
+    #         agent_code=commission_doc.agent_code,
+    #         only_deferred=True,
+    #     )
+    # )
+    # deferred_group_rows = deferred_grouped_by_agent.get(
+    #     _safe_str(commission_doc.agent_code), []
+    # )
 
 #     for deferred_row in commission_doc.deferred_commission_details:
 #         payment_year = int(deferred_row.year_no or 0)
