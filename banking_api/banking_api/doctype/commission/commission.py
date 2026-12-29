@@ -7670,6 +7670,9 @@ def _create_deferred_payment_records(commission_doc):
             "agent_saving_account": (
                 commission_doc.agent_saving_account
             ),
+            "agent_security_account": (
+                commission_doc.agent_security_account
+            ),
             "sol_id": _safe_str(
                 commission_doc.sol_id
             ),
