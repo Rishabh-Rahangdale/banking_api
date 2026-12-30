@@ -7,6 +7,7 @@
  "field_order": [
   "section_break_h1wp",
   "commission_date",
+  "due_date",
   "amended_from",
   "maker_user_id",
   "checker_user_id",
@@ -84,13 +85,20 @@
    "fieldtype": "Table",
    "label": "Sahayog Journal Entries",
    "options": "Commission Request SJE Detail"
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Due Date ",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-10 14:04:31.426070",
+ "modified": "2026-12-30 16:11:42.302181",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Request",
