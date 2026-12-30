@@ -14,7 +14,7 @@ import frappe
 import requests
 import xmltodict
 from frappe import _
-from frappe.utils import cint, flt, now_datetime, nowdate
+from frappe.utils import cint, flt, getdate, now_datetime, nowdate
 
 from banking_api.banking_api.finacle_xfer_service import (
     MAX_FINACLE_ENTRIES,
@@ -42,6 +42,22 @@ def get_commission_sje_max_entries():
     if stage2_max <= 0:
         frappe.throw(_("Please set Max Stage 2 SJE Entries in Commission Settings."))
     return stage1_max, stage2_max
+
+
+def get_commission_particular_settings():
+    """Read Stage 1 and Stage 2 particular prefixes from Commission Settings."""
+    settings = frappe.get_single("Commission Settings")
+    return {
+        "stage1_product_gl_debit_particular": (settings.get("stage1_product_gl_debit_particular") or "Comm GL Dist").strip(),
+        "stage2_payable_gl_debit_particular": (settings.get("stage2_payable_gl_debit_particular") or "Agent Payment Dist").strip(),
+        "stage2_agent_security_credit_particular": (settings.get("stage2_agent_security_credit_particular") or "Agent Security").strip(),
+        "stage2_agent_saving_credit_particular": (settings.get("stage2_agent_saving_credit_particular") or "Agent Saving").strip(),
+    }
+
+
+def _get_commission_month(value_date):
+    """Return full month name and 4-digit year (e.g., December 2026) for the given commission value_date."""
+    return getdate(value_date or nowdate()).strftime("%B %Y")
 
 
 def _validate_account_number(account_number, label):
@@ -405,6 +421,10 @@ def plan_stage1_entries(payments, gl_mappings, value_date):
 
     # Build sorted, aggregated debit entries
     debit_items = []
+    particular_settings = get_commission_particular_settings()
+    commission_month = _get_commission_month(value_date)
+    s1_debit_prefix = particular_settings["stage1_product_gl_debit_particular"]
+
     for (sol, grp, pgl, acct), amt in sorted(debit_agg.items(), key=lambda x: x[0][3]):
         if amt > Decimal("0.00"):
             debit_items.append(
@@ -416,7 +436,7 @@ def plan_stage1_entries(payments, gl_mappings, value_date):
                     # "amount": float(amt),
                     "amount": amt,
                     "sol_id": sol,
-                    "particular": f"Comm GL Dist {sol} {grp}",
+                    "particular": f"{s1_debit_prefix} {sol} {grp}".strip(),
                     "value_date": value_date,
                 }
             )
@@ -477,7 +497,7 @@ def plan_stage1_entries(payments, gl_mappings, value_date):
                         "transaction_type": "Credit",
                         # "amount": float(amt),
                         "amount": amt,
-                        "particular": gl_mappings[gl_key]["particular"],
+                        "particular": f"{gl_mappings[gl_key]['particular']} {commission_month}".strip(),
                         "value_date": value_date,
                         "api_batch_number": batch_idx,
                     }
@@ -511,6 +531,7 @@ def plan_stage1_batches(
     """
     stage1_plan = plan_stage1_entries(payments, gl_mappings, value_date)
     all_entries = stage1_plan["entries"]
+    commission_month = _get_commission_month(value_date)
 
     debit_items = []
     total_tds = Decimal("0.00")
@@ -585,7 +606,7 @@ def plan_stage1_batches(
                         "account_category": category,
                         "transaction_type": "Credit",
                         "amount": float(amt),
-                        "particular": gl_mappings[gl_key]["particular"],
+                        "particular": f"{gl_mappings[gl_key]['particular']} {commission_month}".strip(),
                         "value_date": value_date,
                         "api_batch_number": 1,
                     }
@@ -674,6 +695,12 @@ def plan_stage2_batches(
         # Payable GL Debit = Total Net Pay + Total Security Deposit
         payable_gl_debit = total_netpay + total_security
 
+        particular_settings = get_commission_particular_settings()
+        commission_month = _get_commission_month(value_date)
+        s2_debit_particular = f"{particular_settings['stage2_payable_gl_debit_particular']} {commission_month}".strip()
+        s2_saving_particular = f"{particular_settings['stage2_agent_saving_credit_particular']} {commission_month}".strip()
+        s2_security_particular = f"{particular_settings['stage2_agent_security_credit_particular']} {commission_month}".strip()
+
         # Build the debit entry for Payable GL
         debit_entry = {
             "account_number": gl_mappings["Payable GL"]["account_number"],
@@ -683,7 +710,7 @@ def plan_stage2_batches(
             "amount": float(payable_gl_debit),
             "sol_from": sol_from,
             "sol_to": sol_to,
-            "particular": f"Agent Payment Dist {sol_from}-{sol_to}",
+            "particular": s2_debit_particular,
             "value_date": value_date,
         }
 
@@ -714,7 +741,7 @@ def plan_stage2_batches(
                             "transaction_type": "Credit",
                             "amount": float(netpay),
                             "sol_id": cp.sol_id,
-                            "particular": f"Agent Saving {cp.agent_code or ''}",
+                            "particular": s2_saving_particular,
                             "remarks": cp.name,
                             "value_date": value_date,
                         }
@@ -731,7 +758,7 @@ def plan_stage2_batches(
                             "transaction_type": "Credit",
                             "amount": float(security),
                             "sol_id": cp.sol_id,
-                            "particular": f"Agent Security {cp.agent_code or ''}",
+                            "particular": s2_security_particular,
                             "remarks": cp.name,
                             "value_date": value_date,
                         }
@@ -809,7 +836,7 @@ def plan_stage2_batches(
                     "amount": float(sub_payable_gl_debit),
                     "sol_from": sol_from,
                     "sol_to": sol_to,
-                    "particular": f"Agent Payment Dist {sol_from}-{sub_idx}of{len(sub_payment_groups)}-{sol_to}",
+                    "particular": s2_debit_particular,
                     "value_date": value_date,
                 }
 
@@ -838,7 +865,7 @@ def plan_stage2_batches(
                                     "transaction_type": "Credit",
                                     "amount": float(netpay),
                                     "sol_id": cp.sol_id,
-                                    "particular": f"Agent Saving {cp.agent_code or ''}",
+                                    "particular": s2_saving_particular,
                                     "remarks": cp.name,
                                     "value_date": value_date,
                                 }
@@ -856,7 +883,7 @@ def plan_stage2_batches(
                                     "transaction_type": "Credit",
                                     "amount": float(security),
                                     "sol_id": cp.sol_id,
-                                    "particular": f"Agent Security {cp.agent_code or ''}",
+                                    "particular": s2_security_particular,
                                     "remarks": cp.name,
                                     "value_date": value_date,
                                 }
