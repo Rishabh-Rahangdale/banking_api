@@ -433,7 +433,7 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <span class="ws-item-lbl">Users</span>
       <span id="ws-usr-badge" class="ws-badge">0</span>
     </button>
-    {% if branches and branches|length > 1 %}
+    {% if branches and branches|length >= 1 %}
     <button class="ws-item" data-wnav="branches">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
       <span class="ws-item-lbl">Branches</span>
@@ -1347,6 +1347,17 @@ function switchView(tab) {
     $("srt").style.display = "inline-block";
     $("grp").style.display = "inline-flex";
     $("q").placeholder = "Search by SOL ID or branch name...";
+    if (typeof BRANCHES !== "undefined" && Array.isArray(BRANCHES)) {
+      if (BRANCHES.length === 1) {
+        open(BRANCHES[0].code);
+      } else if (BRANCHES.length > 1 && !cur) {
+        ov.classList.add("on");
+        document.body.classList.add("dr");
+        if ($("pt")) $("pt").textContent = "Select Branch";
+        if ($("ps")) $("ps").textContent = "Please select a branch";
+        if ($("list")) $("list").innerHTML = '<div class="none">Please select a branch</div>';
+      }
+    }
   } else {
     $("tab-branches").classList.remove("on");
     $("tab-users").classList.add("on");
@@ -2031,18 +2042,6 @@ const closeBranchDrawer = () => {
 };
 
 $("x").onclick = closeBranchDrawer;
-
-// Close branch drawer when clicking outside
-document.addEventListener("pointerdown", e => {
-  if (ov && ov.classList.contains("on")) {
-    const isInsideDrawer = e.composedPath ? e.composedPath().includes(ov) : ov.contains(e.target);
-    const isBranchBtn = e.target.closest && e.target.closest(".cap");
-    const isActionMenu = e.target.closest && e.target.closest("#action-menu");
-    if (!isInsideDrawer && !isBranchBtn && !isActionMenu) {
-      closeBranchDrawer();
-    }
-  }
-});
 
 // Branch switcher dropdown change handler for BM/BOM
 if ($("branch-switcher")) {
