@@ -2787,7 +2787,7 @@ def _create_normal_agent_payment_if_missing(
         frappe.throw(_("Agent Code is required"))
 
     agent_code = str(agent_code).strip()
-    due_date = due_date or frappe.utils.today()
+    due_date = due_date or add_to_date(getdate().replace(day=1), months=1, as_string=True)
 
     if deferred_product_codes is None:
         deferred_product_codes = _get_deferred_product_codes()
@@ -3281,7 +3281,7 @@ def _link_commission_items_to_payment(
     if not agent_code:
         return
 
-    due_date = due_date or frappe.utils.today()
+    due_date = due_date or add_to_date(getdate().replace(day=1), months=1, as_string=True)
     dt = frappe.utils.getdate(due_date)
 
     frappe.db.sql(
