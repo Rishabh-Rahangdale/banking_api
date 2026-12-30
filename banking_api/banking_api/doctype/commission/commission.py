@@ -8743,9 +8743,9 @@ def update_all_commission_payment_accounts():
 
 
 def update_sje_child_account_number():
-    doc_name = "SJE-2026-01741"
-    old_account_number = "100114305002471"
-    new_account_number = "100114305059226"
+    doc_name = "SJE-2026-01926"
+    old_account_number = "125901750010003"
+    new_account_number = "100101750010003"
 
     print("\n" + "=" * 80)
     print("SAHAYOG JOURNAL ENTRY ACCOUNT NUMBER UPDATE")
@@ -9045,16 +9045,17 @@ def delete_invalid_commissions_directly():
 
     # SOL IDs to PRESERVE (add one, three, four, or more)
     preserve_sol_ids = [
-    "1001",
-    "1002",
-    "1003",
-    "1004",
-    "1005",
-    "1006",
-    "1007",
-    "1008",
-    "1009",
-    "1010",
+    # "1001",
+    # "1002",
+    # "1003",
+    # "1004",
+    # "1005",
+    # "1006",
+    # "1007",
+    # "1008",
+    # "1009",
+    # "1010",
+    "1019"
 ]
 
     preserve_sol_ids = [str(sol_id) for sol_id in preserve_sol_ids]
