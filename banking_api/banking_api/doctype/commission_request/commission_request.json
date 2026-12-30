@@ -8,13 +8,15 @@
   "section_break_h1wp",
   "commission_date",
   "due_date",
+  "execution_status",
   "amended_from",
+  "column_break_ztob",
   "maker_user_id",
   "checker_user_id",
-  "execution_status",
   "source_snapshot_hash",
   "execution_error",
   "sje_section",
+  "sje_progress",
   "sje_details"
  ],
  "fields": [
@@ -92,13 +94,21 @@
    "in_list_view": 1,
    "label": "Due Date ",
    "reqd": 1
+  },
+  {
+   "fieldname": "sje_progress",
+   "fieldtype": "HTML"
+  },
+  {
+   "fieldname": "column_break_ztob",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-30 16:11:42.302181",
+ "modified": "2026-12-30 17:25:40.637045",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Request",

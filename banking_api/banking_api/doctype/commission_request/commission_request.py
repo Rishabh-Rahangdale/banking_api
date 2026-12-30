@@ -4,12 +4,19 @@
 
 import frappe
 from frappe.model.document import Document
+from frappe.utils import add_to_date, getdate
 
 
 class CommissionRequest(Document):
 
     def validate(self):
         self._prevent_edit_after_completion()
+        if self.commission_date:
+            self.due_date = add_to_date(
+                getdate(self.commission_date).replace(day=1),
+                months=1,
+                as_string=True,
+            )
 
     def before_update_after_submit(self):
         self._prevent_edit_after_completion()
@@ -65,16 +72,40 @@ class CommissionRequest(Document):
             if not self.commission_date:
                 frappe.throw("Commission Date is required.")
 
-            if not frappe.db.exists(
-                "Commission Payment",
-                {
-                    "commission_creation_date": self.commission_date,
-                    "docstatus": ("<", 2),
-                },
-            ):
+            # if not frappe.db.exists(
+            #     "Commission Payment",
+            #     {
+            #         "commission_creation_date": self.commission_date,
+            #         "docstatus": ("<", 2),
+            #     },
+            # ):
+
+            due_date = self.due_date or add_to_date(
+                getdate(self.commission_date).replace(day=1),
+                months=1,
+                as_string=True,
+            )
+
+            payment_docs = frappe.db.sql(
+                """
+                SELECT name
+                FROM `tabCommission Payment`
+                WHERE docstatus < 2
+                  AND (
+                    (commission_creation_date = %s AND due_date = %s)
+                    OR (payment_type = 'Deferred' AND due_date = %s)
+                  )
+                """,
+                (self.commission_date, due_date, due_date),
+                as_dict=True,
+            )
+
+            if not payment_docs:
                 frappe.throw(
-                    "No Commission Payment found for Commission Date {0}.".format(
-                        self.commission_date
+                    # "No Commission Payment found for Commission Date {0}.".format(
+                    #     self.commission_date
+                    "No Commission Payment found for Commission Date {0} and Due Date {1}.".format(
+                        self.commission_date, due_date
                     )
                 )
 
@@ -93,21 +124,21 @@ class CommissionRequest(Document):
                 "maker_user_id"
             ).description = user_full_name
 
-            # Find matching Commission Payments
-            payment_docs = frappe.get_all(
-                "Commission Payment",
-                filters={
-                    "commission_creation_date": self.commission_date,
-                    "docstatus": ("<", 2),
-                },
-                fields=["name"],
-            )
+            # # Find matching Commission Payments
+            # payment_docs = frappe.get_all(
+            #     "Commission Payment",
+            #     filters={
+            #         "commission_creation_date": self.commission_date,
+            #         "docstatus": ("<", 2),
+            #     },
+            #     fields=["name"],
+            # )
 
-            if not payment_docs:
-                frappe.msgprint(
-                    "No Commission Payment found with matching commission creation date."
-                )
-                return
+            # if not payment_docs:
+            #     frappe.msgprint(
+            #         "No Commission Payment found with matching commission creation date."
+            #     )
+            #     return
 
             # Set Commission Request Reference
             for payment_doc in payment_docs:

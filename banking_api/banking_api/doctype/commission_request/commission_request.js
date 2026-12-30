@@ -12,6 +12,7 @@ frappe.ui.form.on("Commission Request", {
     refresh(frm) {
         set_user_descriptions(frm);
         render_sje_controls(frm);
+        render_sje_progress(frm);
         lock_completed_request(frm);
     },
 
@@ -21,6 +22,16 @@ frappe.ui.form.on("Commission Request", {
 
     checker_user_id(frm) {
         set_user_descriptions(frm);
+    },
+
+    commission_date(frm) {
+        if (frm.doc.commission_date) {
+            const d = frappe.datetime.str_to_obj(frm.doc.commission_date);
+            const nextMonthFirst = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+            frm.set_value("due_date", frappe.datetime.obj_to_str(nextMonthFirst));
+        } else {
+            frm.set_value("due_date", null);
+        }
     }
 });
 
@@ -182,5 +193,86 @@ function lock_completed_request(frm) {
                 field.grid.refresh();
             }
         });
+    }
+}
+
+function render_sje_progress(frm) {
+    const field = frm.get_field("sje_progress");
+    if (!field || !field.$wrapper) return;
+
+    if (frm._sje_progress_timer) {
+        clearInterval(frm._sje_progress_timer);
+        frm._sje_progress_timer = null;
+    }
+
+    if (frm.is_new()) {
+        field.$wrapper.html("");
+        return;
+    }
+
+    const load = () => {
+        frappe.call({
+            method: "frappe.client.get_list",
+            args: {
+                doctype: "Sahayog Journal Entry",
+                filters: { commission_request: frm.doc.name },
+                fields: ["name", "docstatus", "transaction_type", "transaction_status", "creation", "modified"],
+                order_by: "creation asc",
+                limit_page_length: 500
+            },
+            callback(r) {
+                const entries = (r && r.message) || [];
+                if (!entries.length) {
+                    field.$wrapper.html('<div class="text-muted small">No Sahayog Journal Entry records linked yet.</div>');
+                    return;
+                }
+
+                const css = `
+                    <style>
+                        .sje-pb-wrap { margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+                        .sje-pb-box { border: 1px solid #d1d8dd; border-radius: 8px; padding: 12px 14px; background: #fff; }
+                        .sje-pb-head { display: flex; justify-content: space-between; font-size: 16px; font-weight: 600; margin-bottom: 6px; color: #212529; }
+                        .sje-pb-track { width: 100%; height: 10px; background: #e9ecef; border-radius: 999px; overflow: hidden; }
+                        .sje-pb-fill { height: 100%; background: linear-gradient(45deg, #1a73e8 25%, #4285f4 25%, #4285f4 50%, #1a73e8 50%, #1a73e8 75%, #4285f4 75%, #4285f4); background-size: 24px 24px; animation: sje-pb-move 1s linear infinite; transition: width 0.3s ease; }
+                        .sje-pb-fill.done { background: #28a745; animation: none; }
+                        .sje-pb-fill.failed { background: #dc3545; animation: none; }
+                        @keyframes sje-pb-move { 0% { background-position: 0 0; } 100% { background-position: 24px 0; } }
+                    </style>
+                `;
+
+                const renderBar = (label, list, expectedTotal) => {
+                    const total = Math.max(expectedTotal || 0, list.length);
+                    const done = list.filter((e) => ["Success", "Completed"].includes(e.transaction_status)).length;
+                    const failed = list.filter((e) => ["Failed", "Failure"].includes(e.transaction_status)).length;
+                    const pct = total ? Math.round((done / total) * 100) : 0;
+                    const fillCls = failed ? "failed" : total && done === total ? "done" : "";
+                    return `
+                        <div class="sje-pb-box">
+                            <div class="sje-pb-head">
+                                <span>${label}</span>
+                                <span>${done} / ${total} (${pct}%)</span>
+                            </div>
+                            <div class="sje-pb-track">
+                                <div class="sje-pb-fill ${fillCls}" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                };
+
+                const sjeDetails = frm.doc.sje_details || [];
+                const expectedGl = sjeDetails.filter((d) => d.transaction_stage === "GL Distribution").length;
+                const expectedAgent = sjeDetails.filter((d) => d.transaction_stage === "SOL Agent Payment").length;
+                const glEntries = entries.filter((e) => e.transaction_type === "GL Distribution");
+                const agentEntries = entries.filter((e) => e.transaction_type === "SOL Agent Payment");
+                const html = renderBar("GL Distribution", glEntries, expectedGl) + renderBar("SOL Agent Payment", agentEntries, expectedAgent);
+
+                field.$wrapper.html(css + `<div class="sje-pb-wrap">${html}</div>`);
+            }
+        });
+    };
+
+    load();
+    if (!["Completed", "Failed"].includes(frm.doc.execution_status)) {
+        frm._sje_progress_timer = setInterval(load, 5000);
     }
 }
