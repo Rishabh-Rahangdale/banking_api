@@ -115,7 +115,7 @@
    "allow_on_submit": 1,
    "description": "Actual successful posting date",
    "fieldname": "posting_date",
-   "fieldtype": "Date",
+   "fieldtype": "Datetime",
    "label": "Posting Date"
   },
   {
@@ -350,7 +350,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-26 11:34:52.907849",
+ "modified": "2026-12-30 12:37:56.749125",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Sahayog Journal Entry",
