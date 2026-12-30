@@ -7,8 +7,12 @@
   "details_tab",
   "enable_commission_payment",
   "finacle_api_url",
-  "debit_account_number",
+  "stage1_product_gl_debit_particular",
+  "stage2_payable_gl_debit_particular",
+  "stage2_agent_security_credit_particular",
+  "stage2_agent_saving_credit_particular",
   "commission_gls",
+  "debit_account_number",
   "debit_particulars",
   "credit_particulars",
   "last_payment_run",
@@ -403,13 +407,37 @@
    "fieldtype": "Int",
    "label": "Verify Account Limit",
    "reqd": 1
+  },
+  {
+   "fieldname": "stage2_agent_security_credit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 2 Agent Security Credit Particular",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage1_product_gl_debit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 1 Product GL Debit Particular",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage2_payable_gl_debit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 2 Payable GL Debit Particular",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage2_agent_saving_credit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 2 Agent Saving Credit Particular",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-26 13:51:34.590981",
+ "modified": "2026-12-30 11:46:12.812718",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Settings",
