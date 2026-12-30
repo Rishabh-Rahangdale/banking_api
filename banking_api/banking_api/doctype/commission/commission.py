@@ -8101,6 +8101,31 @@ def enqueue_calculate_commission_for_all():
     )
 
 
+def enqueue_fetch_and_create_commission(from_date=None, to_date=None):
+    """
+    Enqueue fetch_and_create_commission on the long queue with a 2-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission",
+        queue="long",
+        timeout=7200,
+        from_date=from_date,
+        to_date=to_date,
+    )
+
+
+def enqueue_delete_commissions_by_date(target_date=None):
+    """
+    Enqueue delete_commissions_by_date on the long queue with a 2-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.delete_commissions_by_date",
+        queue="long",
+        timeout=7200,
+        target_date=target_date,
+    )
+
+
 @frappe.whitelist()
 def calculate_commission_for_all_with_progress_bar():
     """
