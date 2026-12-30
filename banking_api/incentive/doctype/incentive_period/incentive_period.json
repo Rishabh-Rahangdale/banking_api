@@ -1,0 +1,144 @@
+{
+ "actions": [],
+ "autoname": "field:period_name",
+ "creation": "2026-12-30 13:50:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "period_name",
+  "policy",
+  "status",
+  "column_break_dates",
+  "start_date",
+  "end_date",
+  "payout_month",
+  "section_break_sources",
+  "data_source_mode",
+  "hr_attendance_file",
+  "target_file",
+  "column_break_files",
+  "transaction_file",
+  "dd_demand_file"
+ ],
+ "fields": [
+  {
+   "description": "e.g. 2026-12 or LIP-2026-12",
+   "fieldname": "period_name",
+   "fieldtype": "Data",
+   "label": "Period Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "policy",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Policy",
+   "options": "Incentive Policy",
+   "reqd": 1
+  },
+  {
+   "default": "Open",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Open\nClosed\nLocked",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_dates",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Start Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "End Date",
+   "reqd": 1
+  },
+  {
+   "description": "e.g. 2027-01",
+   "fieldname": "payout_month",
+   "fieldtype": "Data",
+   "label": "Payout Month",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_sources",
+   "fieldtype": "Section Break",
+   "label": "Data Source Feeds"
+  },
+  {
+   "default": "CSV Upload",
+   "fieldname": "data_source_mode",
+   "fieldtype": "Select",
+   "label": "Data Source Mode",
+   "options": "CSV Upload\nFinacle DB Sync\nHybrid",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.data_source_mode!='Finacle DB Sync'",
+   "fieldname": "hr_attendance_file",
+   "fieldtype": "Attach",
+   "label": "HR & Attendance CSV"
+  },
+  {
+   "depends_on": "eval:doc.data_source_mode!='Finacle DB Sync'",
+   "fieldname": "target_file",
+   "fieldtype": "Attach",
+   "label": "Target Master CSV"
+  },
+  {
+   "fieldname": "column_break_files",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.data_source_mode!='Finacle DB Sync'",
+   "fieldname": "transaction_file",
+   "fieldtype": "Attach",
+   "label": "Accounts & Transactions CSV"
+  },
+  {
+   "depends_on": "eval:doc.data_source_mode!='Finacle DB Sync'",
+   "fieldname": "dd_demand_file",
+   "fieldtype": "Attach",
+   "label": "DD Demand CSV"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 13:50:00.000000",
+ "modified_by": "Administrator",
+ "module": "Incentive",
+ "name": "Incentive Period",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

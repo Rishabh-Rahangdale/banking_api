@@ -1,0 +1,163 @@
+{
+ "actions": [],
+ "autoname": "field:policy_name",
+ "creation": "2026-12-30 13:50:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "policy_name",
+  "policy_category",
+  "version",
+  "status",
+  "column_break_meta",
+  "effective_from",
+  "effective_to",
+  "default_cap_basis",
+  "enable_dedupe",
+  "dedupe_keys",
+  "section_break_mapping",
+  "product_gl_map_json",
+  "section_break_rules",
+  "gate_rules",
+  "role_rate_rules",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "policy_name",
+   "fieldtype": "Data",
+   "label": "Policy Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Liability",
+   "fieldname": "policy_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Policy Category",
+   "options": "Liability\nAsset\nInsurance\nRecovery\nCustom",
+   "reqd": 1
+  },
+  {
+   "default": "1.0",
+   "fieldname": "version",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Version",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nActive\nSuperseded",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_meta",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Effective From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Effective To"
+  },
+  {
+   "default": "Gross Monthly Salary",
+   "fieldname": "default_cap_basis",
+   "fieldtype": "Select",
+   "label": "Cap Basis",
+   "options": "Gross Monthly Salary\nNone",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enable_dedupe",
+   "fieldtype": "Check",
+   "label": "Enable De-duplication"
+  },
+  {
+   "default": "customer_id,gl_code",
+   "depends_on": "eval:doc.enable_dedupe==1",
+   "fieldname": "dedupe_keys",
+   "fieldtype": "Data",
+   "label": "Dedupe Keys"
+  },
+  {
+   "fieldname": "section_break_mapping",
+   "fieldtype": "Section Break",
+   "label": "Product / GL Mapping"
+  },
+  {
+   "default": "{}",
+   "description": "JSON object mapping GL code to {product_group, variant, min_tenure_months}.",
+   "fieldname": "product_gl_map_json",
+   "fieldtype": "Code",
+   "label": "Product GL Map (JSON)",
+   "options": "JSON",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_rules",
+   "fieldtype": "Section Break",
+   "label": "Meta-Driven Rules"
+  },
+  {
+   "fieldname": "gate_rules",
+   "fieldtype": "Table",
+   "label": "Gate Rules",
+   "options": "Incentive Gate Rule",
+   "reqd": 1
+  },
+  {
+   "fieldname": "role_rate_rules",
+   "fieldtype": "Table",
+   "label": "Role & Rate Rules",
+   "options": "Incentive Role and Rate Rule",
+   "reqd": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes / Clause Reference"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 13:50:00.000000",
+ "modified_by": "Administrator",
+ "module": "Incentive",
+ "name": "Incentive Policy",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

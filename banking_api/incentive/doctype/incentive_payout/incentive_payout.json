@@ -1,0 +1,337 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-30 13:50:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "run",
+  "period",
+  "employee_id",
+  "employee_name",
+  "column_break_emp",
+  "designation_code",
+  "branch",
+  "team",
+  "eligibility_status",
+  "failed_reason_codes",
+  "section_break_metrics",
+  "service_months",
+  "attendance_pct",
+  "target_value",
+  "achieved_pct",
+  "column_break_bases",
+  "new_account_count",
+  "new_collection_base",
+  "old_collection_base",
+  "fd_eligible_base",
+  "section_break_payout",
+  "new_incentive_amt",
+  "old_incentive_amt",
+  "gross_calculated_amt",
+  "column_break_cap",
+  "salary_cap_amt",
+  "payable_amt",
+  "payout_ref",
+  "section_break_approval",
+  "approval_status",
+  "maker",
+  "checker",
+  "column_break_approval",
+  "approved_on",
+  "rejection_reason",
+  "section_break_trace",
+  "breakdown_json",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "default": "IPAY-.YYYY.-.MM.-.#####",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "IPAY-.YYYY.-.MM.-.#####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "run",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Run",
+   "options": "Incentive Run",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Period",
+   "options": "Incentive Period",
+   "reqd": 1
+  },
+  {
+   "fieldname": "employee_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee ID",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_emp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "designation_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Designation",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Branch",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "team",
+   "fieldtype": "Data",
+   "label": "Team"
+  },
+  {
+   "fieldname": "eligibility_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Eligibility Status",
+   "options": "Eligible\nIneligible\nHold",
+   "reqd": 1
+  },
+  {
+   "fieldname": "failed_reason_codes",
+   "fieldtype": "Small Text",
+   "label": "Failed Reason Codes",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_metrics",
+   "fieldtype": "Section Break",
+   "label": "Eligibility & Target Metrics"
+  },
+  {
+   "default": "0",
+   "fieldname": "service_months",
+   "fieldtype": "Float",
+   "label": "Service (Months)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "attendance_pct",
+   "fieldtype": "Float",
+   "label": "Attendance (%)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "target_value",
+   "fieldtype": "Currency",
+   "label": "Target Value",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "achieved_pct",
+   "fieldtype": "Float",
+   "label": "Achieved (%)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_bases",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "new_account_count",
+   "fieldtype": "Int",
+   "label": "Eligible New Accounts",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "new_collection_base",
+   "fieldtype": "Currency",
+   "label": "New Collection Base",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "old_collection_base",
+   "fieldtype": "Currency",
+   "label": "Old Collection Base",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "fd_eligible_base",
+   "fieldtype": "Currency",
+   "label": "Eligible FD Base",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_payout",
+   "fieldtype": "Section Break",
+   "label": "Payout Calculation"
+  },
+  {
+   "default": "0",
+   "fieldname": "new_incentive_amt",
+   "fieldtype": "Currency",
+   "label": "New Incentive Amount",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "old_incentive_amt",
+   "fieldtype": "Currency",
+   "label": "Old & FD Incentive Amount",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "gross_calculated_amt",
+   "fieldtype": "Currency",
+   "label": "Gross Calculated Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_cap",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "salary_cap_amt",
+   "fieldtype": "Currency",
+   "label": "Salary Cap Amount",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "payable_amt",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Final Payable Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payout_ref",
+   "fieldtype": "Data",
+   "label": "Payout Reference"
+  },
+  {
+   "fieldname": "section_break_approval",
+   "fieldtype": "Section Break",
+   "label": "Maker-Checker Approval"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "approval_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Approval Status",
+   "options": "Draft\nPending Review\nApproved\nRejected",
+   "reqd": 1
+  },
+  {
+   "fieldname": "maker",
+   "fieldtype": "Link",
+   "label": "Maker",
+   "options": "User"
+  },
+  {
+   "fieldname": "checker",
+   "fieldtype": "Link",
+   "label": "Checker",
+   "options": "User"
+  },
+  {
+   "fieldname": "column_break_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On"
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejection Reason"
+  },
+  {
+   "fieldname": "section_break_trace",
+   "fieldtype": "Section Break",
+   "label": "Audit Trace"
+  },
+  {
+   "fieldname": "breakdown_json",
+   "fieldtype": "Code",
+   "label": "Calculation Breakdown (JSON)",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Incentive Payout",
+   "print_hide": 1,
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-30 13:50:00.000000",
+ "modified_by": "Administrator",
+ "module": "Incentive",
+ "name": "Incentive Payout",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
