@@ -434,6 +434,15 @@ def get_branch_users(sol_id):
     roles_set = set()
     role_counts = {}
 
+    active_emp_digits = set()
+    active_emp_uids = set()
+    for emp in frappe.db.sql("SELECT name, user_id FROM `tabEmployee` WHERE status = 'Active'", as_dict=True):
+        d = str(emp.name or "").strip().lstrip("0")
+        if d:
+            active_emp_digits.add(d)
+        if emp.user_id:
+            active_emp_uids.add(str(emp.user_id).strip().upper())
+
     for r in rows:
         user_id = str(r[0] or "").strip()
         if user_id.upper().startswith("P"):
@@ -444,7 +453,10 @@ def get_branch_users(sol_id):
         work_class = str(r[4] or "").strip()
         dis_from = str(r[5]) if r[5] else ""
         dis_upto = str(r[6]) if r[6] else ""
-        del_flg = str(r[7] or "").strip()
+        del_flg = str(r[7]) if r[7] else ""
+        uid_digits = re.sub(r"^[^\d]*0*", "", user_id)
+        if user_id.upper() not in active_emp_uids and (not uid_digits or uid_digits not in active_emp_digits):
+            continue
 
         if role_id:
             roles_set.add(role_id)
@@ -1428,6 +1440,30 @@ def _validate_checker_pending_row(employee, row_name, remarks, action_word):
 
 # approve_finuser_item: BOM approves pending deputation, validates maker!=checker, and updates SOL in Finacle.
 @frappe.whitelist()
+def _sync_employee_fields_for_finuser(emp_doc, row, is_reversal=False):
+    """Syncs Employee branch/sol_id, role, and exclude_zinghr on FinUser approval or reversal."""
+    if row.action_type in DEPUTATION_ACTIONS:
+        target_sol = row.current_sol_id if is_reversal else row.depute_sol_id
+        if target_sol:
+            if hasattr(emp_doc, "sol_id"):
+                emp_doc.sol_id = target_sol
+            sb = frappe.db.get_value("Sahayog Branch", {"sol_id": target_sol}, ["name", "branch"], as_dict=True)
+            if sb:
+                if hasattr(emp_doc, "sahayog_branch"):
+                    emp_doc.sahayog_branch = sb.name
+                if hasattr(emp_doc, "branch") and sb.branch:
+                    emp_doc.branch = sb.branch
+
+    if row.action_type in ROLE_WORKCLASS_ACTIONS or row.action_type == "Deputation & Role Update":
+        target_role = row.old_role_id if is_reversal else row.new_role_id
+        if target_role and hasattr(emp_doc, "role"):
+            emp_doc.role = target_role
+
+    if hasattr(emp_doc, "exclude_zinghr"):
+        emp_doc.exclude_zinghr = 0 if is_reversal else 1
+
+
+@frappe.whitelist()
 def approve_finuser_item(employee, row_name, remarks):
     """
     Approves a pending FinUser item row in Employee child table.
@@ -1465,6 +1501,7 @@ def approve_finuser_item(employee, row_name, remarks):
                 new_work_class=new_wc,
             )
 
+    _sync_employee_fields_for_finuser(emp_doc, row, is_reversal=False)
     emp_doc.save(ignore_permissions=True)
     emp_title = _format_emp_label(emp_doc.employee_name, emp_doc.name)
     checker_label = _format_actor_label(frappe.session.user)
@@ -1507,6 +1544,7 @@ def reject_finuser_item(employee, row_name, remarks):
     row.checker_remarks = remarks
     row.status = "Rejected"
 
+    _sync_employee_fields_for_finuser(emp_doc, row, is_reversal=False)
     emp_doc.save(ignore_permissions=True)
     emp_title = _format_emp_label(emp_doc.employee_name, emp_doc.name)
     checker_label = _format_actor_label(frappe.session.user)
@@ -1560,6 +1598,7 @@ def reverse_deputation_item(employee, row_name, remarks=None):
 
     finacle_user_id = emp_doc.user_id or emp_doc.name
     _apply_finuser_reversal(row, finacle_user_id, action="Reversal")
+    _sync_employee_fields_for_finuser(emp_doc, row, is_reversal=True)
 
     emp_doc.save(ignore_permissions=True)
     emp_title = _format_emp_label(emp_doc.employee_name, emp_doc.name)
@@ -2101,6 +2140,7 @@ def process_deputation_daily_scheduler():
                 row.reversal_date = frappe.utils.now_datetime()
                 row.remarks = (row.remarks or "") + "\nAuto-expired and reverted by scheduler."
                 _apply_finuser_reversal(row, exp.user_id or exp.employee, action="Auto-Reversal")
+                _sync_employee_fields_for_finuser(emp_doc, row, is_reversal=True)
                 emp_doc.save(ignore_permissions=True)
                 emp_title = _format_emp_label(exp.employee_name, exp.employee)
                 action_label = row.action_type or "Request"
@@ -2217,6 +2257,15 @@ def _fetch_checker_deputation_items(status, allowed_sols):
                     conn.close()
                 except Exception:
                     pass
+    active_emp_digits = set()
+    active_emp_uids = set()
+    for emp in frappe.db.sql("SELECT name, user_id FROM `tabEmployee` WHERE status = 'Active'", as_dict=True):
+        d = str(emp.name or "").strip().lstrip("0")
+        if d:
+            active_emp_digits.add(d)
+        if emp.user_id:
+            active_emp_uids.add(str(emp.user_id).strip().upper())
+
     for r in rows:
         digits = re.sub(r"^[^\d]*0*", "", str(r.get("employee") or "").strip())
         r["user_role"] = str(r.get("new_role_id") or r.get("old_role_id") or role_by_digits.get(digits, "") or "").strip()
@@ -2303,6 +2352,15 @@ def get_user_history(user_id=None, employee=None):
     rev_pattern = re.compile(r"^Reversal Remark \(([^)]+)\):\s*(.*)$")
     ext_pattern = re.compile(r"^Extended \(([^)]+) -> ([^)]+)\)(?: by ([^:]+?))?(?: on ([^:]+?))?:\s*(.*)$")
 
+    active_emp_digits = set()
+    active_emp_uids = set()
+    for emp in frappe.db.sql("SELECT name, user_id FROM `tabEmployee` WHERE status = 'Active'", as_dict=True):
+        d = str(emp.name or "").strip().lstrip("0")
+        if d:
+            active_emp_digits.add(d)
+        if emp.user_id:
+            active_emp_uids.add(str(emp.user_id).strip().upper())
+
     for r in rows:
         for line in (r.get("remarks") or "").splitlines():
             m = rev_pattern.match(line.strip())
@@ -2325,6 +2383,15 @@ def get_user_history(user_id=None, employee=None):
             if ae.user_id:
                 actor_map[ae.user_id] = label
             actor_map[ae.name] = label
+
+    active_emp_digits = set()
+    active_emp_uids = set()
+    for emp in frappe.db.sql("SELECT name, user_id FROM `tabEmployee` WHERE status = 'Active'", as_dict=True):
+        d = str(emp.name or "").strip().lstrip("0")
+        if d:
+            active_emp_digits.add(d)
+        if emp.user_id:
+            active_emp_uids.add(str(emp.user_id).strip().upper())
 
     for r in rows:
         # Parse Maker remarks vs Reversal / Auto-expiry info
