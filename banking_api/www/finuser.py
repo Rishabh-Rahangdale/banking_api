@@ -887,6 +887,20 @@ def get_branch_checkers(sol_id=None):
         "mapped_ids": tuple(mapped_ids) if mapped_ids else ("",),
     }, as_dict=True)
 
+    # If logged-in Maker is COM, only allow ROM / ZOM checkers (exclude other COMs)
+    maker_desig = str(frappe.db.get_value(
+        "Employee", {"user_id": frappe.session.user, "status": "Active"}, "designation"
+    ) or "").strip().upper()
+    if "COM" in maker_desig or "CLUSTER OPERATION MANAGER" in maker_desig:
+        rows = [
+            r for r in rows
+            if any(k in str(r.get("designation") or "").upper() for k in (
+                "ROM", "ZOM",
+                "REGIONAL OPERATION MANAGER",
+                "ZONAL OPERATION MANAGER",
+            ))
+        ]
+
     return {"checkers": rows}
 
 
