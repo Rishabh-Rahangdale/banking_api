@@ -86,4 +86,12 @@ def execute(filters=None):
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Finacle Deactivated Users Report Failed")
 
-    return columns, data
+    linked_count = sum(1 for d in data if d.get("emp_id"))
+    unique_sols = len({str(d.get("sol_id") or "").strip() for d in data if d.get("sol_id")})
+    report_summary = [
+        {"value": len(data), "label": _("Total Deactivated Users"), "datatype": "Int", "indicator": "Red"},
+        {"value": linked_count, "label": _("Linked Employees"), "datatype": "Int", "indicator": "Blue"},
+        {"value": unique_sols, "label": _("Branches (SOLs)"), "datatype": "Int", "indicator": "Green"},
+    ]
+
+    return columns, data, None, None, report_summary
