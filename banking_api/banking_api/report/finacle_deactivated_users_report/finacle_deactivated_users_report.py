@@ -60,6 +60,7 @@ def execute(filters=None):
     emp_filter = str(filters.get("employee") or "").strip()
     from_date = filters.get("from_date")
     to_date = filters.get("to_date")
+    deactivated_by_filter = str(filters.get("deactivated_by") or "").strip().lower()
 
     data = []
     try:
@@ -101,6 +102,10 @@ def execute(filters=None):
             if to_date and r[3] and str(r[3].date()) > str(to_date):
                 continue
 
+            deactivated_by_val = deactivated_by_map.get(uid) or (f"Finacle ({str(r[5]).strip()})" if len(r) > 5 and r[5] else "Finacle")
+            if deactivated_by_filter and deactivated_by_filter not in str(deactivated_by_val).lower():
+                continue
+
             data.append({
                 "user_id": uid,
                 "emp_id": emp_id,
@@ -110,7 +115,7 @@ def execute(filters=None):
                 "relieving_date": emp.relieving_date if emp else None,
                 "disabled_from_date": r[3],
                 "disabled_upto_date": r[4],
-                "deactivated_by": deactivated_by_map.get(uid) or (f"Finacle ({str(r[5]).strip()})" if len(r) > 5 and r[5] else "Finacle"),
+                "deactivated_by": deactivated_by_val,
                 "comment": comment_map.get(uid, ""),
             })
         conn.close()

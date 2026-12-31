@@ -21,6 +21,11 @@ frappe.query_reports["Finacle Deactivated Users Report"] = {
             label: __("Disabled To"),
             fieldtype: "Date",
         },
+        {
+            fieldname: "deactivated_by",
+            label: __("Deactivated By"),
+            fieldtype: "Data",
+        },
     ],
 
     onload(report) {
