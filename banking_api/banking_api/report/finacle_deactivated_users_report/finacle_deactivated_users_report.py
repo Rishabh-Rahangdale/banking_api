@@ -9,6 +9,7 @@ def execute(filters=None):
         {"label": _("Finacle User ID"), "fieldname": "user_id", "fieldtype": "Data", "width": 140},
         {"label": _("Employee ID"), "fieldname": "emp_id", "fieldtype": "Link", "options": "Employee", "width": 120},
         {"label": _("Employee Name"), "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
+        {"label": _("Branch"), "fieldname": "branch", "fieldtype": "Data", "width": 160},
         {"label": _("SOL ID"), "fieldname": "sol_id", "fieldtype": "Data", "width": 90},
         {"label": _("Relieving Date"), "fieldname": "relieving_date", "fieldtype": "Date", "width": 120},
         {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 160},
@@ -23,6 +24,11 @@ def execute(filters=None):
         code = str(emp.name or "").strip().lstrip("0")
         if code:
             emp_map[code] = emp
+
+    branch_map = {
+        str(b.sol_id).strip(): b.branch
+        for b in frappe.db.sql("SELECT sol_id, branch FROM `tabSahayog Branch` WHERE IFNULL(sol_id, '') != ''", as_dict=True)
+    }
 
     sol_filter = str(filters.get("sol_id") or "").strip()
     emp_filter = str(filters.get("employee") or "").strip()
@@ -70,6 +76,7 @@ def execute(filters=None):
                 "user_id": uid,
                 "emp_id": emp_id,
                 "employee_name": (emp.employee_name if emp else "") or (r[1] or ""),
+                "branch": branch_map.get(str(sol_id).strip(), ""),
                 "sol_id": sol_id,
                 "relieving_date": emp.relieving_date if emp else None,
                 "disabled_from_date": r[3],
