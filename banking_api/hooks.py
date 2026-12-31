@@ -205,6 +205,10 @@ scheduler_events = {
     ],
 
     "cron": {
+        # Auto-deactivate resigned Finacle users daily at 12:30 AM
+        "30 0 * * *": [
+            "banking_api.www.finuser.auto_deactivate_resigned_finacle_users"
+        ],
         # Daily Commission auto-fetch at
         # "0 2 * * *": [
         #     "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
