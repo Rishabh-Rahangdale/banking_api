@@ -7,7 +7,7 @@ import psycopg2
 import psycopg2.extras
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import now_datetime, now
+from frappe.utils import now_datetime, now, getdate
 import random
 from datetime import datetime
 import time
@@ -49,14 +49,152 @@ def cint_safe(value, default=0):
     except Exception:
         return default
 
+# query commented on 12th December 2026 to add entity type, caste, gender in new updated query added below. The old query is kept for reference and can be removed later if not needed.
+# def get_share_application_query():
+#     return """
+#         SELECT *
+#         FROM (
+#             SELECT 
+#                 g.cif_id AS cif_id,
+#                 a.relationshipopeningdate AS cif_opening_date,
+#                 g.foracid AS account_no,
+#                 g.acct_opn_date AS acct_opn_date,
+#                 g.sol_id AS sol_id,
+#                 s.sol_desc AS sol_desc,
+#                 g.acct_name AS acct_name,
+#                 g.clr_bal_amt AS clr_bal_amt,
+#                 g.schm_code AS schm_code,
+#                 g2.schm_desc AS schm_desc,
+#                 g.frez_code AS frez_code,
+#                 g.schm_type AS schm_type,
+#                 g.acct_cls_date AS acct_cls_date,
+#                 g.acct_cls_flg AS acct_cls_flg,
+#                 adr.name AS customer_name,
+#                 adr.address_line1 AS address_line1,
+#                 adr.address_line2 AS address_line2,
+#                 concat_ws(', ', adr.address_line1, adr.address_line2) AS address,
+#                 CASE
+#                     WHEN cif_htd.cif_id IS NOT NULL THEN 'DEDUCTED'
+#                     ELSE 'NOT DEDUCTED'
+#                 END AS remark,
+#                 CASE
+#                     WHEN g.clr_bal_amt >= 20 THEN 'SUFFICIENT BALANCE'
+#                     ELSE 'INSUFFICIENT BALANCE'
+#                 END AS balance_status,
+#                 CASE
+#                     WHEN acc_htd.acid IS NOT NULL THEN 'YES'
+#                     ELSE NULL
+#                 END AS share_fund_status,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY g.cif_id
+#                     ORDER BY CASE g.schm_code
+#                         WHEN '1001' THEN 1
+#                         WHEN '1002' THEN 2
+#                         WHEN '1003' THEN 3
+#                         WHEN '1004' THEN 4
+#                         WHEN '1005' THEN 5
+#                         WHEN '1006' THEN 6
+#                         WHEN '1008' THEN 7
+#                         WHEN '1010' THEN 8
+#                         WHEN '1009' THEN 9
+#                         WHEN '1011' THEN 10
+#                         WHEN '1012' THEN 11
+#                         WHEN '1013' THEN 12
+#                         WHEN '1101' THEN 13
+#                         WHEN '1102' THEN 14
+#                         WHEN '1103' THEN 15
+#                         WHEN '1104' THEN 16
+#                         WHEN '1105' THEN 17
+#                         WHEN '1117' THEN 18
+#                         ELSE 999
+#                     END,
+#                     g.foracid
+#                 ) AS rn
+#             FROM tbaadm.gam g
+#             JOIN tbaadm.sol s ON g.sol_id = s.sol_id
+#             JOIN tbaadm.gsp g2 ON g.schm_code = g2.schm_code
+
+#             LEFT JOIN LATERAL (
+#                 SELECT orgkey, relationshipopeningdate
+#                 FROM crmuser.accounts a
+#                 WHERE a.orgkey = g.cif_id
+#                     AND a.relationshipopeningdate <= CURRENT_DATE
+#                 ORDER BY a.relationshipopeningdate DESC
+#                 LIMIT 1
+#             ) a ON TRUE
+
+#             LEFT JOIN LATERAL (
+#                 SELECT
+#                     adr.orgkey,
+#                     adr.name,
+#                     adr.address_line1,
+#                     adr.address_line2
+#                 FROM crmuser.address adr
+#                 WHERE adr.orgkey = g.cif_id
+#                 ORDER BY adr.name NULLS LAST
+#                 LIMIT 1
+#             ) adr ON TRUE
+
+#             LEFT JOIN (
+#                 SELECT DISTINCT g.cif_id
+#                 FROM tbaadm.htd h
+#                 JOIN tbaadm.gam g ON h.acid = g.acid
+#                 WHERE h.tran_particular = 'SHARE FUND DEBITED'
+#                 AND h.part_tran_type = 'D'
+#                 AND g.cif_id IN (
+#                     SELECT DISTINCT g2.cif_id
+#                     FROM tbaadm.gam g2
+#                     WHERE g2.schm_code IN (
+#                         '1001','1002','1003','1004','1005','1006','1008','1010',
+#                         '1009','1011','1012','1013','1101','1102','1103','1104',
+#                         '1105','1117'
+#                     )
+#                     AND g2.entity_cre_flg = 'Y'
+#                     AND g2.del_flg = 'N'
+#                     AND g2.acct_cls_flg = 'N'
+#                 )
+#             ) cif_htd ON g.cif_id = cif_htd.cif_id
+
+#             LEFT JOIN (
+#                 SELECT DISTINCT h.acid
+#                 FROM tbaadm.htd h
+#                 WHERE h.tran_particular = 'SHARE FUND DEBITED'
+#                 AND h.part_tran_type = 'D'
+#             ) acc_htd ON g.acid = acc_htd.acid
+
+#             WHERE g.schm_code IN (
+#                 '1001','1002','1003','1004','1005','1006','1008','1010',
+#                 '1009','1011','1012','1013','1101','1102','1103','1104',
+#                 '1105','1117'
+#             )
+#             AND g.entity_cre_flg = 'Y'
+#             AND g.del_flg = 'N'
+#             AND g.acct_cls_flg = 'N'
+#             AND cif_htd.cif_id IS NULL
+#             AND a.relationshipopeningdate IS NOT NULL
+#         ) AS final_data
+#         WHERE rn = 1;
+#     """
+
 
 def get_share_application_query():
     return """
-        SELECT *
+WITH caste_master AS (
+    SELECT
+        TRIM(c.value) AS caste_code,
+        MAX(TRIM(cl.localetext)) AS caste_name
+    FROM crmuser.categories c
+    JOIN crmuser.category_lang cl
+        ON c.categoryid = cl.categoryid
+    WHERE c.categorytype = 'CASTECODE'
+      AND c.value IS NOT NULL
+    GROUP BY TRIM(c.value)
+)
+SELECT *
         FROM (
-            SELECT 
+            SELECT
                 g.cif_id AS cif_id,
-                a.relationshipopeningdate AS cif_opening_date,
+                a.cif_open_date AS cif_opening_date,
                 g.foracid AS account_no,
                 g.acct_opn_date AS acct_opn_date,
                 g.sol_id AS sol_id,
@@ -73,6 +211,18 @@ def get_share_application_query():
                 adr.address_line1 AS address_line1,
                 adr.address_line2 AS address_line2,
                 concat_ws(', ', adr.address_line1, adr.address_line2) AS address,
+                a.entity_type AS "Entity Type",
+                a.cust_sub_type AS "Customer Sub-Type",
+                a.gender AS "Gender",
+                CASE
+                    WHEN cm.caste_name IS NOT NULL THEN cm.caste_name
+                    WHEN UPPER(rc.raw_caste_code) IN ('GENERAL', 'GEN') THEN 'GENERAL'
+                    WHEN UPPER(rc.raw_caste_code) IN ('OBC', 'ST', 'SC', 'SC/ST') THEN UPPER(rc.raw_caste_code)
+                    WHEN UPPER(rc.raw_caste_code) IN ('OTH', 'OTHER') THEN 'OTHER'
+                    WHEN rc.raw_caste_code IS NOT NULL THEN 'Unmapped Code (' || rc.raw_caste_code || ')'
+                    ELSE NULL
+                END AS "Caste",
+                rc.raw_caste_code AS "Caste Code",
                 CASE
                     WHEN cif_htd.cif_id IS NOT NULL THEN 'DEDUCTED'
                     ELSE 'NOT DEDUCTED'
@@ -113,16 +263,52 @@ def get_share_application_query():
             FROM tbaadm.gam g
             JOIN tbaadm.sol s ON g.sol_id = s.sol_id
             JOIN tbaadm.gsp g2 ON g.schm_code = g2.schm_code
-
+            -- Retail (crmuser.accounts) + Corporate (crmuser.corporate) dono cover honge
             LEFT JOIN LATERAL (
-                SELECT orgkey, relationshipopeningdate
-                FROM crmuser.accounts a
-                WHERE a.orgkey = g.cif_id
-                    AND a.relationshipopeningdate <= CURRENT_DATE
-                ORDER BY a.relationshipopeningdate DESC
+                SELECT * FROM (
+                    SELECT
+                        a.orgkey AS cif_key,
+                        a.accountid,
+                        a.relationshipopeningdate AS cif_open_date,
+                        'Retail'::varchar AS entity_type,
+                        COALESCE(NULLIF(TRIM(a.cust_type), ''), NULLIF(TRIM(a.cust_type_code), ''), NULLIF(TRIM(a.persontype), '')) AS cust_sub_type,
+                        a.gender,
+                        a.cust_community,
+                        1 AS src_prio
+                    FROM crmuser.accounts a
+                    WHERE a.orgkey = g.cif_id
+                      AND a.relationshipopeningdate <= CURRENT_DATE
+                    UNION ALL
+                    SELECT
+                        corp.corp_key AS cif_key,
+                        NULL::numeric AS accountid,
+                        COALESCE(corp.relationship_startdate, corp.bodatecreated) AS cif_open_date,
+                        COALESCE(NULLIF(TRIM(corp.entity_type), ''), 'Corporate') AS entity_type,
+                        COALESCE(NULLIF(TRIM(corp.legalentity_type), ''), NULLIF(TRIM(corp.cust_type_desc), ''), NULLIF(TRIM(corp.cust_type_code), '')) AS cust_sub_type,
+                        NULL::varchar AS gender,
+                        NULL::varchar AS cust_community,
+                        2 AS src_prio
+                    FROM crmuser.corporate corp
+                    WHERE corp.corp_key = g.cif_id
+                      AND COALESCE(corp.relationship_startdate, corp.bodatecreated) <= CURRENT_DATE
+                ) sub
+                ORDER BY sub.src_prio ASC, sub.cif_open_date DESC
                 LIMIT 1
             ) a ON TRUE
-
+            LEFT JOIN LATERAL (
+                SELECT d.custcaste
+                FROM crmuser.demographic d
+                WHERE d.accountid = a.accountid
+                LIMIT 1
+            ) dem ON TRUE
+            CROSS JOIN LATERAL (
+                SELECT COALESCE(
+                    NULLIF(NULLIF(TRIM(dem.custcaste), ''), '.'),
+                    NULLIF(NULLIF(TRIM(a.cust_community), ''), '.')
+                ) AS raw_caste_code
+            ) rc
+            LEFT JOIN caste_master cm
+                ON rc.raw_caste_code = cm.caste_code
             LEFT JOIN LATERAL (
                 SELECT
                     adr.orgkey,
@@ -134,7 +320,6 @@ def get_share_application_query():
                 ORDER BY adr.name NULLS LAST
                 LIMIT 1
             ) adr ON TRUE
-
             LEFT JOIN (
                 SELECT DISTINCT g.cif_id
                 FROM tbaadm.htd h
@@ -154,14 +339,12 @@ def get_share_application_query():
                     AND g2.acct_cls_flg = 'N'
                 )
             ) cif_htd ON g.cif_id = cif_htd.cif_id
-
             LEFT JOIN (
                 SELECT DISTINCT h.acid
                 FROM tbaadm.htd h
                 WHERE h.tran_particular = 'SHARE FUND DEBITED'
                 AND h.part_tran_type = 'D'
             ) acc_htd ON g.acid = acc_htd.acid
-
             WHERE g.schm_code IN (
                 '1001','1002','1003','1004','1005','1006','1008','1010',
                 '1009','1011','1012','1013','1101','1102','1103','1104',
@@ -171,10 +354,400 @@ def get_share_application_query():
             AND g.del_flg = 'N'
             AND g.acct_cls_flg = 'N'
             AND cif_htd.cif_id IS NULL
-            AND a.relationshipopeningdate IS NOT NULL
+            AND a.cif_open_date IS NOT NULL
         ) AS final_data
         WHERE rn = 1;
     """
+
+
+# def get_share_loan_account_query(cif_id=None):
+#     cif_filter = ''
+#     if cif_id:
+#         cif_filter = f""" AND l.cif_id = '{str(cif_id).strip()}' """
+
+#     return """
+#         WITH cr_bacid_leg AS (
+#             SELECT
+#                 h.tran_id,
+#                 h.tran_date,
+#                 SUM(h.tran_amt) AS cr_bacid_amt
+#             FROM tbaadm.htd h
+#             INNER JOIN tbaadm.gam g
+#                 ON h.acid = g.acid
+#             WHERE h.pstd_flg = 'Y'
+#               AND h.part_tran_type = 'C'
+#               AND g.bacid IN ('41001006', '41001001')
+#             GROUP BY h.tran_id, h.tran_date
+#         ),
+#         casa_accounts AS (
+#             SELECT
+#                 cif_id,
+#                 foracid AS casa_acct_num,
+#                 schm_type AS casa_schm_type,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY cif_id
+#                     ORDER BY
+#                         CASE WHEN acct_cls_flg = 'N' THEN 1 ELSE 2 END,
+#                         CASE WHEN schm_type = 'SBA' THEN 1 ELSE 2 END,
+#                         acct_opn_date DESC,
+#                         acid DESC
+#                 ) AS casa_rn
+#             FROM tbaadm.gam
+#             WHERE schm_type IN ('SBA', 'CAA')
+#               AND del_flg = 'N'
+#         ),
+#         loan_debit_records AS (
+#             SELECT
+#                 g.cif_id,
+#                 g.foracid,
+#                 g.bacid,
+#                 g.acct_name,
+#                 g.acct_opn_date,
+#                 g.acct_cls_date,
+#                 g.sol_id,
+#                 g.schm_code,
+#                 g.schm_type,
+#                 s.schm_desc,
+#                 lam.dis_amt,
+#                 lam.rep_perd_mths,
+#                 lam.rep_perd_days,
+#                 g.gl_sub_head_code,
+#                 g.clr_bal_amt,
+#                 cr.cr_bacid_amt,
+#                 h.tran_id,
+#                 h.tran_date,
+#                 h.part_tran_srl_num,
+#                 h.part_tran_type,
+#                 h.tran_particular,
+#                 h.entry_user_id,
+#                 h.pstd_user_id,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY g.acid
+#                     ORDER BY h.tran_date DESC, h.tran_id DESC, h.part_tran_srl_num DESC
+#                 ) AS rn
+#             FROM tbaadm.gam g
+#             INNER JOIN tbaadm.htd h
+#                 ON g.acid = h.acid
+#                AND h.pstd_flg = 'Y'
+#                AND h.part_tran_type = 'D'
+#             INNER JOIN cr_bacid_leg cr
+#                 ON h.tran_id = cr.tran_id
+#                AND h.tran_date = cr.tran_date
+#             LEFT JOIN tbaadm.gsp s
+#                 ON g.schm_code = s.schm_code
+#                AND g.schm_type = s.schm_type
+#                AND s.del_flg = 'N'
+#             LEFT JOIN tbaadm.lam lam
+#                 ON g.acid = lam.acid
+#             WHERE g.schm_type = 'LAA'
+#         )
+#         SELECT
+#             l.cif_id,
+#             l.foracid AS loan_acct_num,
+#             casa.casa_acct_num,
+#             casa.casa_schm_type,
+#             l.bacid,
+#             l.acct_name,
+#             l.acct_opn_date,
+#             l.acct_cls_date,
+#             l.sol_id,
+#             l.schm_code,
+#             l.schm_type,
+#             l.schm_desc,
+#             l.dis_amt,
+#             l.rep_perd_mths,
+#             l.rep_perd_days,
+#             l.gl_sub_head_code,
+#             l.clr_bal_amt,
+#             l.cr_bacid_amt AS tran_amt,
+#             l.tran_id,
+#             l.tran_date,
+#             l.part_tran_srl_num,
+#             l.part_tran_type,
+#             l.tran_particular,
+#             l.entry_user_id,
+#             l.pstd_user_id
+#         FROM loan_debit_records l
+#         LEFT JOIN casa_accounts casa
+#             ON l.cif_id = casa.cif_id
+#            AND casa.casa_rn = 1
+#         WHERE l.rn = 1
+#     {cif_filter};
+#     """.format(cif_filter=cif_filter)
+
+
+def get_share_loan_account_query(cif_id=None):
+    cif_filter = ''
+
+    if cif_id:
+        cif_filter = f""" AND l.cif_id = '{str(cif_id).strip()}' """
+
+    return """
+        WITH cr_bacid_leg AS (
+            SELECT
+                h.tran_id,
+                h.tran_date,
+                SUM(h.tran_amt) AS cr_bacid_amt
+            FROM tbaadm.htd h
+            INNER JOIN tbaadm.gam g
+                ON h.acid = g.acid
+            WHERE h.pstd_flg = 'Y'
+              AND h.part_tran_type = 'C'
+              AND g.bacid IN ('41001006', '41001001')
+              AND g.sol_id <> '1081'
+            GROUP BY h.tran_id, h.tran_date
+        ),
+
+        casa_accounts AS (
+            SELECT
+                cif_id,
+                foracid AS casa_acct_num,
+                schm_type AS casa_schm_type,
+                ROW_NUMBER() OVER (
+                    PARTITION BY cif_id
+                    ORDER BY
+                        CASE WHEN acct_cls_flg = 'N' THEN 1 ELSE 2 END,
+                        CASE WHEN schm_type = 'SBA' THEN 1 ELSE 2 END,
+                        acct_opn_date DESC,
+                        acid DESC
+                ) AS casa_rn
+            FROM tbaadm.gam
+            WHERE schm_type IN ('SBA', 'CAA')
+              AND del_flg = 'N'
+              AND sol_id <> '1081'
+        ),
+
+        loan_debit_records AS (
+            SELECT
+                g.cif_id,
+                g.foracid,
+                g.bacid,
+                g.acct_name,
+                g.acct_opn_date,
+                g.acct_cls_date,
+                g.sol_id,
+                g.schm_code,
+                g.schm_type,
+                s.schm_desc,
+                lam.dis_amt,
+                lam.rep_perd_mths,
+                lam.rep_perd_days,
+                g.gl_sub_head_code,
+                g.clr_bal_amt,
+                cr.cr_bacid_amt,
+                h.tran_id,
+                h.tran_date,
+                h.part_tran_srl_num,
+                h.part_tran_type,
+                h.tran_particular,
+                h.entry_user_id,
+                h.pstd_user_id,
+                ROW_NUMBER() OVER (
+                    PARTITION BY g.acid
+                    ORDER BY
+                        h.tran_date DESC,
+                        h.tran_id DESC,
+                        h.part_tran_srl_num DESC
+                ) AS rn
+            FROM tbaadm.gam g
+            INNER JOIN tbaadm.htd h
+                ON g.acid = h.acid
+               AND h.pstd_flg = 'Y'
+               AND h.part_tran_type = 'D'
+            INNER JOIN cr_bacid_leg cr
+                ON h.tran_id = cr.tran_id
+               AND h.tran_date = cr.tran_date
+            LEFT JOIN tbaadm.gsp s
+                ON g.schm_code = s.schm_code
+               AND g.schm_type = s.schm_type
+               AND s.del_flg = 'N'
+            LEFT JOIN tbaadm.lam lam
+                ON g.acid = lam.acid
+            WHERE g.schm_type = 'LAA'
+              AND g.sol_id <> '1081'
+        )
+
+        SELECT
+            l.cif_id,
+            l.foracid AS loan_acct_num,
+            casa.casa_acct_num,
+            casa.casa_schm_type,
+            l.bacid,
+            l.acct_name,
+            l.acct_opn_date,
+            l.acct_cls_date,
+            l.sol_id,
+            l.schm_code,
+            l.schm_type,
+            l.schm_desc,
+            l.dis_amt,
+            l.rep_perd_mths,
+            l.rep_perd_days,
+            l.gl_sub_head_code,
+            l.clr_bal_amt,
+            l.cr_bacid_amt AS tran_amt,
+            l.tran_id,
+            l.tran_date,
+            l.part_tran_srl_num,
+            l.part_tran_type,
+            l.tran_particular,
+            l.entry_user_id,
+            l.pstd_user_id
+        FROM loan_debit_records l
+        LEFT JOIN casa_accounts casa
+            ON l.cif_id = casa.cif_id
+           AND casa.casa_rn = 1
+        WHERE l.rn = 1
+        {cif_filter};
+    """.format(cif_filter=cif_filter)
+
+
+def calculate_loan_expiry_date(acct_opn_date, rep_perd_mths=0, rep_perd_days=0):
+    if not acct_opn_date:
+        return None
+    try:
+        from dateutil.relativedelta import relativedelta
+        exp_date = getdate(acct_opn_date)
+        mths = cint_safe(rep_perd_mths, 0)
+        days = cint_safe(rep_perd_days, 0)
+        if mths or days:
+            return exp_date + relativedelta(months=mths, days=days)
+        return None
+    except Exception:
+        return None
+
+
+@frappe.whitelist()
+def sync_share_loan_accounts(cif_id=None):
+    conn = None
+    cursor = None
+    created_count = 0
+    updated_count = 0
+    skipped_count = 0
+
+    try:
+        if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+            frappe.throw(
+                _("Only users with the 'Share Admin' role can perform this action."), frappe.PermissionError)
+        conn = db_connection()
+        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+        query = get_share_loan_account_query(cif_id=cif_id)
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        for row in rows:
+            cif_id = row.get('cif_id')
+            loan_acct_num = str(row.get('loan_acct_num') or '').strip()
+
+            if not cif_id or not loan_acct_num:
+                skipped_count += 1
+                continue
+
+            app_name = frappe.db.get_value(
+                'Share Application', {'cif': cif_id}, 'name')
+            if not app_name:
+                from banking_api.share_api.share_application_sync import ensure_share_application_for_cif
+                app_name = ensure_share_application_for_cif(cif_id, cursor)
+            if not app_name:
+                skipped_count += 1
+                continue
+
+            app_doc = frappe.get_doc('Share Application', app_name)
+            existing_rows = [
+                child for child in app_doc.loan_accounts
+                if (child.loan_acct_num or '').strip() == loan_acct_num
+            ]
+            # Ensure strictly only 1 row exists per loan account in child table
+            if len(existing_rows) > 1:
+                # Remove duplicate occurrences from child table
+                for duplicate in existing_rows[1:]:
+                    app_doc.remove(duplicate)
+            existing_row = existing_rows[0] if existing_rows else None
+
+            expiry_dt = calculate_loan_expiry_date(
+                row.get('acct_opn_date'),
+                row.get('rep_perd_mths'),
+                row.get('rep_perd_days')
+            )
+
+            current_dt = getdate(now_datetime().date())
+            row_status = 'Active'
+            refund_status = 'Pending'
+            if row.get('acct_cls_date'):
+                row_status = 'Closed'
+                refund_status = 'Eligible'
+            elif expiry_dt and expiry_dt <= current_dt:
+                row_status = 'Expired'
+                refund_status = 'Eligible'
+
+            if existing_row:
+                existing_row.casa_acct_num = row.get('casa_acct_num')
+                existing_row.casa_schm_type = row.get('casa_schm_type')
+                existing_row.acct_name = row.get('acct_name')
+                existing_row.acct_opn_date = row.get('acct_opn_date')
+                existing_row.acct_cls_date = row.get('acct_cls_date')
+                existing_row.schm_code = row.get('schm_code')
+                existing_row.schm_type = row.get('schm_type')
+                existing_row.schm_desc = row.get('schm_desc')
+                existing_row.loan_amount = row.get('dis_amt')
+                existing_row.sol_id = str(row.get('sol_id') or '')
+                existing_row.rep_perd_mths = row.get('rep_perd_mths')
+                existing_row.rep_perd_days = row.get('rep_perd_days')
+                existing_row.expiry_date = expiry_dt
+                existing_row.tran_amt = row.get('tran_amt')
+                existing_row.tran_id = row.get('tran_id')
+                existing_row.tran_date = row.get('tran_date')
+                if existing_row.refund_status not in ['Success', 'In Progress']:
+                    existing_row.status = row_status
+                    existing_row.refund_status = refund_status
+                updated_count += 1
+            else:
+                app_doc.append('loan_accounts', {
+                    'loan_acct_num': loan_acct_num,
+                    'casa_acct_num': row.get('casa_acct_num'),
+                    'casa_schm_type': row.get('casa_schm_type'),
+                    'acct_name': row.get('acct_name'),
+                    'acct_opn_date': row.get('acct_opn_date'),
+                    'acct_cls_date': row.get('acct_cls_date'),
+                    'schm_code': row.get('schm_code'),
+                    'schm_type': row.get('schm_type'),
+                    'schm_desc': row.get('schm_desc'),
+                    'loan_amount': row.get('dis_amt'),
+                    'sol_id': str(row.get('sol_id') or ''),
+                    'rep_perd_mths': row.get('rep_perd_mths'),
+                    'rep_perd_days': row.get('rep_perd_days'),
+                    'expiry_date': expiry_dt,
+                    'tran_amt': row.get('tran_amt'),
+                    'tran_id': row.get('tran_id'),
+                    'tran_date': row.get('tran_date'),
+                    'status': row_status,
+                    'refund_status': refund_status
+                })
+                created_count += 1
+
+            app_doc.flags.ignore_validate_update_after_submit = True
+            app_doc.save(ignore_permissions=True)
+            frappe.db.commit()
+
+        return {
+            'status': 'success',
+            'created_count': created_count,
+            'updated_count': updated_count,
+            'skipped_count': skipped_count,
+            'message': f'Share Loan Accounts sync done. Created: {created_count}, Updated: {updated_count}, Skipped: {skipped_count}'
+        }
+
+    except Exception:
+        frappe.db.rollback()
+        frappe.log_error(frappe.get_traceback(),
+                         'Share Loan Account Sync Failed')
+        raise
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
 def run_share_application_sync():
@@ -257,6 +830,21 @@ def run_share_application_sync():
                     doc.scheme_type = row.get("schm_type") or ""
                     doc.account_opening_date = row.get("acct_opn_date")
 
+                    raw_gender = (row.get("Gender") or "").strip()
+                    if raw_gender.upper() == "M":
+                        doc.gender = "Male"
+                    elif raw_gender.upper() == "F":
+                        doc.gender = "Female"
+                    elif not raw_gender:
+                        doc.gender = "Null"
+                    else:
+                        doc.gender = raw_gender
+
+                    doc.entity_type = (row.get("Entity Type") or "").strip() or "Null"
+                    doc.caste = (row.get("Caste") or "").strip() or "Null"
+                    doc.caste_code = (row.get("Caste Code") or "").strip() or "Null"
+                    doc.customer_sub_type = (row.get("Customer Sub-Type") or "").strip() or "Null"
+
                     doc.insert(ignore_permissions=True)
                     frappe.db.commit()
 
@@ -283,6 +871,13 @@ def run_share_application_sync():
             now()
         )
         frappe.db.commit()
+
+        # Auto sync loan accounts for all CIFs
+        try:
+            sync_share_loan_accounts()
+        except Exception:
+            frappe.log_error(frappe.get_traceback(),
+                             "Auto Sync Share Loan Accounts in Sync Failed")
 
         return {
             "status": "success",
@@ -379,6 +974,9 @@ def pay_now_share_application(entry_name):
 
     settings = frappe.get_single("Share Application Settings")
     lock_name = f"share_application_pay_now::{entry_name}"
+    if frappe.session.user != "Administrator" and "Share Admin" not in frappe.get_roles():
+        frappe.throw(
+            _("Only users with the 'Share Admin' role can perform this action."), frappe.PermissionError)
 
     if not entry_name:
 
@@ -1195,3 +1793,449 @@ def get_share_certificate_image():
         "status": "success",
         "image_url": image
     }
+
+
+@frappe.whitelist()
+def daily_check_loan_accounts_status():
+    """
+    Daily job: Finacle se sabhi pending loan accounts ka latest acct_cls_date check karta hai.
+    Strict rule: Jab tak acct_cls_date nahi aati tab tak refund_status 'Pending' rahega.
+    Jab Finacle me acct_cls_date aa jayegi tabhi status='Closed' aur refund_status='Eligible' hoga.
+    """
+    conn = None
+    cursor = None
+    updated_count = 0
+
+    try:
+        conn = db_connection()
+        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+        # Get all child loan accounts where refund_status != 'Success'
+        pending_loans = frappe.get_all(
+            "Share Loan Account",
+            filters={"refund_status": ["!=", "Success"]},
+            fields=["name", "parent", "loan_acct_num",
+                    "refund_status", "expiry_date", "acct_cls_date"]
+        )
+
+        if not pending_loans:
+            return {"status": "skipped", "message": "No pending loan accounts to check."}
+
+        loan_nums = [d.loan_acct_num.strip()
+                     for d in pending_loans if d.loan_acct_num]
+        if not loan_nums:
+            return {"status": "skipped", "message": "No valid loan account numbers."}
+
+        # Batch query Finacle for latest acct_cls_date & acct_cls_flg
+        batch_size = 500
+        finacle_status_map = {}
+        for i in range(0, len(loan_nums), batch_size):
+            batch = loan_nums[i:i + batch_size]
+            formatted_accs = ",".join(f"'{acc}'" for acc in batch)
+            query = f"""
+                SELECT foracid, acct_cls_date, acct_cls_flg
+                FROM tbaadm.gam
+                WHERE foracid IN ({formatted_accs})
+            """
+            cursor.execute(query)
+            for r in cursor.fetchall():
+                finacle_status_map[str(r['foracid']).strip()] = r
+
+        current_dt = getdate(now_datetime().date())
+
+        for loan in pending_loans:
+            foracid = (loan.loan_acct_num or '').strip()
+            fin_info = finacle_status_map.get(foracid)
+            if not fin_info:
+                continue
+
+            cls_date = fin_info.get('acct_cls_date')
+            updates = {}
+
+            if cls_date:
+                updates['acct_cls_date'] = cls_date
+                if loan.refund_status != 'Success':
+                    updates['refund_status'] = 'Eligible'
+            else:
+                # Jab tak acct_cls_date nahi aati tab tak refund ka sochna bhi nahi (Pending strictly)
+                if loan.refund_status not in ['Success']:
+                    updates['refund_status'] = 'Pending'
+
+            if updates:
+                frappe.db.set_value("Share Loan Account", loan.name, updates)
+                updated_count += 1
+
+        frappe.db.commit()
+        return {
+            "status": "success",
+            "updated_count": updated_count,
+            "message": f"Daily check completed. {updated_count} accounts checked & updated."
+        }
+
+    except Exception:
+        frappe.db.rollback()
+        frappe.log_error(frappe.get_traceback(),
+                         "Daily Check Loan Status Failed")
+        raise
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+# def get_daily_incremental_loan_account_query():
+#     return """
+#         WITH cr_bacid_leg AS (
+#             SELECT
+#                 h.tran_id,
+#                 h.tran_date,
+#                 SUM(h.tran_amt) AS cr_bacid_amt
+#             FROM tbaadm.htd h
+#             INNER JOIN tbaadm.gam g
+#                 ON h.acid = g.acid
+#             WHERE h.pstd_flg = 'Y'
+#               AND h.part_tran_type = 'C'
+#               AND g.bacid IN ('41001006', '41001001')
+#               AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+#             GROUP BY h.tran_id, h.tran_date
+#         ),
+#         casa_accounts AS (
+#             SELECT
+#                 cif_id,
+#                 foracid AS casa_acct_num,
+#                 schm_type AS casa_schm_type,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY cif_id
+#                     ORDER BY
+#                         CASE WHEN acct_cls_flg = 'N' THEN 1 ELSE 2 END,
+#                         CASE WHEN schm_type = 'SBA' THEN 1 ELSE 2 END,
+#                         acct_opn_date DESC,
+#                         acid DESC
+#                 ) AS casa_rn
+#             FROM tbaadm.gam
+#             WHERE schm_type IN ('SBA', 'CAA')
+#               AND del_flg = 'N'
+#         ),
+#         loan_debit_records AS (
+#             SELECT
+#                 g.cif_id,
+#                 g.foracid,
+#                 g.bacid,
+#                 g.acct_name,
+#                 g.acct_opn_date,
+#                 g.acct_cls_date,
+#                 g.sol_id,
+#                 g.schm_code,
+#                 g.schm_type,
+#                 s.schm_desc,
+#                 lam.dis_amt,
+#                 lam.rep_perd_mths,
+#                 lam.rep_perd_days,
+#                 g.gl_sub_head_code,
+#                 g.clr_bal_amt,
+#                 cr.cr_bacid_amt,
+#                 h.tran_id,
+#                 h.tran_date,
+#                 h.part_tran_srl_num,
+#                 h.part_tran_type,
+#                 h.tran_particular,
+#                 h.entry_user_id,
+#                 h.pstd_user_id,
+#                 ROW_NUMBER() OVER (
+#                     PARTITION BY g.acid
+#                     ORDER BY h.tran_date DESC, h.tran_id DESC, h.part_tran_srl_num DESC
+#                 ) AS rn
+#             FROM tbaadm.gam g
+#             INNER JOIN tbaadm.htd h
+#                 ON g.acid = h.acid
+#                AND h.pstd_flg = 'Y'
+#                AND h.part_tran_type = 'D'
+#                AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+#             INNER JOIN cr_bacid_leg cr
+#                 ON h.tran_id = cr.tran_id
+#                AND h.tran_date = cr.tran_date
+#             LEFT JOIN tbaadm.gsp s
+#                 ON g.schm_code = s.schm_code
+#                AND g.schm_type = s.schm_type
+#                AND s.del_flg = 'N'
+#             LEFT JOIN tbaadm.lam lam
+#                 ON g.acid = lam.acid
+#             WHERE g.schm_type = 'LAA'
+#         )
+#         SELECT
+#             l.cif_id,
+#             l.foracid AS loan_acct_num,
+#             casa.casa_acct_num,
+#             casa.casa_schm_type,
+#             l.bacid,
+#             l.acct_name,
+#             l.acct_opn_date,
+#             l.acct_cls_date,
+#             l.sol_id,
+#             l.schm_code,
+#             l.schm_type,
+#             l.schm_desc,
+#             l.dis_amt,
+#             l.rep_perd_mths,
+#             l.rep_perd_days,
+#             l.gl_sub_head_code,
+#             l.clr_bal_amt,
+#             l.cr_bacid_amt AS tran_amt,
+#             l.tran_id,
+#             l.tran_date,
+#             l.part_tran_srl_num,
+#             l.part_tran_type,
+#             l.tran_particular,
+#             l.entry_user_id,
+#             l.pstd_user_id
+#         FROM loan_debit_records l
+#         LEFT JOIN casa_accounts casa
+#             ON l.cif_id = casa.cif_id
+#            AND casa.casa_rn = 1
+#         WHERE l.rn = 1;
+#     """
+
+
+def get_daily_incremental_loan_account_query():
+    return """
+        WITH cr_bacid_leg AS (
+            SELECT
+                h.tran_id,
+                h.tran_date,
+                SUM(h.tran_amt) AS cr_bacid_amt
+            FROM tbaadm.htd h
+            INNER JOIN tbaadm.gam g
+                ON h.acid = g.acid
+            WHERE h.pstd_flg = 'Y'
+            AND h.part_tran_type = 'C'
+            AND g.bacid IN ('41001006', '41001001')
+            AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+            AND g.sol_id <> '1081'
+            GROUP BY h.tran_id, h.tran_date
+        ),
+        casa_accounts AS (
+            SELECT
+                cif_id,
+                foracid AS casa_acct_num,
+                schm_type AS casa_schm_type,
+                ROW_NUMBER() OVER (
+                    PARTITION BY cif_id
+                    ORDER BY
+                        CASE WHEN acct_cls_flg = 'N' THEN 1 ELSE 2 END,
+                        CASE WHEN schm_type = 'SBA' THEN 1 ELSE 2 END,
+                        acct_opn_date DESC,
+                        acid DESC
+                ) AS casa_rn
+            FROM tbaadm.gam
+            WHERE schm_type IN ('SBA', 'CAA')
+            AND del_flg = 'N'
+            AND sol_id <> '1081'
+        ),
+        loan_debit_records AS (
+            SELECT
+                g.cif_id,
+                g.foracid,
+                g.bacid,
+                g.acct_name,
+                g.acct_opn_date,
+                g.acct_cls_date,
+                g.sol_id,
+                g.schm_code,
+                g.schm_type,
+                s.schm_desc,
+                lam.dis_amt,
+                lam.rep_perd_mths,
+                lam.rep_perd_days,
+                g.gl_sub_head_code,
+                g.clr_bal_amt,
+                cr.cr_bacid_amt,
+                h.tran_id,
+                h.tran_date,
+                h.part_tran_srl_num,
+                h.part_tran_type,
+                h.tran_particular,
+                h.entry_user_id,
+                h.pstd_user_id,
+                ROW_NUMBER() OVER (
+                    PARTITION BY g.acid
+                    ORDER BY
+                        h.tran_date DESC,
+                        h.tran_id DESC,
+                        h.part_tran_srl_num DESC
+                ) AS rn
+            FROM tbaadm.gam g
+            INNER JOIN tbaadm.htd h
+                ON g.acid = h.acid
+            AND h.pstd_flg = 'Y'
+            AND h.part_tran_type = 'D'
+            AND h.tran_date >= CURRENT_DATE - INTERVAL '3 days'
+            INNER JOIN cr_bacid_leg cr
+                ON h.tran_id = cr.tran_id
+            AND h.tran_date = cr.tran_date
+            LEFT JOIN tbaadm.gsp s
+                ON g.schm_code = s.schm_code
+            AND g.schm_type = s.schm_type
+            AND s.del_flg = 'N'
+            LEFT JOIN tbaadm.lam lam
+                ON g.acid = lam.acid
+            WHERE g.schm_type = 'LAA'
+            AND g.sol_id <> '1081'
+        )
+        SELECT
+            l.cif_id,
+            l.foracid AS loan_acct_num,
+            casa.casa_acct_num,
+            casa.casa_schm_type,
+            l.bacid,
+            l.acct_name,
+            l.acct_opn_date,
+            l.acct_cls_date,
+            l.sol_id,
+            l.schm_code,
+            l.schm_type,
+            l.schm_desc,
+            l.dis_amt,
+            l.rep_perd_mths,
+            l.rep_perd_days,
+            l.gl_sub_head_code,
+            l.clr_bal_amt,
+            l.cr_bacid_amt AS tran_amt,
+            l.tran_id,
+            l.tran_date,
+            l.part_tran_srl_num,
+            l.part_tran_type,
+            l.tran_particular,
+            l.entry_user_id,
+            l.pstd_user_id
+        FROM loan_debit_records l
+        LEFT JOIN casa_accounts casa
+            ON l.cif_id = casa.cif_id
+        AND casa.casa_rn = 1
+        WHERE l.rn = 1;
+    """
+
+
+@frappe.whitelist()
+def daily_sync_new_loan_accounts():
+    """
+    Daily job: Roz sirf naye bane 100-200 loan accounts ko Finacle se fetch karke child table me add/update karta hai.
+    Fast execution with date index filter.
+    """
+    conn = None
+    cursor = None
+    created_count = 0
+    updated_count = 0
+
+    try:
+        conn = db_connection()
+        cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+        query = get_daily_incremental_loan_account_query()
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        current_dt = getdate(now_datetime().date())
+
+        for row in rows:
+            cif_id = row.get('cif_id')
+            loan_acct_num = str(row.get('loan_acct_num') or '').strip()
+
+            if not cif_id or not loan_acct_num:
+                continue
+
+            app_name = frappe.db.get_value(
+                'Share Application', {'cif': cif_id}, 'name')
+            if not app_name:
+                from banking_api.share_api.share_application_sync import ensure_share_application_for_cif
+                app_name = ensure_share_application_for_cif(cif_id, cursor)
+            if not app_name:
+                continue
+
+            app_doc = frappe.get_doc('Share Application', app_name)
+            existing_rows = [
+                child for child in app_doc.loan_accounts
+                if (child.loan_acct_num or '').strip() == loan_acct_num
+            ]
+
+            expiry_dt = calculate_loan_expiry_date(
+                row.get('acct_opn_date'),
+                row.get('rep_perd_mths'),
+                row.get('rep_perd_days')
+            )
+
+            row_status = 'Active'
+            refund_status = 'Pending'
+            if row.get('acct_cls_date'):
+                row_status = 'Closed'
+                refund_status = 'Eligible'
+            elif expiry_dt and expiry_dt <= current_dt:
+                row_status = 'Expired'
+                refund_status = 'Pending'
+
+            if existing_rows:
+                existing_row = existing_rows[0]
+                existing_row.casa_acct_num = row.get('casa_acct_num')
+                existing_row.casa_schm_type = row.get('casa_schm_type')
+                existing_row.acct_name = row.get('acct_name')
+                existing_row.acct_opn_date = row.get('acct_opn_date')
+                existing_row.acct_cls_date = row.get('acct_cls_date')
+                existing_row.schm_code = row.get('schm_code')
+                existing_row.schm_type = row.get('schm_type')
+                existing_row.schm_desc = row.get('schm_desc')
+                existing_row.loan_amount = row.get('dis_amt')
+                existing_row.sol_id = str(row.get('sol_id') or '')
+                existing_row.rep_perd_mths = row.get('rep_perd_mths')
+                existing_row.rep_perd_days = row.get('rep_perd_days')
+                existing_row.expiry_date = expiry_dt
+                existing_row.tran_amt = row.get('tran_amt')
+                existing_row.tran_id = row.get('tran_id')
+                existing_row.tran_date = row.get('tran_date')
+                if existing_row.refund_status not in ['Success', 'In Progress']:
+                    existing_row.status = row_status
+                    existing_row.refund_status = refund_status
+                updated_count += 1
+            else:
+                app_doc.append('loan_accounts', {
+                    'loan_acct_num': loan_acct_num,
+                    'casa_acct_num': row.get('casa_acct_num'),
+                    'casa_schm_type': row.get('casa_schm_type'),
+                    'acct_name': row.get('acct_name'),
+                    'acct_opn_date': row.get('acct_opn_date'),
+                    'acct_cls_date': row.get('acct_cls_date'),
+                    'schm_code': row.get('schm_code'),
+                    'schm_type': row.get('schm_type'),
+                    'schm_desc': row.get('schm_desc'),
+                    'loan_amount': row.get('dis_amt'),
+                    'sol_id': str(row.get('sol_id') or ''),
+                    'rep_perd_mths': row.get('rep_perd_mths'),
+                    'rep_perd_days': row.get('rep_perd_days'),
+                    'expiry_date': expiry_dt,
+                    'tran_amt': row.get('tran_amt'),
+                    'tran_id': row.get('tran_id'),
+                    'tran_date': row.get('tran_date'),
+                    'status': row_status,
+                    'refund_status': refund_status
+                })
+                created_count += 1
+
+            app_doc.flags.ignore_validate_update_after_submit = True
+            app_doc.save(ignore_permissions=True)
+            frappe.db.commit()
+
+        return {
+            'status': 'success',
+            'created_count': created_count,
+            'updated_count': updated_count,
+            'message': f'Daily loan sync completed. Created: {created_count}, Updated: {updated_count}'
+        }
+
+    except Exception:
+        frappe.db.rollback()
+        frappe.log_error(frappe.get_traceback(), 'Daily Loan Sync Failed')
+        raise
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()

@@ -1,0 +1,97 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 13:50:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "gate_code",
+  "scope",
+  "target_ref",
+  "metric",
+  "operator",
+  "threshold_value",
+  "window_months",
+  "fail_reason_code",
+  "is_active"
+ ],
+ "fields": [
+  {
+   "fieldname": "gate_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Gate Code",
+   "reqd": 1
+  },
+  {
+   "default": "Common",
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Scope",
+   "options": "Common\nProduct\nRole",
+   "reqd": 1
+  },
+  {
+   "description": "Leave blank when Scope is Common. Comma-separated values e.g. RD,SMBG or FD or DD.",
+   "fieldname": "target_ref",
+   "fieldtype": "Data",
+   "label": "Product / Role Ref"
+  },
+  {
+   "fieldname": "metric",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Metric",
+   "options": "Month\nPercentage\nCount",
+   "reqd": 1
+  },
+  {
+   "default": ">=",
+   "fieldname": "operator",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Operator",
+   "options": ">=\n>\n<=\n<\n==\n!=",
+   "reqd": 1
+  },
+  {
+   "fieldname": "threshold_value",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Threshold Value",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "window_months",
+   "fieldtype": "Int",
+   "label": "Window (Months)"
+  },
+  {
+   "fieldname": "fail_reason_code",
+   "fieldtype": "Data",
+   "label": "Fail Reason Code",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Active"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-30 13:50:00.000000",
+ "modified_by": "Administrator",
+ "module": "Incentive",
+ "name": "Incentive Gate Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

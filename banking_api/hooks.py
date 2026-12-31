@@ -11,7 +11,11 @@ fixtures = [
     {
         "dt": "Email Template",
         "filters": [["name", "=", "Finacle EDR Sync Summary"]],
-    }
+    },
+    {
+        "dt": "Custom Field",
+        "filters": [["name", "in", ["Employee-finuser_items", "Employee-section_finuser_access"]]],
+    },
 ]
 
 # Apps
@@ -162,6 +166,9 @@ doc_events = {
         "after_insert": "banking_api.www.share_tracker.publish_share_tracker_update",
         "on_update": "banking_api.www.share_tracker.publish_share_tracker_update",
         "on_trash": "banking_api.www.share_tracker.publish_share_tracker_update"
+    },
+    "Share Loan Account": {
+        "autoname": "banking_api.share_api.share_application_sync.autoname_share_loan_account"
     }
 }
 
@@ -211,6 +218,19 @@ scheduler_events = {
         # # Daily Commission auto-fetch at
         # "21 15 * * *": [
         #     "banking_api.banking_api.doctype.commission.commission.enqueue_fetch_and_create_commission"
+        "banking_api.www.finuser.process_deputation_daily_scheduler",
+        "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_sync_new_loan_accounts",
+        "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_check_loan_accounts_status"
+    ],
+
+    "cron": {
+        # Auto-deactivate resigned Finacle users daily at 12:30 AM
+        "30 0 * * *": [
+            "banking_api.www.finuser.auto_deactivate_resigned_finacle_users"
+        ],
+        # Daily Commission auto-fetch at
+        # "0 2 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
         # ],
 
         # "10 11 * * *": [

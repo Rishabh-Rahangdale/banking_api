@@ -1,0 +1,174 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 13:50:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "designation_code",
+  "policy_label",
+  "eval_group",
+  "rule_type",
+  "is_active",
+  "column_break_threshold",
+  "min_total_accounts",
+  "min_product_group",
+  "min_product_accounts",
+  "balance_product_groups",
+  "min_new_collection_amt",
+  "section_break_rates",
+  "target_scope",
+  "target_achievement_pct",
+  "applied_products",
+  "include_fd_old",
+  "column_break_rates",
+  "new_rate_pct",
+  "old_rate_pct",
+  "first_instalment_only",
+  "hierarchy_level"
+ ],
+ "fields": [
+  {
+   "fieldname": "designation_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Designation Code",
+   "reqd": 1
+  },
+  {
+   "fieldname": "policy_label",
+   "fieldtype": "Data",
+   "label": "Policy Label"
+  },
+  {
+   "default": "A",
+   "description": "Same group = AND conditions; different group (e.g. A vs B) = OR option.",
+   "fieldname": "eval_group",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Eval Group (OR)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rule_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Rule Type",
+   "options": "Account Mix\nNew Collection\nTarget Achievement",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Is Active"
+  },
+  {
+   "fieldname": "column_break_threshold",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "min_total_accounts",
+   "fieldtype": "Int",
+   "label": "Min Total Accounts"
+  },
+  {
+   "fieldname": "min_product_group",
+   "fieldtype": "Data",
+   "label": "Primary Product Group"
+  },
+  {
+   "default": "0",
+   "fieldname": "min_product_accounts",
+   "fieldtype": "Int",
+   "label": "Primary Min Count"
+  },
+  {
+   "fieldname": "balance_product_groups",
+   "fieldtype": "Data",
+   "label": "Balance Product Groups"
+  },
+  {
+   "default": "0",
+   "fieldname": "min_new_collection_amt",
+   "fieldtype": "Currency",
+   "label": "Min New Collection Amount"
+  },
+  {
+   "fieldname": "section_break_rates",
+   "fieldtype": "Section Break",
+   "label": "Target & Rates"
+  },
+  {
+   "default": "Self",
+   "fieldname": "target_scope",
+   "fieldtype": "Select",
+   "label": "Target / Attribution Scope",
+   "options": "Self\nTeam\nBranch\nSupervised Branches",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "target_achievement_pct",
+   "fieldtype": "Float",
+   "label": "Min Target Achievement (%)"
+  },
+  {
+   "description": "Comma-separated product groups or BRANCH_COLLECTION.",
+   "fieldname": "applied_products",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Applied Products",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "include_fd_old",
+   "fieldtype": "Check",
+   "label": "Include Eligible FD in Old Base"
+  },
+  {
+   "fieldname": "column_break_rates",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "new_rate_pct",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "New Collection Rate (%)"
+  },
+  {
+   "default": "0",
+   "fieldname": "old_rate_pct",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Old Collection / FD Rate (%)"
+  },
+  {
+   "default": "1",
+   "fieldname": "first_instalment_only",
+   "fieldtype": "Check",
+   "label": "First Instalment Only"
+  },
+  {
+   "default": "1",
+   "fieldname": "hierarchy_level",
+   "fieldtype": "Int",
+   "label": "Hierarchy Level"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-30 13:50:00.000000",
+ "modified_by": "Administrator",
+ "module": "Incentive",
+ "name": "Incentive Role and Rate Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

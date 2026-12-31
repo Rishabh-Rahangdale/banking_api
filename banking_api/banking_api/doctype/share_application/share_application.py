@@ -191,6 +191,34 @@ class ShareApplication(Document):
                 frappe.throw(
                     _("Transaction ID is mandatory before submission."))
 
+        self.prevent_deleting_success_loan_accounts()
+
+    def before_update_after_submit(self):
+        self.prevent_deleting_success_loan_accounts()
+
+    def prevent_deleting_success_loan_accounts(self):
+        if self.is_new():
+            return
+        existing_success = frappe.get_all(
+            "Share Loan Account",
+            filters={
+                "parent": self.name,
+                "parenttype": "Share Application",
+                "refund_status": "Success",
+            },
+            pluck="name",
+        )
+        if not existing_success:
+            return
+        current_names = {row.name for row in (self.get("loan_accounts") or []) if row.name}
+        deleted = [name for name in existing_success if name not in current_names]
+        if deleted:
+            frappe.throw(
+                _("Cannot delete Loan Account row(s) with Refund Status 'Success': {0}").format(
+                    ", ".join(deleted)
+                )
+            )
+
 #########################################################################################
 
 
@@ -876,6 +904,13 @@ def download_share_application_report(report_type):
         # "last_retry_attempted",
         # "owner",
         # "creation",
+        "gender",
+        "caste",
+        "caste_code",
+        "customer_sub_type",
+        "entity_type",
+        "district",
+        "state",
         "address",
     ]
 
@@ -902,6 +937,13 @@ def download_share_application_report(report_type):
         # "owner",
         # "creation",
         "address",
+        "gender",
+        "caste",
+        "caste_code",
+        "customer_sub_type",
+        "entity_type",
+        "district",
+        "state",
         "insufficient_balance",
         "account_closed",
         "account_frozen",
@@ -951,6 +993,13 @@ def download_share_application_report(report_type):
         # "owner": "Owner",
         # "creation": "Created On",
         "address": "Address",
+        "gender": "Gender",
+        "caste": "Caste",
+        "caste_code": "Caste Code",
+        "customer_sub_type": "Customer Sub Type",
+        "entity_type": "Entity Type",
+        "district": "District",
+        "state": "State",
     }
 
     docstatus_map = {
