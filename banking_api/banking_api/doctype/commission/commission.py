@@ -6211,6 +6211,7 @@ def _bulk_update_agent_deduction(
 def calculate_commission_for_all_optimized(
     batch_size=5000,
     show_progress=False,
+    commission_filters=None,
 ):
     """
     Optimized bulk commission calculation.
@@ -6227,11 +6228,13 @@ def calculate_commission_for_all_optimized(
     batch_size = cint(batch_size) or 5000
     show_progress = cint(show_progress)
 
+    filters = {"docstatus": ("<", 2)}
+    if commission_filters:
+        filters.update(commission_filters)
+
     commission_names = frappe.get_all(
         "Commission",
-        filters={
-            "docstatus": ("<", 2),
-        },
+        filters=filters,
         pluck="name",
         order_by="creation asc",
     )
@@ -8094,6 +8097,48 @@ def enqueue_calculate_commission_for_all():
         "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all",
         queue="long",
         timeout=10800,
+    )
+
+
+@frappe.whitelist()
+def calculate_commission_for_current_month():
+    """
+    Calculate commission only on Commission documents whose `date` falls in T-1's month/year,
+    preserving previous months' records.
+    """
+    ref_date = frappe.utils.getdate(frappe.utils.add_days(frappe.utils.today(), -1))
+    month_start = ref_date.strftime("%Y-%m-01")
+    month_end = frappe.utils.get_last_day(ref_date).strftime("%Y-%m-%d")
+    return calculate_commission_for_all_optimized(
+        batch_size=5000,
+        show_progress=False,
+        commission_filters={"date": ["between", [month_start, month_end]]},
+    )
+
+
+def enqueue_calculate_commission_for_current_month():
+    """
+    Enqueue calculate_commission_for_current_month on the long queue with a 3-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_current_month",
+        queue="long",
+        timeout=10800,
+    )
+
+
+@frappe.whitelist()
+def calculate_commission_for_current_month_with_progress_bar():
+    """
+    Calculate commission for T-1's month/year with a terminal progress bar (batch size 5000).
+    """
+    ref_date = frappe.utils.getdate(frappe.utils.add_days(frappe.utils.today(), -1))
+    month_start = ref_date.strftime("%Y-%m-01")
+    month_end = frappe.utils.get_last_day(ref_date).strftime("%Y-%m-%d")
+    return calculate_commission_for_all_optimized(
+        batch_size=5000,
+        show_progress=True,
+        commission_filters={"date": ["between", [month_start, month_end]]},
     )
 
 
