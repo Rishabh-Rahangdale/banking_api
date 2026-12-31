@@ -1,0 +1,64 @@
+import re
+import frappe
+from frappe import _
+
+
+def execute(filters=None):
+    columns = [
+        {"label": _("Finacle User ID"), "fieldname": "user_id", "fieldtype": "Data", "width": 140},
+        {"label": _("Employee ID"), "fieldname": "emp_id", "fieldtype": "Link", "options": "Employee", "width": 120},
+        {"label": _("Employee Name"), "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
+        {"label": _("SOL ID"), "fieldname": "sol_id", "fieldtype": "Data", "width": 90},
+        {"label": _("Relieving Date"), "fieldname": "relieving_date", "fieldtype": "Date", "width": 120},
+        {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 160},
+        {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 160},
+    ]
+
+    emp_map = {}
+    for emp in frappe.db.sql(
+        "SELECT name, employee_name, relieving_date, sol_id FROM `tabEmployee`",
+        as_dict=True,
+    ):
+        code = str(emp.name or "").strip().lstrip("0")
+        if code:
+            emp_map[code] = emp
+
+    data = []
+    try:
+        from banking_api.www.finuser import get_finacle_dr_connection
+        conn = get_finacle_dr_connection()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT DISTINCT
+                c.user_id,
+                g.emp_name,
+                g.sol_id,
+                c.disabled_from_date,
+                c.disabled_upto_date
+            FROM finfadm.user_creds_tbl c
+            LEFT JOIN tbaadm."get" g ON c.user_id = g.emp_id
+            WHERE c.disabled_from_date IS NOT NULL
+              AND c.disabled_upto_date IS NOT NULL
+              AND CURRENT_DATE BETWEEN DATE(c.disabled_from_date) AND DATE(c.disabled_upto_date)
+            ORDER BY c.disabled_from_date DESC;
+            """
+        )
+        for r in cur.fetchall():
+            uid = str(r[0] or "").strip()
+            digits = re.sub(r"^[^\d]*0*", "", uid)
+            emp = emp_map.get(digits)
+            data.append({
+                "user_id": uid,
+                "emp_id": emp.name if emp else "",
+                "employee_name": (emp.employee_name if emp else "") or (r[1] or ""),
+                "sol_id": (emp.sol_id if emp and emp.sol_id else "") or (r[2] or ""),
+                "relieving_date": emp.relieving_date if emp else None,
+                "disabled_from_date": r[3],
+                "disabled_upto_date": r[4],
+            })
+        conn.close()
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Finacle Deactivated Users Report Failed")
+
+    return columns, data
