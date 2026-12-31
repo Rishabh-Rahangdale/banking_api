@@ -164,6 +164,7 @@ def fetch_linked_commission_payments(cr_doc, validate_eligibility=True):
         filters={
             "commission_request_reference": cr_doc.name,
             "commission_creation_date": cr_doc.commission_date,
+            "is_account_verified": 1,
             # "payment_status": "Due",
             "docstatus": ("<", 2),
         },

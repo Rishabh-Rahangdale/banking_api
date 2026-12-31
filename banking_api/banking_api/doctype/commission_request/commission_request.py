@@ -92,8 +92,11 @@ class CommissionRequest(Document):
                 FROM `tabCommission Payment`
                 WHERE docstatus < 2
                   AND (
-                    (commission_creation_date = %s AND due_date = %s)
-                    OR (payment_type = 'Deferred' AND due_date = %s)
+                    (
+                        (commission_creation_date = %s AND due_date = %s)
+                        OR (payment_type = 'Deferred' AND due_date = %s)
+                    )
+                    AND is_account_verified = 1
                   )
                 """,
                 (self.commission_date, due_date, due_date),
