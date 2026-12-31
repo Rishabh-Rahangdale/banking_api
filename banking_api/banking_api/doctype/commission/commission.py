@@ -953,26 +953,22 @@ def _sync_agent_fetch_from_fields():
 
 def _get_existing_commission_map(from_date=None):
     """
-    Get mapping of (customer_account_number_scheme_code) -> name created in the targeted period.
-    Allows lightning-fast O(1) distinction between INSERT and UPDATE.
+    Get mapping of (customer_account_number_scheme_code) -> name for the target month/year.
+    Uses the `date` field so previous months' preserved records are never overwritten.
     """
     if from_date:
-        start_date = frappe.utils.getdate(from_date).strftime('%Y-%m-01')
+        ref_date = frappe.utils.getdate(from_date)
     else:
-        start_date = None
+        ref_date = frappe.utils.getdate(frappe.utils.add_days(frappe.utils.today(), -1))
 
-    if start_date:
-        rows = frappe.db.sql("""
-            SELECT name, CONCAT(COALESCE(customer_account_number, ''), '_', COALESCE(scheme_code, '')) as `key`
-            FROM `tabCommission`
-            WHERE creation >= %(start_date)s
-        """, {"start_date": start_date}, as_dict=True)
-    else:
-        rows = frappe.db.sql("""
-            SELECT name, CONCAT(COALESCE(customer_account_number, ''), '_', COALESCE(scheme_code, '')) as `key`
-            FROM `tabCommission`
-            WHERE creation >= DATE_FORMAT(NOW(), '%%Y-%%m-01')
-        """, as_dict=True)
+    month_start = ref_date.strftime('%Y-%m-01')
+    month_end = frappe.utils.get_last_day(ref_date).strftime('%Y-%m-%d')
+
+    rows = frappe.db.sql("""
+        SELECT name, CONCAT(COALESCE(customer_account_number, ''), '_', COALESCE(scheme_code, '')) as `key`
+        FROM `tabCommission`
+        WHERE date >= %(month_start)s AND date <= %(month_end)s
+    """, {"month_start": month_start, "month_end": month_end}, as_dict=True)
     return {r["key"]: r["name"] for r in rows if r.get("key")}
 
 
@@ -9071,7 +9067,7 @@ def delete_invalid_commissions_directly():
     # SOL IDs to PRESERVE (add one, three, four, or more)
     preserve_sol_ids = [
     # "1001",
-    # "1002",
+    "1002",
     # "1003",
     # "1004",
     # "1005",
@@ -9080,7 +9076,7 @@ def delete_invalid_commissions_directly():
     # "1008",
     # "1009",
     # "1010",
-    "1019"
+    # "1019"
 ]
 
     preserve_sol_ids = [str(sol_id) for sol_id in preserve_sol_ids]
