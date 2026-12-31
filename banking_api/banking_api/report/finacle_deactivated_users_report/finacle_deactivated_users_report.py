@@ -14,6 +14,7 @@ def execute(filters=None):
         {"label": _("Relieving Date"), "fieldname": "relieving_date", "fieldtype": "Date", "width": 120},
         {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 180},
+        {"label": _("Deactivated By"), "fieldname": "deactivated_by", "fieldtype": "Data", "width": 160},
     ]
 
     emp_map = {}
@@ -29,6 +30,15 @@ def execute(filters=None):
         str(b.sol_id).strip(): b.branch
         for b in frappe.db.sql("SELECT sol_id, branch FROM `tabSahayog Branch` WHERE IFNULL(sol_id, '') != ''", as_dict=True)
     }
+
+    deactivated_by_map = {}
+    for c in frappe.db.sql(
+        "SELECT subject, content FROM `tabComment` WHERE comment_type = 'Info' AND subject LIKE 'Finacle Deactivated:%' ORDER BY creation ASC",
+        as_dict=True,
+    ):
+        uid_key = str(c.subject or "").split("Finacle Deactivated:", 1)[-1].strip()
+        if uid_key:
+            deactivated_by_map[uid_key] = c.content or ""
 
     sol_filter = str(filters.get("sol_id") or "").strip()
     emp_filter = str(filters.get("employee") or "").strip()
@@ -47,7 +57,8 @@ def execute(filters=None):
                 g.emp_name,
                 g.sol_id,
                 c.disabled_from_date,
-                c.disabled_upto_date
+                c.disabled_upto_date,
+                c.lchg_user_id
             FROM finfadm.user_creds_tbl c
             LEFT JOIN tbaadm."get" g ON c.user_id = g.emp_id
             WHERE c.disabled_from_date IS NOT NULL
@@ -81,6 +92,7 @@ def execute(filters=None):
                 "relieving_date": emp.relieving_date if emp else None,
                 "disabled_from_date": r[3],
                 "disabled_upto_date": r[4],
+                "deactivated_by": deactivated_by_map.get(uid) or (f"Finacle ({str(r[5]).strip()})" if len(r) > 5 and r[5] else "Finacle"),
             })
         conn.close()
     except Exception:

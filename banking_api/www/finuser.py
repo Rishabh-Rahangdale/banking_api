@@ -753,6 +753,9 @@ def update_user_role(user_id, old_role, new_role):
         conn.commit()
         conn.close()
 
+        deactivated_by = "Administrator" if frappe.session.user == "Administrator" else frappe.utils.get_fullname(frappe.session.user)
+        _log_finacle_deactivation(emp_id, user_id, deactivated_by)
+
         return {
             "status": "success",
             "message": _("Role updated to {0} for user {1}.").format(new_role, user_id),
@@ -815,6 +818,9 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
         conn.commit()
         conn.close()
 
+        deactivated_by = "Administrator" if frappe.session.user == "Administrator" else frappe.utils.get_fullname(frappe.session.user)
+        _log_finacle_deactivation(emp_id, user_id, deactivated_by)
+
         return {
             "status": "success",
             "message": _("User {0} successfully disabled in Finacle.").format(user_id),
@@ -831,6 +837,21 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
             "status": "error",
             "message": _("Failed to update Finacle database: {0}").format(str(e)),
         }
+
+
+def _log_finacle_deactivation(emp_id, user_id, deactivated_by):
+    """Logs who deactivated a Finacle user (Auto Query / User Name / Administrator)."""
+    try:
+        frappe.get_doc({
+            "doctype": "Comment",
+            "comment_type": "Info",
+            "reference_doctype": "Employee" if emp_id else "User",
+            "reference_name": emp_id or "Administrator",
+            "subject": f"Finacle Deactivated:{user_id}",
+            "content": deactivated_by,
+        }).insert(ignore_permissions=True)
+    except Exception:
+        pass
 
 
 def auto_deactivate_resigned_finacle_users():
@@ -910,6 +931,10 @@ def auto_deactivate_resigned_finacle_users():
             )
         conn.commit()
         conn.close()
+        for uid, _rel in to_disable:
+            digits = re.sub(r"^[^\d]*0*", "", uid)
+            emp_doc_name = emp_by_code[digits].name if digits in emp_by_code else None
+            _log_finacle_deactivation(emp_doc_name, uid, "Auto Query")
     except Exception:
         if conn:
             try:
