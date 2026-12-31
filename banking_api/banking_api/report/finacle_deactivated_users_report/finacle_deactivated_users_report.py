@@ -8,12 +8,12 @@ def execute(filters=None):
     columns = [
         {"label": _("Finacle User ID"), "fieldname": "user_id", "fieldtype": "Data", "width": 140},
         {"label": _("Employee ID"), "fieldname": "emp_id", "fieldtype": "Link", "options": "Employee", "width": 120},
-        {"label": _("Employee Name"), "fieldname": "employee_name", "fieldtype": "Data", "width": 180},
-        {"label": _("Branch"), "fieldname": "branch", "fieldtype": "Data", "width": 160},
+        {"label": _("Employee Name"), "fieldname": "employee_name", "fieldtype": "Data", "width": 230},
+        {"label": _("Branch"), "fieldname": "branch", "fieldtype": "Data", "width": 180},
         {"label": _("SOL ID"), "fieldname": "sol_id", "fieldtype": "Data", "width": 90},
         {"label": _("Relieving Date"), "fieldname": "relieving_date", "fieldtype": "Date", "width": 120},
-        {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 160},
-        {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 160},
+        {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 180},
+        {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 180},
     ]
 
     emp_map = {}

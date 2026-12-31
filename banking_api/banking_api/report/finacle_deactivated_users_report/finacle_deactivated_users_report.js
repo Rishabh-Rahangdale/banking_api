@@ -34,7 +34,7 @@ frappe.query_reports["Finacle Deactivated Users Report"] = {
                 </style>
             `);
         }
-        const clearBtn = report.page.add_inner_button(__("Clear"), () => {
+        const clearBtn = report.page.add_inner_button(__("Clear Filters"), () => {
             (report.filters || []).forEach(f => f.set_input(""));
             report.refresh();
         });
