@@ -245,3 +245,17 @@ class CommissionRequest(Document):
                     len(payment_docs),
                 )
             )
+
+
+def get_permission_query_conditions(user):
+    if not user:
+        user = frappe.session.user
+    roles = frappe.get_roles(user)
+    if (
+        "Commission Request Checker" in roles
+        and "System Manager" not in roles
+        and "Commission Admin User" not in roles
+        and user != "Administrator"
+    ):
+        return "`tabCommission Request`.workflow_state != 'Draft'"
+    return ""
