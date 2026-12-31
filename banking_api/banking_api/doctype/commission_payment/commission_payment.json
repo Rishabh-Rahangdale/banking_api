@@ -39,6 +39,7 @@
   "group_wise_details_section",
   "group_wise_details",
   "payment_status_section",
+  "is_account_verified",
   "payment_status",
   "payment_initiated_on",
   "paid_on",
@@ -314,13 +315,19 @@
    "read_only": 1,
    "reqd": 1,
    "search_index": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_account_verified",
+   "fieldtype": "Check",
+   "label": "Is Account Verified"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-26 11:40:29.204462",
+ "modified": "2026-12-31 16:18:08.527972",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",
