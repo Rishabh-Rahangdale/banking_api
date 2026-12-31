@@ -2087,8 +2087,14 @@ const confirmModal = $("confirm-modal");
       );
     } else {
       $("modal-title").textContent = "Disable Finacle User";
-      $("modal-body").innerHTML = `Are you sure you want to disable Finacle user <b>${escapeHtml(uid)}</b> for employee <b>${escapeHtml(name)}</b> (Emp: ${escapeHtml(emp)})?`;
+      $("modal-body").innerHTML = `
+        <div>Are you sure you want to disable Finacle user <b>${escapeHtml(uid)}</b> for employee <b>${escapeHtml(name)}</b> (Emp: ${escapeHtml(emp)})?</div>
+        <label for="disable-comment-input" style="display:block;margin-top:12px;font-size:12.5px;font-weight:600;color:var(--text);">Deactivation Reason / Comment <span style="color:#ef4444;">*</span></label>
+        <textarea id="disable-comment-input" rows="3" placeholder="Enter reason for disabling this user..." style="width:100%;margin-top:6px;padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;transition:border-color 0.15s,box-shadow 0.15s;resize:vertical;" onfocus="this.style.borderColor='#3b82f6';this.style.boxShadow='0 0 0 3px rgba(59,130,246,0.15)'" onblur="this.style.borderColor='var(--border)';this.style.boxShadow='none'"></textarea>
+        <div id="disable-comment-error" style="display:none;color:#ef4444;font-size:12px;margin-top:4px;">Please enter a deactivation comment.</div>
+      `;
       confirmModal.classList.add("on");
+      setTimeout(() => { const el = $("disable-comment-input"); if (el) el.focus(); }, 50);
     }
   });
 });
@@ -2102,15 +2108,25 @@ if ($("btn-modal-cancel")) {
 
 if ($("btn-modal-confirm")) {
   $("btn-modal-confirm").onclick = () => {
+    const commentEl = $("disable-comment-input");
+    const errEl = $("disable-comment-error");
+    const comment = commentEl ? commentEl.value.trim() : "";
+    if (commentEl && !comment) {
+      commentEl.style.borderColor = "#ef4444";
+      if (errEl) errEl.style.display = "block";
+      commentEl.focus();
+      return;
+    }
     confirmModal.classList.remove("on");
     if (pendingDisableUser) {
+      pendingDisableUser.comment = comment;
       executeDisable(pendingDisableUser);
     }
   };
 }
 
 async function executeDisable(item) {
-  const { uid, emp, btn } = item;
+  const { uid, emp, btn, comment } = item;
   if (!uid) return;
   
   if (btn) {
@@ -2126,7 +2142,7 @@ async function executeDisable(item) {
         "Content-Type": "application/json",
         "X-Frappe-CSRF-Token": csrfToken
       },
-      body: JSON.stringify({ user_id: uid, emp_id: emp })
+      body: JSON.stringify({ user_id: uid, emp_id: emp, comment: comment || "" })
     });
     const data = await res.json();
     const result = data.message || {};
