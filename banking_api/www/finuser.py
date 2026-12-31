@@ -970,7 +970,7 @@ def auto_deactivate_resigned_finacle_users():
         for uid, _rel in to_disable:
             digits = re.sub(r"^[^\d]*0*", "", uid)
             emp_doc_name = emp_by_code[digits].name if digits in emp_by_code else None
-            _log_finacle_deactivation(emp_doc_name, uid, "Auto Query")
+            _log_finacle_deactivation(emp_doc_name, uid, "System (Auto Scheduler)")
             if emp_doc_name and frappe.db.has_column("Employee", "custom_finacle_deactivated_on"):
                 frappe.db.set_value("Employee", emp_doc_name, "custom_finacle_deactivated_on", frappe.utils.now_datetime(), update_modified=False)
     except Exception:

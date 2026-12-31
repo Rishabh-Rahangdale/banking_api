@@ -15,7 +15,7 @@ def execute(filters=None):
         {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Deactivated By"), "fieldname": "deactivated_by", "fieldtype": "Data", "width": 260},
-        {"label": _("Deactivated On"), "fieldname": "deactivated_on", "fieldtype": "Datetime", "width": 170},
+        {"label": _("Deactivated On"), "fieldname": "deactivated_on", "fieldtype": "Datetime", "width": 190},
         {"label": _("Comment"), "fieldname": "comment", "fieldtype": "Data", "width": 220},
     ]
 
@@ -54,7 +54,9 @@ def execute(filters=None):
             else:
                 actor, msg = raw, ""
             actor = actor.strip()
-            if actor not in ("Administrator", "Auto Query") and "(" not in actor and c.owner in user_emp_map:
+            if actor == "Auto Query":
+                actor = "System (Auto Scheduler)"
+            if actor not in ("Administrator", "System (Auto Scheduler)") and "(" not in actor and c.owner in user_emp_map:
                 actor = f"{actor} ({user_emp_map[c.owner]})"
             deactivated_by_map[uid_key] = actor
             comment_map[uid_key] = msg.strip()

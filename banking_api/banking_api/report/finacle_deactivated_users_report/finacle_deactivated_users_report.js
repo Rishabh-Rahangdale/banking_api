@@ -72,4 +72,19 @@ frappe.query_reports["Finacle Deactivated Users Report"] = {
 		}, 50);
 		setTimeout(() => clearInterval(hide_actions_interval), 2000);
     },
+
+    formatter(value, row, column, data, default_formatter) {
+        value = default_formatter(value, row, column, data);
+        if (column.fieldname === "deactivated_by" && data && data.deactivated_by) {
+            const val = data.deactivated_by;
+            if (val === "System (Auto Scheduler)") {
+                return `<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:600;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;">${frappe.utils.escape_html(val)}</span>`;
+            }
+            if (val === "Administrator") {
+                return `<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:600;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;">${frappe.utils.escape_html(val)}</span>`;
+            }
+            return `<span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:600;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">${frappe.utils.escape_html(val)}</span>`;
+        }
+        return value;
+    },
 };
