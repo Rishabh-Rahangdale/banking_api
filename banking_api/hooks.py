@@ -201,18 +201,20 @@ scheduler_events = {
 
     "cron": {
 
-        # Daily Commission auto-delete at
-        "50 10 * * *": [
-            "banking_api.banking_api.doctype.commission.commission.enqueue_delete_commissions_by_date"
-        ],
-        # Daily Commission auto-fetch at
-        "0 11 * * *": [
-            "banking_api.banking_api.doctype.commission.commission.enqueue_fetch_and_create_commission"
-        ],
+        # # Daily Commission auto-delete at
+        # "19 15 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.enqueue_delete_commissions_by_date"
+        # ],
+        # # Daily Commission auto-fetch at
+        # "21 15 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.enqueue_fetch_and_create_commission"
+        # ],
 
-        "10 11 * * *": [
-            "banking_api.banking_api.doctype.commission.commission.enqueue_calculate_commission_for_all"
-        ],
+        # "10 11 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.enqueue_calculate_commission_for_current_month"
+        # ],
+
+        
 
         # sync employees to finacle every night at 2 AM
         # "0 2 * * *": [
