@@ -1679,7 +1679,8 @@ def verify_commission_payment_accounts():
     payments = frappe.get_all(
         "Commission Payment",
         filters={
-            "payment_status": ["in", ["Pending", "Due"]],
+            # "payment_status": ["in", ["Pending", "Due"]],
+            "payment_status": ["in", ["Due"]],
             "docstatus": ["<", 2],
         },
         fields=["name", "agent_security_account", "agent_saving_account"],
@@ -1704,8 +1705,14 @@ def verify_commission_payment_accounts():
                 for cp in batch:
                     sec_ok = _is_finacle_account_valid(cursor, cp.agent_security_account, is_security=True)
                     sav_ok = _is_finacle_account_valid(cursor, cp.agent_saving_account)
-                    if not (sec_ok and sav_ok):
-                        frappe.db.set_value("Commission Payment", cp.name, "payment_status", "Hold")
+                    if sec_ok and sav_ok:
+                        frappe.db.set_value("Commission Payment", cp.name, "is_account_verified", 1)
+                    else:
+                        frappe.db.set_value(
+                            "Commission Payment",
+                            cp.name,
+                            {"payment_status": "Hold", "is_account_verified": 0},
+                        )
                         held += 1
                 frappe.db.commit()
     finally:
