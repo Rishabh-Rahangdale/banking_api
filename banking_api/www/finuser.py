@@ -237,7 +237,7 @@ def get_finacle_dr_connection():
     from banking_api.banking_api.doctype.database_configuration.database_configuration import (
         get_db_connection,
     )
-    return get_db_connection(database="Finacle Migration", timeout=15)
+    return get_db_connection(database="Finacle Production", timeout=15)
 
 
 def get_context(context):
@@ -511,12 +511,12 @@ def get_branch_users(sol_id):
         "total": len(users_list),
     }
 
-# resign employee: Fetches all resigned employees from ERPNext and matches with Finacle Migration DR users to identify those still active in Finacle.
+# resign employee: Fetches all resigned employees from ERPNext and matches with Finacle Production DR users to identify those still active in Finacle.
 @frappe.whitelist()
 def get_resigned_employees():
     check_resigned_access()
     """
-    Fetch ALL Left employees from ERPNext and match with Finacle Migration DR users.
+    Fetch ALL Left employees from ERPNext and match with Finacle Production DR users.
     u.user_id format e.g. SAH001754 -> non-zero digits matched with Employee name e.g. 1754.
     """
     if not frappe.session.user or frappe.session.user == "Guest":
@@ -539,7 +539,7 @@ def get_resigned_employees():
         as_dict=True,
     )
 
-    # 2. Query all Finacle Migration DR users
+    # 2. Query all Finacle Production DR users
     fin_map = {}
     today = datetime.date.today()
 
@@ -788,7 +788,7 @@ def update_user_role(user_id, old_role, new_role):
 @frappe.whitelist()
 def disable_finacle_user(user_id, emp_id=None, relieving_date=None, comment=None):
     """
-    Disable user in Finacle Migration database by setting:
+    Disable user in Finacle Production database by setting:
     from_date = relieving_date (YYYY-MM-DD 00:00:00.0, fallback today),
     upto_date = 2099-12-31 00:00:00.0
     Updates both finfadm.user_creds_tbl and finfadm.urm_upr_coreserver.
@@ -1886,8 +1886,8 @@ def _get_finacle_write_connection():
     """Returns writable Finacle PostgreSQL DB connection using Database Configuration."""
     from banking_api.banking_api.doctype.database_configuration.database_configuration import get_db_connection
     db_config = (
-        frappe.db.get_value("Database Configuration", {"database": "Finacle Migration"}, "name")
-        or frappe.db.get_value("Database Configuration", {"name": "Finacle Migration"}, "name")
+        frappe.db.get_value("Database Configuration", {"database": "Finacle Production"}, "name")
+        or frappe.db.get_value("Database Configuration", {"name": "Finacle Production"}, "name")
         or frappe.db.get_value("Database Configuration", {"database_name": ["in", ["Finacle", "postgres", "finfadm", "finmig"]]}, "name")
         or frappe.db.get_value("Database Configuration", {}, "name")
     )
