@@ -15,12 +15,15 @@ def execute(filters=None):
         {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Deactivated By"), "fieldname": "deactivated_by", "fieldtype": "Data", "width": 260},
+        {"label": _("Deactivated On"), "fieldname": "deactivated_on", "fieldtype": "Datetime", "width": 170},
         {"label": _("Comment"), "fieldname": "comment", "fieldtype": "Data", "width": 220},
     ]
 
+    has_deact_col = frappe.db.has_column("Employee", "custom_finacle_deactivated_on")
+    deact_col_sql = ", custom_finacle_deactivated_on" if has_deact_col else ""
     emp_map = {}
     for emp in frappe.db.sql(
-        "SELECT name, employee_name, relieving_date, sol_id FROM `tabEmployee`",
+        f"SELECT name, employee_name, relieving_date, sol_id{deact_col_sql} FROM `tabEmployee`",
         as_dict=True,
     ):
         code = str(emp.name or "").strip().lstrip("0")
@@ -116,6 +119,7 @@ def execute(filters=None):
                 "disabled_from_date": r[3],
                 "disabled_upto_date": r[4],
                 "deactivated_by": deactivated_by_val,
+                "deactivated_on": emp.get("custom_finacle_deactivated_on") if emp else None,
                 "comment": comment_map.get(uid, ""),
             })
         conn.close()

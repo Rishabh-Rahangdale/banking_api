@@ -769,6 +769,8 @@ def update_user_role(user_id, old_role, new_role):
         clean_comment = str(comment or "").strip()
         log_content = f"{deactivated_by} || {clean_comment}" if clean_comment else deactivated_by
         _log_finacle_deactivation(emp_id, user_id, log_content)
+        if emp_id and frappe.db.has_column("Employee", "custom_finacle_deactivated_on"):
+            frappe.db.set_value("Employee", emp_id, "custom_finacle_deactivated_on", frappe.utils.now_datetime(), update_modified=False)
 
         return {
             "status": "success",
@@ -852,6 +854,8 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None, comment=None
         clean_comment = str(comment or "").strip()
         log_content = f"{deactivated_by} || {clean_comment}" if clean_comment else deactivated_by
         _log_finacle_deactivation(emp_id, user_id, log_content)
+        if emp_id and frappe.db.has_column("Employee", "custom_finacle_deactivated_on"):
+            frappe.db.set_value("Employee", emp_id, "custom_finacle_deactivated_on", frappe.utils.now_datetime(), update_modified=False)
 
         return {
             "status": "success",
@@ -967,6 +971,8 @@ def auto_deactivate_resigned_finacle_users():
             digits = re.sub(r"^[^\d]*0*", "", uid)
             emp_doc_name = emp_by_code[digits].name if digits in emp_by_code else None
             _log_finacle_deactivation(emp_doc_name, uid, "Auto Query")
+            if emp_doc_name and frappe.db.has_column("Employee", "custom_finacle_deactivated_on"):
+                frappe.db.set_value("Employee", emp_doc_name, "custom_finacle_deactivated_on", frappe.utils.now_datetime(), update_modified=False)
     except Exception:
         if conn:
             try:
