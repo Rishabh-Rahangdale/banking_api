@@ -14,7 +14,7 @@ def execute(filters=None):
         {"label": _("Relieving Date"), "fieldname": "relieving_date", "fieldtype": "Date", "width": 120},
         {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 180},
-        {"label": _("Deactivated By"), "fieldname": "deactivated_by", "fieldtype": "Data", "width": 160},
+        {"label": _("Deactivated By"), "fieldname": "deactivated_by", "fieldtype": "Data", "width": 260},
         {"label": _("Comment"), "fieldname": "comment", "fieldtype": "Data", "width": 220},
     ]
 
@@ -32,10 +32,15 @@ def execute(filters=None):
         for b in frappe.db.sql("SELECT sol_id, branch FROM `tabSahayog Branch` WHERE IFNULL(sol_id, '') != ''", as_dict=True)
     }
 
+    user_emp_map = {
+        e.user_id: e.name
+        for e in frappe.db.sql("SELECT name, user_id FROM `tabEmployee` WHERE IFNULL(user_id, '') != ''", as_dict=True)
+    }
+
     deactivated_by_map = {}
     comment_map = {}
     for c in frappe.db.sql(
-        "SELECT subject, content FROM `tabComment` WHERE comment_type = 'Info' AND subject LIKE 'Finacle Deactivated:%' ORDER BY creation ASC",
+        "SELECT subject, content, owner FROM `tabComment` WHERE comment_type = 'Info' AND subject LIKE 'Finacle Deactivated:%' ORDER BY creation ASC",
         as_dict=True,
     ):
         uid_key = str(c.subject or "").split("Finacle Deactivated:", 1)[-1].strip()
@@ -43,11 +48,13 @@ def execute(filters=None):
             raw = str(c.content or "")
             if " || " in raw:
                 actor, msg = raw.split(" || ", 1)
-                deactivated_by_map[uid_key] = actor.strip()
-                comment_map[uid_key] = msg.strip()
             else:
-                deactivated_by_map[uid_key] = raw.strip()
-                comment_map[uid_key] = ""
+                actor, msg = raw, ""
+            actor = actor.strip()
+            if actor not in ("Administrator", "Auto Query") and "(" not in actor and c.owner in user_emp_map:
+                actor = f"{actor} ({user_emp_map[c.owner]})"
+            deactivated_by_map[uid_key] = actor
+            comment_map[uid_key] = msg.strip()
 
     sol_filter = str(filters.get("sol_id") or "").strip()
     emp_filter = str(filters.get("employee") or "").strip()

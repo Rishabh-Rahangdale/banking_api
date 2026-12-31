@@ -753,7 +753,19 @@ def update_user_role(user_id, old_role, new_role):
         conn.commit()
         conn.close()
 
-        deactivated_by = "Administrator" if frappe.session.user == "Administrator" else frappe.utils.get_fullname(frappe.session.user)
+        if frappe.session.user == "Administrator":
+            deactivated_by = "Administrator"
+        else:
+            actor_emp = frappe.db.get_value(
+                "Employee",
+                {"user_id": frappe.session.user, "status": "Active"},
+                ["name", "employee_name"],
+                as_dict=True,
+            )
+            if actor_emp:
+                deactivated_by = f"{actor_emp.employee_name} ({actor_emp.name})"
+            else:
+                deactivated_by = frappe.utils.get_fullname(frappe.session.user)
         clean_comment = str(comment or "").strip()
         log_content = f"{deactivated_by} || {clean_comment}" if clean_comment else deactivated_by
         _log_finacle_deactivation(emp_id, user_id, log_content)
@@ -824,7 +836,19 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None, comment=None
         conn.commit()
         conn.close()
 
-        deactivated_by = "Administrator" if frappe.session.user == "Administrator" else frappe.utils.get_fullname(frappe.session.user)
+        if frappe.session.user == "Administrator":
+            deactivated_by = "Administrator"
+        else:
+            actor_emp = frappe.db.get_value(
+                "Employee",
+                {"user_id": frappe.session.user, "status": "Active"},
+                ["name", "employee_name"],
+                as_dict=True,
+            )
+            if actor_emp:
+                deactivated_by = f"{actor_emp.employee_name} ({actor_emp.name})"
+            else:
+                deactivated_by = frappe.utils.get_fullname(frappe.session.user)
         clean_comment = str(comment or "").strip()
         log_content = f"{deactivated_by} || {clean_comment}" if clean_comment else deactivated_by
         _log_finacle_deactivation(emp_id, user_id, log_content)
