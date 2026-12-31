@@ -15,6 +15,7 @@ def execute(filters=None):
         {"label": _("Disabled From"), "fieldname": "disabled_from_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Disabled Upto"), "fieldname": "disabled_upto_date", "fieldtype": "Datetime", "width": 180},
         {"label": _("Deactivated By"), "fieldname": "deactivated_by", "fieldtype": "Data", "width": 160},
+        {"label": _("Comment"), "fieldname": "comment", "fieldtype": "Data", "width": 220},
     ]
 
     emp_map = {}
@@ -32,13 +33,21 @@ def execute(filters=None):
     }
 
     deactivated_by_map = {}
+    comment_map = {}
     for c in frappe.db.sql(
         "SELECT subject, content FROM `tabComment` WHERE comment_type = 'Info' AND subject LIKE 'Finacle Deactivated:%' ORDER BY creation ASC",
         as_dict=True,
     ):
         uid_key = str(c.subject or "").split("Finacle Deactivated:", 1)[-1].strip()
         if uid_key:
-            deactivated_by_map[uid_key] = c.content or ""
+            raw = str(c.content or "")
+            if " || " in raw:
+                actor, msg = raw.split(" || ", 1)
+                deactivated_by_map[uid_key] = actor.strip()
+                comment_map[uid_key] = msg.strip()
+            else:
+                deactivated_by_map[uid_key] = raw.strip()
+                comment_map[uid_key] = ""
 
     sol_filter = str(filters.get("sol_id") or "").strip()
     emp_filter = str(filters.get("employee") or "").strip()
@@ -58,17 +67,19 @@ def execute(filters=None):
                 g.sol_id,
                 c.disabled_from_date,
                 c.disabled_upto_date,
-                c.lchg_user_id
+                g.lchg_user_id
             FROM finfadm.user_creds_tbl c
             LEFT JOIN tbaadm."get" g ON c.user_id = g.emp_id
             WHERE c.disabled_from_date IS NOT NULL
               AND c.disabled_upto_date IS NOT NULL
-              AND CURRENT_DATE BETWEEN DATE(c.disabled_from_date) AND DATE(c.disabled_upto_date)
+              AND DATE(c.disabled_upto_date) >= CURRENT_DATE
             ORDER BY c.disabled_from_date DESC;
             """
         )
+        seen_uids = set()
         for r in cur.fetchall():
             uid = str(r[0] or "").strip()
+            seen_uids.add(uid)
             digits = re.sub(r"^[^\d]*0*", "", uid)
             emp = emp_map.get(digits)
             emp_id = emp.name if emp else ""
@@ -93,6 +104,7 @@ def execute(filters=None):
                 "disabled_from_date": r[3],
                 "disabled_upto_date": r[4],
                 "deactivated_by": deactivated_by_map.get(uid) or (f"Finacle ({str(r[5]).strip()})" if len(r) > 5 and r[5] else "Finacle"),
+                "comment": comment_map.get(uid, ""),
             })
         conn.close()
     except Exception:
