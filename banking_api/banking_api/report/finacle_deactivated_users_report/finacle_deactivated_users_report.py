@@ -4,6 +4,7 @@ from frappe import _
 
 
 def execute(filters=None):
+    filters = filters or {}
     columns = [
         {"label": _("Finacle User ID"), "fieldname": "user_id", "fieldtype": "Data", "width": 140},
         {"label": _("Employee ID"), "fieldname": "emp_id", "fieldtype": "Link", "options": "Employee", "width": 120},
@@ -22,6 +23,11 @@ def execute(filters=None):
         code = str(emp.name or "").strip().lstrip("0")
         if code:
             emp_map[code] = emp
+
+    sol_filter = str(filters.get("sol_id") or "").strip()
+    emp_filter = str(filters.get("employee") or "").strip()
+    from_date = filters.get("from_date")
+    to_date = filters.get("to_date")
 
     data = []
     try:
@@ -48,11 +54,23 @@ def execute(filters=None):
             uid = str(r[0] or "").strip()
             digits = re.sub(r"^[^\d]*0*", "", uid)
             emp = emp_map.get(digits)
+            emp_id = emp.name if emp else ""
+            sol_id = (emp.sol_id if emp and emp.sol_id else "") or (r[2] or "")
+
+            if sol_filter and sol_filter.lower() not in str(sol_id).lower():
+                continue
+            if emp_filter and emp_id != emp_filter:
+                continue
+            if from_date and r[3] and str(r[3].date()) < str(from_date):
+                continue
+            if to_date and r[3] and str(r[3].date()) > str(to_date):
+                continue
+
             data.append({
                 "user_id": uid,
-                "emp_id": emp.name if emp else "",
+                "emp_id": emp_id,
                 "employee_name": (emp.employee_name if emp else "") or (r[1] or ""),
-                "sol_id": (emp.sol_id if emp and emp.sol_id else "") or (r[2] or ""),
+                "sol_id": sol_id,
                 "relieving_date": emp.relieving_date if emp else None,
                 "disabled_from_date": r[3],
                 "disabled_upto_date": r[4],
