@@ -230,14 +230,14 @@ def can_manage_resigned():
 
 
 def can_disable_user():
-    return False
+    return can_manage_resigned()
 
 
 def get_finacle_dr_connection():
     from banking_api.banking_api.doctype.database_configuration.database_configuration import (
         get_db_connection,
     )
-    return get_db_connection(database="Finacle Production", timeout=15)
+    return get_db_connection(database="Finacle Migration", timeout=15)
 
 
 def get_context(context):
@@ -502,12 +502,12 @@ def get_branch_users(sol_id):
         "total": len(users_list),
     }
 
-# resign employee: Fetches all resigned employees from ERPNext and matches with Finacle Production DR users to identify those still active in Finacle.
+# resign employee: Fetches all resigned employees from ERPNext and matches with Finacle Migration DR users to identify those still active in Finacle.
 @frappe.whitelist()
 def get_resigned_employees():
     check_resigned_access()
     """
-    Fetch ALL Left employees from ERPNext and match with Finacle Production DR users.
+    Fetch ALL Left employees from ERPNext and match with Finacle Migration DR users.
     u.user_id format e.g. SAH001754 -> non-zero digits matched with Employee name e.g. 1754.
     """
     if not frappe.session.user or frappe.session.user == "Guest":
@@ -530,7 +530,7 @@ def get_resigned_employees():
         as_dict=True,
     )
 
-    # 2. Query all Finacle Production DR users
+    # 2. Query all Finacle Migration DR users
     fin_map = {}
     today = datetime.date.today()
 
@@ -724,18 +724,9 @@ def update_user_role(user_id, old_role, new_role):
     new_role = str(new_role).strip()
     old_role = str(old_role or "").strip()
 
-    from banking_api.banking_api.doctype.database_configuration.database_configuration import (
-        get_db_connection,
-    )
-
     conn = None
     try:
-        if frappe.db.exists("Database Configuration", {"database": "Finacle Production"}):
-            conn = get_db_connection(database="Finacle Production", timeout=15)
-        elif frappe.db.exists("Database Configuration", {"name": "Finacle Production"}):
-            conn = get_db_connection(name="Finacle Production", timeout=15)
-        else:
-            conn = get_finacle_dr_connection()
+        conn = _get_finacle_write_connection()
 
         cur = conn.cursor()
         if old_role:
@@ -765,13 +756,14 @@ def update_user_role(user_id, old_role, new_role):
         }
 
 
-# disable_finacle_user: Disables user login in Finacle database table finfadm.user_creds_tbl.
+# disable_finacle_user: Disables user login in Finacle database tables finfadm.user_creds_tbl and finfadm.urm_upr_coreserver.
 @frappe.whitelist()
-def disable_finacle_user(user_id, emp_id=None):
+def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
     """
-    Disable user in Finacle Production database by setting:
-    disabled_from_date = CURRENT_TIMESTAMP, disabled_upto_date = TIMESTAMP '2099-11-09 00:00:00.000'
-    Uses Database Configuration: 'Finacle Production' (or falls back to DR if not configured)
+    Disable user in Finacle Migration database by setting:
+    from_date = relieving_date (YYYY-MM-DD 00:00:00.0, fallback today),
+    upto_date = 2099-12-31 00:00:00.0
+    Updates both finfadm.user_creds_tbl and finfadm.urm_upr_coreserver.
     """
     check_resigned_access()
 
@@ -780,42 +772,55 @@ def disable_finacle_user(user_id, emp_id=None):
 
     user_id = str(user_id).strip()
 
-    from banking_api.banking_api.doctype.database_configuration.database_configuration import (
-        get_db_connection,
-    )
+    if not relieving_date and emp_id:
+        relieving_date = frappe.db.get_value("Employee", emp_id, "relieving_date")
+
+    from frappe.utils import getdate, today
+    try:
+        from_date_str = f"{getdate(relieving_date).strftime('%Y-%m-%d')} 00:00:00.0" if relieving_date else f"{today()} 00:00:00.0"
+    except Exception:
+        from_date_str = f"{today()} 00:00:00.0"
+    upto_date_str = "2099-12-31 00:00:00.0"
 
     conn = None
     try:
-        # Check if writable 'Finacle Production' configuration exists, else use available Finacle config
-        if frappe.db.exists("Database Configuration", {"database": "Finacle Production"}):
-            conn = get_db_connection(database="Finacle Production", timeout=15)
-        elif frappe.db.exists("Database Configuration", {"name": "Finacle Production"}):
-            conn = get_db_connection(name="Finacle Production", timeout=15)
-        else:
-            conn = get_finacle_dr_connection()
+        conn = _get_finacle_write_connection()
 
         cur = conn.cursor()
-        # deactivation query: disables user in Finacle
-        query = """
+        cur.execute(
+            """
             UPDATE finfadm.user_creds_tbl
-            SET
-                disabled_from_date = CURRENT_TIMESTAMP,
-                disabled_upto_date = TIMESTAMP '2099-11-09 00:00:00.000'
-            WHERE user_id = %s;
-        """
-        cur.execute(query, (user_id,))
+            SET disabled_from_date = %s, disabled_upto_date = %s
+            WHERE user_id = %s
+            """,
+            (from_date_str, upto_date_str, user_id),
+        )
+        cur.execute(
+            """
+            UPDATE finfadm.urm_upr_coreserver
+            SET user_disabled_from_date = %s, user_disabled_upto_date = %s
+            WHERE user_id = %s
+            """,
+            (from_date_str, upto_date_str, user_id),
+        )
         conn.commit()
         conn.close()
 
         return {
             "status": "success",
-            "message": _("User {0} successfully disabled in Finacle.").format(user_id)
+            "message": _("User {0} successfully disabled in Finacle.").format(user_id),
         }
     except Exception as e:
+        if conn:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
         frappe.log_error(frappe.get_traceback(), f"Disable Finacle User Failed for {user_id}")
         return {
             "status": "error",
-            "message": _("Failed to update Finacle database: {0}").format(str(e))
+            "message": _("Failed to update Finacle database: {0}").format(str(e)),
         }
 
 
@@ -1722,8 +1727,8 @@ def _get_finacle_write_connection():
     """Returns writable Finacle PostgreSQL DB connection using Database Configuration."""
     from banking_api.banking_api.doctype.database_configuration.database_configuration import get_db_connection
     db_config = (
-        frappe.db.get_value("Database Configuration", {"database": "Finacle Production"}, "name")
-        or frappe.db.get_value("Database Configuration", {"name": "Finacle Production"}, "name")
+        frappe.db.get_value("Database Configuration", {"database": "Finacle Migration"}, "name")
+        or frappe.db.get_value("Database Configuration", {"name": "Finacle Migration"}, "name")
         or frappe.db.get_value("Database Configuration", {"database_name": ["in", ["Finacle", "postgres", "finfadm", "finmig"]]}, "name")
         or frappe.db.get_value("Database Configuration", {}, "name")
     )

@@ -2104,7 +2104,7 @@ async function executeDisable(item) {
     btn.textContent = "Disabling...";
   }
 
-  const csrfToken = (window.frappe && window.frappe.csrf_token) || "";
+  const csrfToken = (window.frappe && window.frappe.csrf_token) || "{{ frappe.session.csrf_token }}";
   try {
     const res = await fetch(`/api/method/banking_api.www.finuser.disable_finacle_user`, {
       method: "POST",
@@ -2217,7 +2217,7 @@ if ($("um-update")) {
     btn.textContent = "Updating...";
 
     try {
-      const csrfToken = (window.frappe && window.frappe.csrf_token) || "";
+      const csrfToken = (window.frappe && window.frappe.csrf_token) || "{{ frappe.session.csrf_token }}";
       const res = await fetch("/api/method/banking_api.www.finuser.update_user_role", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": csrfToken },
