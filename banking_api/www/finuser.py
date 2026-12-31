@@ -824,6 +824,93 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
         }
 
 
+def auto_deactivate_resigned_finacle_users():
+    """
+    Daily scheduler: automatically deactivates Left employees in Finacle
+    who are still active in Finacle (matching get_resigned_employees logic).
+    """
+    left_emps = frappe.db.sql(
+        """
+        SELECT name, relieving_date
+        FROM `tabEmployee`
+        WHERE status = 'Left'
+        """,
+        as_dict=True,
+    )
+    if not left_emps:
+        return
+
+    emp_by_code = {}
+    for emp in left_emps:
+        code = str(emp.name or "").strip().lstrip("0")
+        if code:
+            emp_by_code[code] = emp
+
+    today_dt = datetime.date.today()
+    to_disable = []
+    try:
+        dr_conn = get_finacle_dr_connection()
+        dr_cur = dr_conn.cursor()
+        dr_cur.execute(
+            """
+            SELECT DISTINCT
+                u.user_id,
+                c.disabled_from_date,
+                c.disabled_upto_date
+            FROM finfadm.urm_user_role_tbl u
+            LEFT JOIN finfadm.user_creds_tbl c ON u.user_id = c.user_id
+            LEFT JOIN finfadm.user_profile_tbl p ON u.user_id = p.user_id
+            WHERE p.del_flg = 'N';
+            """
+        )
+        for r in dr_cur.fetchall():
+            uid = str(r[0] or "").strip()
+            digits = re.sub(r"^[^\d]*0*", "", uid)
+            if not digits or digits not in emp_by_code:
+                continue
+            dis_from = r[1].date() if r[1] else None
+            dis_upto = r[2].date() if r[2] else None
+            if not (dis_from and dis_upto and (dis_from <= today_dt <= dis_upto)):
+                to_disable.append((uid, emp_by_code[digits].relieving_date))
+        dr_conn.close()
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Auto Deactivate: Failed fetching Finacle users")
+        return
+
+    if not to_disable:
+        return
+
+    from frappe.utils import getdate, today as frappe_today
+    upto_date_str = "2099-12-31 00:00:00.0"
+    conn = None
+    try:
+        conn = _get_finacle_write_connection()
+        cur = conn.cursor()
+        for uid, rel_date in to_disable:
+            try:
+                from_date_str = f"{getdate(rel_date).strftime('%Y-%m-%d')} 00:00:00.0" if rel_date else f"{frappe_today()} 00:00:00.0"
+            except Exception:
+                from_date_str = f"{frappe_today()} 00:00:00.0"
+            cur.execute(
+                "UPDATE finfadm.user_creds_tbl SET disabled_from_date = %s, disabled_upto_date = %s WHERE user_id = %s",
+                (from_date_str, upto_date_str, uid),
+            )
+            cur.execute(
+                "UPDATE finfadm.urm_upr_coreserver SET user_disabled_from_date = %s, user_disabled_upto_date = %s WHERE user_id = %s",
+                (from_date_str, upto_date_str, uid),
+            )
+        conn.commit()
+        conn.close()
+    except Exception:
+        if conn:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
+        frappe.log_error(frappe.get_traceback(), "Auto Deactivate Resigned Finacle Users Failed")
+
+
 # get_branch_checkers: Lists active branch COM / ROM / ZOM employees for sol_id and all active FinUser Checker role users.
 @frappe.whitelist()
 def get_branch_checkers(sol_id=None):
