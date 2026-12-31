@@ -754,7 +754,9 @@ def update_user_role(user_id, old_role, new_role):
         conn.close()
 
         deactivated_by = "Administrator" if frappe.session.user == "Administrator" else frappe.utils.get_fullname(frappe.session.user)
-        _log_finacle_deactivation(emp_id, user_id, deactivated_by)
+        clean_comment = str(comment or "").strip()
+        log_content = f"{deactivated_by} || {clean_comment}" if clean_comment else deactivated_by
+        _log_finacle_deactivation(emp_id, user_id, log_content)
 
         return {
             "status": "success",
@@ -770,7 +772,7 @@ def update_user_role(user_id, old_role, new_role):
 
 # disable_finacle_user: Disables user login in Finacle database tables finfadm.user_creds_tbl and finfadm.urm_upr_coreserver.
 @frappe.whitelist()
-def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
+def disable_finacle_user(user_id, emp_id=None, relieving_date=None, comment=None):
     """
     Disable user in Finacle Migration database by setting:
     from_date = relieving_date (YYYY-MM-DD 00:00:00.0, fallback today),
@@ -781,6 +783,10 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
 
     if not user_id:
         frappe.throw(_("Finacle User ID is required."))
+
+    clean_comment = str(comment or "").strip()
+    if not clean_comment:
+        frappe.throw(_("Deactivation comment is mandatory."))
 
     user_id = str(user_id).strip()
 
@@ -819,7 +825,9 @@ def disable_finacle_user(user_id, emp_id=None, relieving_date=None):
         conn.close()
 
         deactivated_by = "Administrator" if frappe.session.user == "Administrator" else frappe.utils.get_fullname(frappe.session.user)
-        _log_finacle_deactivation(emp_id, user_id, deactivated_by)
+        clean_comment = str(comment or "").strip()
+        log_content = f"{deactivated_by} || {clean_comment}" if clean_comment else deactivated_by
+        _log_finacle_deactivation(emp_id, user_id, log_content)
 
         return {
             "status": "success",
