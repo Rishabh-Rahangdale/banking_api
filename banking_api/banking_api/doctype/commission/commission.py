@@ -21,7 +21,40 @@ from dateutil.relativedelta import relativedelta
 
 
 class Commission(Document):
-    pass
+    def validate(self):
+        self._prevent_edit_after_paid()
+
+    def before_update_after_submit(self):
+        self._prevent_edit_after_paid()
+
+    def _prevent_edit_after_paid(self):
+        previous_doc = self.get_doc_before_save()
+        if not previous_doc:
+            return
+
+        prev_items = previous_doc.get("commission_items") or []
+        if not any(row.status == "Paid" and row.paid_on for row in prev_items):
+            return
+
+        ignored = {"modified", "modified_by", "idx", "commission_items"}
+        for df in self.meta.fields:
+            if df.fieldname in ignored or df.fieldtype in ("Table", "Section Break", "Column Break", "Tab Break", "HTML", "Button"):
+                continue
+            if self.get(df.fieldname) != previous_doc.get(df.fieldname):
+                frappe.throw(_("Commission is locked after a payment is Paid. No details can be changed."))
+
+        curr_items = self.get("commission_items") or []
+        if len(curr_items) != len(prev_items):
+            frappe.throw(_("Commission is locked after a payment is Paid. Rows cannot be added or removed."))
+
+        for prev_row, curr_row in zip(prev_items, curr_items):
+            was_paid = prev_row.status == "Paid" and prev_row.paid_on
+            allowed = set() if was_paid else {"status", "paid_on"}
+            for df in curr_row.meta.fields:
+                if df.fieldname in ("modified", "modified_by", "idx") or df.fieldtype in ("Section Break", "Column Break", "Tab Break", "HTML", "Button"):
+                    continue
+                if df.fieldname not in allowed and curr_row.get(df.fieldname) != prev_row.get(df.fieldname):
+                    frappe.throw(_("Commission is locked after a payment is Paid. Only unpaid rows' status and paid_on can be updated."))
 
 
 def db_connection():
@@ -629,6 +662,11 @@ WITH account_data AS (
             DATE '{dates['current_month_start']}'
             AND DATE '{dates['present_date']}'
         AND g.acct_cls_flg = 'N'
+        AND (
+                g.acct_cls_date IS NULL
+                OR TO_CHAR(g.acct_opn_date, 'YYYYMM') <>
+                TO_CHAR(g.acct_cls_date, 'YYYYMM')
+            )
     LEFT JOIN tbaadm.tam AS tam
         ON tam.acid = g.acid
     LEFT JOIN tbaadm.dtt AS dtt
@@ -915,26 +953,22 @@ def _sync_agent_fetch_from_fields():
 
 def _get_existing_commission_map(from_date=None):
     """
-    Get mapping of (customer_account_number_scheme_code) -> name created in the targeted period.
-    Allows lightning-fast O(1) distinction between INSERT and UPDATE.
+    Get mapping of (customer_account_number_scheme_code) -> name for the target month/year.
+    Uses the `date` field so previous months' preserved records are never overwritten.
     """
     if from_date:
-        start_date = frappe.utils.getdate(from_date).strftime('%Y-%m-01')
+        ref_date = frappe.utils.getdate(from_date)
     else:
-        start_date = None
+        ref_date = frappe.utils.getdate(frappe.utils.add_days(frappe.utils.today(), -1))
 
-    if start_date:
-        rows = frappe.db.sql("""
-            SELECT name, CONCAT(COALESCE(customer_account_number, ''), '_', COALESCE(scheme_code, '')) as `key`
-            FROM `tabCommission`
-            WHERE creation >= %(start_date)s
-        """, {"start_date": start_date}, as_dict=True)
-    else:
-        rows = frappe.db.sql("""
-            SELECT name, CONCAT(COALESCE(customer_account_number, ''), '_', COALESCE(scheme_code, '')) as `key`
-            FROM `tabCommission`
-            WHERE creation >= DATE_FORMAT(NOW(), '%%Y-%%m-01')
-        """, as_dict=True)
+    month_start = ref_date.strftime('%Y-%m-01')
+    month_end = frappe.utils.get_last_day(ref_date).strftime('%Y-%m-%d')
+
+    rows = frappe.db.sql("""
+        SELECT name, CONCAT(COALESCE(customer_account_number, ''), '_', COALESCE(scheme_code, '')) as `key`
+        FROM `tabCommission`
+        WHERE date >= %(month_start)s AND date <= %(month_end)s
+    """, {"month_start": month_start, "month_end": month_end}, as_dict=True)
     return {r["key"]: r["name"] for r in rows if r.get("key")}
 
 
@@ -1220,7 +1254,8 @@ def fetch_and_create_commission(from_date=None, to_date=None):
         max_allowed_date = frappe.utils.add_days(frappe.utils.today(), -1)
         if str(to_date) > str(max_allowed_date):
             frappe.throw(
-                _("To Date cannot be today or a future date. Maximum allowed date is {0} (T-1).").format(max_allowed_date)
+                _("To Date cannot be today or a future date. Maximum allowed date is {0} (T-1).").format(
+                    max_allowed_date)
             )
         if from_date and str(from_date) > str(to_date):
             frappe.throw(_("From Date cannot be after To Date."))
@@ -1263,7 +1298,8 @@ def fetch_and_create_commission(from_date=None, to_date=None):
         update_tuples = []
 
         # Determine effective sync date (custom to_date, or T-1 report_date)
-        query_dates = get_commission_query_dates(from_date=from_date, to_date=to_date)
+        query_dates = get_commission_query_dates(
+            from_date=from_date, to_date=to_date)
         sync_date = query_dates.get("present_date")
 
         # Process Query 2
@@ -1352,8 +1388,10 @@ def run_fetch_and_create_commission_with_progress(limit=None, from_date=None, to
 
         conn = db_connection()
 
-        query_1_rows = _run_query(conn, get_query_1(from_date=from_date, to_date=to_date))
-        query_2_rows = _run_query(conn, get_query_2(from_date=from_date, to_date=to_date))
+        query_1_rows = _run_query(conn, get_query_1(
+            from_date=from_date, to_date=to_date))
+        query_2_rows = _run_query(conn, get_query_2(
+            from_date=from_date, to_date=to_date))
 
         if limit:
             if len(query_2_rows) >= limit:
@@ -1374,7 +1412,8 @@ def run_fetch_and_create_commission_with_progress(limit=None, from_date=None, to
         insert_tuples = []
         update_tuples = []
 
-        query_dates = get_commission_query_dates(from_date=from_date, to_date=to_date)
+        query_dates = get_commission_query_dates(
+            from_date=from_date, to_date=to_date)
         sync_date = query_dates.get("present_date")
 
         try:
@@ -1572,6 +1611,127 @@ def truncate_commission_and_payments(clear_commission=1, clear_payments=1):
         return {"status": "none", "message": _("No tables were selected to clear.")}
 
     return {"status": "success", "message": _("Successfully cleared: {0}").format(", ".join(cleared))}
+
+
+@frappe.whitelist()
+def delete_commissions_by_date(target_date=None):
+    """
+    Delete Commission records and their associated Commission Items for a specific date or T-2 date.
+
+    Logic:
+    - If target_date is not passed, it operates on the T-2 date (today - 2 days):
+      * If today is 1st of a month, T-2 is 2 days before today (e.g. Nov 29 for Dec 1).
+      * If today is 2nd of a month, Nov 30 is preserved (last date of previous month is preserved)
+        and it does not delete previous month's final snapshot.
+    - If target_date is explicitly passed, it parses DD-MM-YYYY or standard formats and deletes records of that date.
+    """
+    frappe.only_for(("System Manager",))
+
+    if target_date:
+        if isinstance(target_date, str):
+            target_date = target_date.strip()
+            # Handle DD-MM-YYYY format
+            if "-" in target_date and len(target_date.split("-")[0]) == 2 and len(target_date.split("-")[2]) == 4:
+                parsed_date = datetime.strptime(target_date, "%d-%m-%Y").date()
+            else:
+                parsed_date = getdate(target_date)
+        else:
+            parsed_date = getdate(target_date)
+    else:
+        today = date.today()
+        # On 2nd of the month, today - 2 days is the end of the previous month.
+        # Preserve the previous month's end snapshot:
+        if today.day == 2:
+            return {
+                "status": "skipped",
+                "message": _("Skipped deletion: Preserving last date records of previous month.")
+            }
+        # T-2 date (the date whose calculations were done on T-1 and are now being refreshed)
+        parsed_date = today - relativedelta(days=2)
+
+    date_str = parsed_date.strftime("%Y-%m-%d")
+
+    # Fetch commission records matching the date
+    commissions = frappe.db.get_all(
+        "Commission",
+        filters={"date": date_str},
+        pluck="name"
+    )
+
+    if not commissions:
+        return {
+            "status": "none",
+            "message": _("No Commission records found for date {0}.").format(parsed_date.strftime("%d-%m-%Y")),
+            "count": 0
+        }
+
+    # Find linked Commission Payment references from child items and commission field
+    payment_refs = frappe.db.sql(
+        """
+        SELECT DISTINCT payment_reference
+        FROM `tabCommission Item`
+        WHERE parenttype = 'Commission'
+        AND parentfield = 'commission_items'
+        AND parent IN %(commissions)s
+        AND payment_reference IS NOT NULL
+        AND payment_reference != ''
+        """,
+        {"commissions": tuple(commissions)},
+        pluck="payment_reference"
+    )
+
+    # Also find any Commission Payment records referencing these commission names directly
+    direct_payment_refs = frappe.db.get_all(
+        "Commission Payment",
+        filters={"commission": ["in", commissions]},
+        pluck="name"
+    )
+
+    all_payment_refs = set(payment_refs or []) | set(direct_payment_refs or [])
+
+    # Delete linked Commission Payment records if any
+    deleted_payments_count = 0
+    if all_payment_refs:
+        frappe.db.sql(
+            """
+            DELETE FROM `tabCommission Payment`
+            WHERE name IN %(payments)s
+            """,
+            {"payments": tuple(all_payment_refs)}
+        )
+        deleted_payments_count = len(all_payment_refs)
+
+    # Delete child Commission Items
+    frappe.db.sql(
+        """
+        DELETE FROM `tabCommission Item`
+        WHERE parenttype = 'Commission'
+        AND parentfield = 'commission_items'
+        AND parent IN %(commissions)s
+        """,
+        {"commissions": tuple(commissions)}
+    )
+
+    # Delete Commission parent records
+    frappe.db.sql(
+        """
+        DELETE FROM `tabCommission`
+        WHERE name IN %(commissions)s
+        """,
+        {"commissions": tuple(commissions)}
+    )
+
+    frappe.db.commit()
+
+    return {
+        "status": "success",
+        "message": _("Successfully deleted {0} Commission record(s) and {1} linked Payment record(s) for date {2}.").format(
+            len(commissions), deleted_payments_count, parsed_date.strftime("%d-%m-%Y")
+        ),
+        "deleted_date": parsed_date.strftime("%d-%m-%Y"),
+        "count": len(commissions),
+        "deleted_payments_count": deleted_payments_count
+    }
 
 
 def _get_deferred_product(product_name):
@@ -1782,12 +1942,12 @@ def _create_deferred_commission_schedule(
             _("Commission child table field 'commission_items' is missing")
         )
 
-    if commission_doc.commission_items:
-        frappe.throw(
-            _("Commission Item rows already exist for Commission record: {0}").format(
-                commission_doc.name
-            )
-        )
+    # if commission_doc.commission_items:
+    #     frappe.throw(
+    #         _("Commission Item rows already exist for Commission record: {0}").format(
+    #             commission_doc.name
+    #         )
+    #     )
 
     schedule_rows = _get_valid_deferred_schedule_rows(product_doc)
 
@@ -1840,22 +2000,46 @@ def _create_deferred_commission_schedule(
             as_string=True,
         )
 
-        commission_doc.append(
-            "commission_items",
-            {
-                "commission_type": "Deferred",
-                "year_no": year_no,
-                "commission_rate": rate,
-                "eligible_amount": eligible_amount,
-                "gross_commission": gross_commission,
-                "due_date": due_date,
-                "status": "Pending",
-                "tds": tds,
-                "security_deposit": security_deposit,
-                "netpay": netpay,
-                "remarks": schedule["remarks"],
-            },
+        # commission_doc.append(
+        #     "commission_items",
+        #     {
+        #         "commission_type": "Deferred",
+        #         "year_no": year_no,
+        #         "commission_rate": rate,
+        #         "eligible_amount": eligible_amount,
+        #         "gross_commission": gross_commission,
+        #         "due_date": due_date,
+        #         "status": "Pending",
+        #         "tds": tds,
+        #         "security_deposit": security_deposit,
+        #         "netpay": netpay,
+        #         "remarks": schedule["remarks"],
+        #     },
+        item_data = {
+            "commission_type": "Deferred",
+            "year_no": year_no,
+            "commission_rate": rate,
+            "eligible_amount": eligible_amount,
+            "gross_commission": gross_commission,
+            "due_date": due_date,
+            "status": "Pending",
+            "tds": tds,
+            "security_deposit": security_deposit,
+            "netpay": netpay,
+            "remarks": schedule["remarks"],
+        }
+        existing_row = next(
+            (
+                r
+                for r in (commission_doc.get("commission_items") or [])
+                if r.commission_type == "Deferred" and cint(r.year_no) == cint(year_no)
+            ),
+            None,
         )
+        if existing_row:
+            existing_row.update(item_data)
+        else:
+            commission_doc.append("commission_items", item_data)
 
         total_commission += gross_commission
         total_rate += rate
@@ -1891,22 +2075,46 @@ def _create_normal_commission_item(
             _("Commission child table field 'commission_items' is missing")
         )
 
-    commission_doc.append(
-        "commission_items",
-        {
-            "commission_type": "Normal",
-            "year_no": 1,
-            "commission_rate": flt(rate),
-            "eligible_amount": flt(eligible_amount),
-            "gross_commission": flt(commission_amount),
-            "due_date": getdate(commission_doc.creation),
-            "status": "Pending",
-            "tds": flt(tds),
-            "security_deposit": flt(security_deposit),
-            "netpay": flt(netpay),
-            "remarks": commission_type,
-        },
+    #  commission_doc.append(
+    #     "commission_items",
+    #     {
+    #         "commission_type": "Normal",
+    #         "year_no": 1,
+    #         "commission_rate": flt(rate),
+    #         "eligible_amount": flt(eligible_amount),
+    #         "gross_commission": flt(commission_amount),
+    #         "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+    #         "status": "Pending",
+    #         "tds": flt(tds),
+    #         "security_deposit": flt(security_deposit),
+    #         "netpay": flt(netpay),
+    #         "remarks": commission_type,
+    #     },
+    item_data = {
+        "commission_type": "Normal",
+        "year_no": 1,
+        "commission_rate": flt(rate),
+        "eligible_amount": flt(eligible_amount),
+        "gross_commission": flt(commission_amount),
+        "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        "status": "Pending",
+        "tds": flt(tds),
+        "security_deposit": flt(security_deposit),
+        "netpay": flt(netpay),
+        "remarks": commission_type,
+    }
+    existing_row = next(
+        (
+            r
+            for r in (commission_doc.get("commission_items") or [])
+            if r.commission_type == "Normal" and cint(r.year_no) == 1
+        ),
+        None,
     )
+    if existing_row:
+        existing_row.update(item_data)
+    else:
+        commission_doc.append("commission_items", item_data)
 
 
 # def _update_agent_deduction_and_final_net_pay(agent_code):
@@ -2336,7 +2544,235 @@ def _get_deferred_product_codes():
     )
 
 
-def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
+def _get_agent_group_wise_commission_details(
+    agent_code=None,
+    agent_codes=None,
+    deferred_product_codes=None,
+    calculation_settings=None,
+    only_deferred=False,
+):
+    """
+    Aggregate Commission totals per (agent_code, group_name) for non-deferred
+    Commission records.
+
+    Returns a tuple:
+        (grouped_by_agent, unique_groups)
+    where grouped_by_agent maps agent_code -> list of Group Wise Commission Details rows,
+    and unique_groups is a sorted list of distinct group_name values.
+    """
+    if agent_codes is not None:
+        cleaned_codes = tuple(
+            dict.fromkeys(str(a).strip() for a in agent_codes if a and str(a).strip())
+        )
+        if not cleaned_codes:
+            return {}, []
+    else:
+        cleaned_codes = None
+
+    if deferred_product_codes is None:
+        deferred_product_codes = _get_deferred_product_codes()
+
+    values = {}
+    conditions = [
+        "c.docstatus < 2",
+        "c.group_name IS NOT NULL",
+        "c.group_name != ''",
+    ]
+
+    if agent_code:
+        values["agent_code"] = str(agent_code).strip()
+        conditions.append("c.agent_code = %(agent_code)s")
+        select_agent = "%(agent_code)s AS agent_code"
+        group_by = "c.group_name"
+    elif cleaned_codes is not None:
+        values["agent_codes"] = cleaned_codes
+        conditions.append("c.agent_code IN %(agent_codes)s")
+        select_agent = "c.agent_code AS agent_code"
+        group_by = "c.agent_code, c.group_name"
+    else:
+        conditions.append("c.agent_code IS NOT NULL")
+        conditions.append("c.agent_code != ''")
+        select_agent = "c.agent_code AS agent_code"
+        group_by = "c.agent_code, c.group_name"
+
+    if deferred_product_codes:
+        placeholders = ", ".join(
+            [f"%(deferred_scheme_{i})s" for i in range(len(deferred_product_codes))]
+        )
+        operator = "IN" if only_deferred else "NOT IN"
+        conditions.append(f"c.scheme_code {operator} ({placeholders})")
+        for i, scheme_code in enumerate(deferred_product_codes):
+            values[f"deferred_scheme_{i}"] = scheme_code
+    elif only_deferred:
+        return {}, []
+
+    where_clause = " AND ".join(conditions)
+
+    rows = frappe.db.sql(
+        f"""
+        SELECT
+            {select_agent},
+            c.group_name AS group_name,
+            COALESCE(
+                SUM(CAST(NULLIF(TRIM(c.commission_amount), '') AS DECIMAL(18, 2))),
+                0
+            ) AS commission_amount,
+            COALESCE(
+                SUM(CAST(NULLIF(TRIM(c.security_deposit), '') AS DECIMAL(18, 2))),
+                0
+            ) AS security_deposit,
+            COALESCE(
+                SUM(CAST(NULLIF(TRIM(c.tds), '') AS DECIMAL(18, 2))),
+                0
+            ) AS tds,
+            COALESCE(
+                SUM(CAST(NULLIF(TRIM(c.netpay), '') AS DECIMAL(18, 2))),
+                0
+            ) AS netpay,
+            COALESCE(
+                MAX(CAST(NULLIF(TRIM(c.deduction), '') AS DECIMAL(18, 2))),
+                0
+            ) AS deduction
+        FROM `tabCommission` c
+        WHERE {where_clause}
+        GROUP BY {group_by}
+        """,
+        values,
+        as_dict=True,
+    )
+
+    if calculation_settings is None:
+        calculation_settings = _get_commission_calculation_settings()
+
+    grouped_by_agent = {}
+    unique_groups_set = set()
+
+    for row in rows:
+        row_agent_code = _safe_str(row.get("agent_code"))
+        group_name = _safe_str(row.get("group_name"))
+        if not row_agent_code or not group_name:
+            continue
+
+        unique_groups_set.add(group_name)
+
+        gross_commission = flt(
+            _round_calculation_amount(row.get("commission_amount"), calculation_settings)
+        )
+        security_deposit = flt(
+            _round_calculation_amount(row.get("security_deposit"), calculation_settings)
+        )
+        tds = flt(
+            _round_calculation_amount(row.get("tds"), calculation_settings)
+        )
+        netpay = flt(
+            _round_calculation_amount(row.get("netpay"), calculation_settings)
+        )
+        # Deduction is agent-level, so do not sum across records.
+        deduction = flt(
+            _round_calculation_amount(row.get("deduction"), calculation_settings)
+        )
+        final_netpay = flt(
+            _round_calculation_amount(netpay - deduction, calculation_settings)
+        )
+
+        grouped_by_agent.setdefault(row_agent_code, []).append({
+            "group_name": group_name,
+            "group_wise_gross_commission_amount": gross_commission,
+            "group_wise_security_deposit_amount": security_deposit,
+            "group_wise_tds_amount": tds,
+            "group_wise_netpay_amount": netpay,
+            "group_wise_deduction_amount": deduction,
+            "group_wise_final_netpay_amount": final_netpay,
+        })
+
+    for agent_rows in grouped_by_agent.values():
+        agent_rows.sort(key=lambda r: r["group_name"])
+
+    return grouped_by_agent, sorted(unique_groups_set)
+
+
+def _set_payment_group_wise_details(payment_doc, group_rows):
+    """Replace group_wise_details child table rows on a Commission Payment doc."""
+    payment_doc.set("group_wise_details", [])
+    for row in group_rows or []:
+        payment_doc.append("group_wise_details", row)
+
+
+@frappe.whitelist()
+def populate_group_wise_commission_details(agent_code=None, due_date=None):
+    """
+    Find all unique group_name values in Commission records and populate
+    group_wise_details on each agent's Normal and Deferred Commission Payment records.
+    """
+    normal_grouped_by_agent, unique_groups = _get_agent_group_wise_commission_details(
+        agent_code=agent_code,
+        only_deferred=False,
+    )
+    deferred_grouped_by_agent, deferred_unique_groups = (
+        _get_agent_group_wise_commission_details(
+            agent_code=agent_code,
+            only_deferred=True,
+        )
+    )
+    unique_groups = sorted(set(unique_groups) | set(deferred_unique_groups))
+
+    filters = {
+        "payment_type": ("in", ["Normal", "Deferred"]),
+        "docstatus": ("<", 2),
+    }
+    if agent_code:
+        filters["agent_code"] = str(agent_code).strip()
+    if due_date:
+        filters["due_date"] = due_date
+
+    payment_names = frappe.get_all(
+        "Commission Payment",
+        filters=filters,
+        pluck="name",
+    )
+
+    updated_payments = []
+    skipped_payments = []
+
+    for idx, payment_name in enumerate(payment_names, start=1):
+        payment_doc = frappe.get_doc("Commission Payment", payment_name)
+        if payment_doc.payment_status in ("Processing", "Paid"):
+            skipped_payments.append(payment_name)
+            continue
+
+        doc_agent_code = _safe_str(payment_doc.agent_code)
+        grouped_map = (
+            deferred_grouped_by_agent
+            if payment_doc.payment_type == "Deferred"
+            else normal_grouped_by_agent
+        )
+        _set_payment_group_wise_details(
+            payment_doc,
+            grouped_map.get(doc_agent_code, []),
+        )
+        payment_doc.save(ignore_permissions=True)
+        updated_payments.append(payment_name)
+
+        if idx % 500 == 0:
+            frappe.db.commit()
+
+    frappe.db.commit()
+
+    return {
+        "unique_groups": unique_groups,
+        "updated_count": len(updated_payments),
+        "skipped_count": len(skipped_payments),
+        "updated_payments": updated_payments,
+    }
+
+
+def _create_normal_agent_payment_if_missing(
+    agent_code,
+    due_date=None,
+    group_rows=None,
+    deferred_product_codes=None,
+    calculation_settings=None,
+):
     """
     Create one consolidated Commission Payment record for one agent.
 
@@ -2347,9 +2783,10 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
         frappe.throw(_("Agent Code is required"))
 
     agent_code = str(agent_code).strip()
-    due_date = due_date or frappe.utils.today()
+    due_date = due_date or add_to_date(getdate().replace(day=1), months=1, as_string=True)
 
-    deferred_product_codes = _get_deferred_product_codes()
+    if deferred_product_codes is None:
+        deferred_product_codes = _get_deferred_product_codes()
 
     deferred_condition = ""
     values = {"agent_code": agent_code}
@@ -2451,6 +2888,12 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
         MAX(NULLIF(TRIM(c.agent_saving_account), ''))
             AS agent_saving_account,
 
+        MAX(NULLIF(TRIM(c.agent_security_account), ''))
+            AS agent_security_account,
+
+        MAX(NULLIF(TRIM(c.sol_id), ''))
+            AS sol_id,
+
         COALESCE(
             SUM(
                 CAST(
@@ -2503,7 +2946,8 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
                 NULLIF(TRIM(c.final_net_pay), '')
                 AS DECIMAL(18,2)
             )
-        ) AS finalnetpay
+        ) AS finalnetpay,
+        MIN(c.date) AS commission_creation_date
 
     FROM `tabCommission` c
     WHERE c.agent_code = %(agent_code)s
@@ -2535,6 +2979,13 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
         or "0"
     )
 
+    agent_security_account = (
+        _safe_str(
+            totals.get("agent_security_account")
+        )
+        or "0"
+    )
+
     if not agent_operative_account:
         frappe.throw(
             _("Agent Operative Account not found for Agent: {0}").format(
@@ -2554,6 +3005,8 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
     netpay_amount = flt(totals.get("netpay_amount"))
     deduction_amount = flt(totals.get("deduction_amount"))
     final_netpay = flt(totals.get("final_netpay"))
+    commission_creation_date = totals.get("commission_creation_date")
+    sol_id = _safe_str(totals.get("sol_id"))
 
     if gross_commission <= 0 and netpay_amount <= 0:
         return {
@@ -2623,6 +3076,10 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
             agent_saving_account
         )
 
+        payment_doc.agent_security_account = (
+            agent_security_account
+        )
+
         payment_doc.gross_commission = (
             payment_data["gross_commission"]
         )
@@ -2648,8 +3105,22 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
         payment_doc.final_netpay = (
             payment_data["final_netpay"]
         )
+        payment_doc.commission_creation_date = commission_creation_date
+        if not payment_doc.sol_id and sol_id:
+            payment_doc.sol_id = sol_id
 
         payment_doc.payment_status = "Pending"
+        if group_rows is None:
+            grouped_by_agent, _ = _get_agent_group_wise_commission_details(
+                agent_code=agent_code,
+                deferred_product_codes=deferred_product_codes,
+                calculation_settings=calculation_settings,
+            )
+            group_rows = grouped_by_agent.get(agent_code, [])
+        _set_payment_group_wise_details(
+            payment_doc,
+            group_rows,
+        )
         payment_doc.save(ignore_permissions=True)
 
         _link_commission_items_to_payment(
@@ -2697,6 +3168,11 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
         "agent_saving_account": (
             agent_saving_account
         ),
+        "agent_security_account": (
+            agent_security_account
+        ),
+        "sol_id": sol_id,
+        "commission_creation_date": commission_creation_date,
         "payment_type": "Normal",
         "payment_year": 1,
         "due_date": due_date,
@@ -2719,6 +3195,18 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
         payment_data
     )
 
+    if group_rows is None:
+        grouped_by_agent, _ = _get_agent_group_wise_commission_details(
+            agent_code=agent_code,
+            deferred_product_codes=deferred_product_codes,
+            calculation_settings=calculation_settings,
+        )
+        group_rows = grouped_by_agent.get(agent_code, [])
+    _set_payment_group_wise_details(
+        payment_doc,
+        group_rows,
+    )
+
     payment_doc.insert(ignore_permissions=True)
 
     _link_commission_items_to_payment(
@@ -2734,15 +3222,62 @@ def _create_normal_agent_payment_if_missing(agent_code, due_date=None):
     }
 
 
-def _link_commission_items_to_payment(payment_name, agent_code, due_date=None):
+def _link_commission_items_to_payment(
+    payment_name,
+    agent_code=None,
+    due_date=None,
+    item_name=None,
+    commission_type="Normal",
+    commission_name=None,
+    year_no=None,
+):
     """
-    Link Commission Payment reference to Commission Item child table rows
-    for the agent and month of due_date, preventing duplicate payments.
+    Link Commission Payment reference to Commission Item child table row(s).
+
+    - For Deferred commission:
+      Each yearly deferred row gets its own individual Commission Payment.
+      Links specific row by `item_name`, or by (`commission_name`, `year_no`).
+    - For Normal commission:
+      Links all Normal Commission Item child rows for the agent and month of due_date.
     """
-    if not payment_name or not agent_code:
+    if not payment_name:
         return
 
-    due_date = due_date or frappe.utils.today()
+    if commission_type == "Deferred":
+        if item_name:
+            frappe.db.sql(
+                """
+                UPDATE `tabCommission Item`
+                SET payment_reference = %(payment_name)s
+                WHERE name = %(item_name)s
+                  AND commission_type = 'Deferred'
+                """,
+                {"payment_name": payment_name, "item_name": item_name},
+            )
+        elif commission_name and year_no:
+            frappe.db.sql(
+                """
+                UPDATE `tabCommission Item`
+                SET payment_reference = %(payment_name)s
+                WHERE parent = %(commission_name)s
+                  AND parenttype = 'Commission'
+                  AND parentfield = 'commission_items'
+                  AND commission_type = 'Deferred'
+                  AND year_no = %(year_no)s
+                """,
+                {
+                    "payment_name": payment_name,
+                    "commission_name": commission_name,
+                    "year_no": cint(year_no),
+                },
+            )
+        return
+
+    # Normal commission linking
+    if not agent_code:
+        return
+
+    due_date = due_date or add_to_date(getdate().replace(day=1), months=1, as_string=True)
     dt = frappe.utils.getdate(due_date)
 
     frappe.db.sql(
@@ -2751,6 +3286,7 @@ def _link_commission_items_to_payment(payment_name, agent_code, due_date=None):
         INNER JOIN `tabCommission` c ON c.name = ci.parent
         SET ci.payment_reference = %(payment_name)s
         WHERE c.agent_code = %(agent_code)s
+          AND ci.commission_type != 'Deferred'
           AND YEAR(c.creation) = %(year)s
           AND MONTH(c.creation) = %(month)s
           AND (ci.payment_reference IS NULL OR ci.payment_reference = '' OR ci.payment_reference = %(payment_name)s)
@@ -5675,6 +6211,7 @@ def _bulk_update_agent_deduction(
 def calculate_commission_for_all_optimized(
     batch_size=5000,
     show_progress=False,
+    commission_filters=None,
 ):
     """
     Optimized bulk commission calculation.
@@ -5691,11 +6228,13 @@ def calculate_commission_for_all_optimized(
     batch_size = cint(batch_size) or 5000
     show_progress = cint(show_progress)
 
+    filters = {"docstatus": ("<", 2)}
+    if commission_filters:
+        filters.update(commission_filters)
+
     commission_names = frappe.get_all(
         "Commission",
-        filters={
-            "docstatus": ("<", 2),
-        },
+        filters=filters,
         pluck="name",
         order_by="creation asc",
     )
@@ -6164,7 +6703,7 @@ def _calculate_non_deferred_commission_batch(
             ))
 
             commission_items.append((
-                frappe.generate_hash(length=10),
+                frappe.generate_hash(length=20),
                 now_ts,
                 now_ts,
                 "Administrator",
@@ -6349,10 +6888,20 @@ def _calculate_non_deferred_commission_batch(
 
     # Create or update Normal Commission Payment
     # once per affected agent.
+    deferred_product_codes = _get_deferred_product_codes()
+    grouped_by_agent, _ = _get_agent_group_wise_commission_details(
+        agent_codes=affected_agents,
+        deferred_product_codes=deferred_product_codes,
+        calculation_settings=calculation_settings,
+    )
+
     for agent_code in affected_agents:
         try:
             _create_normal_agent_payment_if_missing(
-                agent_code
+                agent_code,
+                group_rows=grouped_by_agent.get(agent_code, []),
+                deferred_product_codes=deferred_product_codes,
+                calculation_settings=calculation_settings,
             )
 
         except Exception:
@@ -6630,7 +7179,7 @@ def _calculate_eligible_amount_based_batch(
                 ))
 
                 commission_items.append((
-                    frappe.generate_hash(length=10),
+                    frappe.generate_hash(length=20),
                     now_ts,
                     now_ts,
                     "Administrator",
@@ -6769,7 +7318,8 @@ def _create_missing_deferred_payments_optimized():
             ci.status,
             c.agent_code,
             c.agent_operative_account,
-            c.agent_saving_account
+            c.agent_saving_account,
+            c.sol_id
         FROM `tabCommission Item` ci
         INNER JOIN `tabCommission` c
             ON c.name = ci.parent
@@ -6808,6 +7358,20 @@ def _create_missing_deferred_payments_optimized():
     calculation_settings = (
         _get_commission_calculation_settings()
     )
+    deferred_product_codes = _get_deferred_product_codes()
+    deferred_agent_codes = [
+        item.agent_code
+        for item in deferred_items
+        if item.agent_code
+    ]
+    deferred_grouped_by_agent, _ = (
+        _get_agent_group_wise_commission_details(
+            agent_codes=deferred_agent_codes,
+            deferred_product_codes=deferred_product_codes,
+            calculation_settings=calculation_settings,
+            only_deferred=True,
+        )
+    )
 
     for item in deferred_items:
         payment_year = cint(item.year_no)
@@ -6833,6 +7397,7 @@ def _create_missing_deferred_payments_optimized():
             "agent_saving_account": (
                 item.agent_saving_account
             ),
+            "sol_id": _safe_str(item.sol_id),
             "payment_type": "Deferred",
             "payment_year": payment_year,
             "due_date": item.due_date,
@@ -6862,8 +7427,23 @@ def _create_missing_deferred_payments_optimized():
             payment_data
         )
 
+        _set_payment_group_wise_details(
+            payment_doc,
+            deferred_grouped_by_agent.get(
+                _safe_str(item.agent_code), []
+            ),
+        )
+
         payment_doc.insert(
             ignore_permissions=True
+        )
+
+        _link_commission_items_to_payment(
+            payment_name=payment_doc.name,
+            commission_type="Deferred",
+            item_name=item.item_name,
+            commission_name=item.commission_name,
+            year_no=payment_year,
         )
 
         existing_keys.add(key)
@@ -6887,6 +7467,15 @@ def _create_missing_deferred_payments_optimized():
 #         }
 
 #     payment_results = []
+    # deferred_grouped_by_agent, _ = (
+    #     _get_agent_group_wise_commission_details(
+    #         agent_code=commission_doc.agent_code,
+    #         only_deferred=True,
+    #     )
+    # )
+    # deferred_group_rows = deferred_grouped_by_agent.get(
+    #     _safe_str(commission_doc.agent_code), []
+    # )
 
 #     for deferred_row in commission_doc.deferred_commission_details:
 #         payment_year = int(deferred_row.year_no or 0)
@@ -7023,6 +7612,15 @@ def _create_deferred_payment_records(commission_doc):
         }
 
     payment_results = []
+    deferred_grouped_by_agent, _ = (
+        _get_agent_group_wise_commission_details(
+            agent_code=commission_doc.agent_code,
+            only_deferred=True,
+        )
+    )
+    deferred_group_rows = deferred_grouped_by_agent.get(
+        _safe_str(commission_doc.agent_code), []
+    )
 
     for deferred_row in commission_doc.commission_items:
         if deferred_row.commission_type != "Deferred":
@@ -7071,6 +7669,13 @@ def _create_deferred_payment_records(commission_doc):
             "agent_saving_account": (
                 commission_doc.agent_saving_account
             ),
+            "agent_security_account": (
+                commission_doc.agent_security_account
+            ),
+            "sol_id": _safe_str(
+                commission_doc.sol_id
+            ),
+            "commission_creation_date": commission_doc.date,
             "payment_type": "Deferred",
             "payment_year": payment_year,
             "due_date": deferred_row.due_date,
@@ -7106,7 +7711,20 @@ def _create_deferred_payment_records(commission_doc):
             payment_data
         )
 
+        _set_payment_group_wise_details(
+            payment_doc,
+            deferred_group_rows,
+        )
+
         payment_doc.insert(ignore_permissions=True)
+
+        _link_commission_items_to_payment(
+            payment_name=payment_doc.name,
+            commission_type="Deferred",
+            item_name=deferred_row.name,
+            commission_name=commission_doc.name,
+            year_no=payment_year,
+        )
 
         payment_results.append({
             "created": True,
@@ -7468,6 +8086,84 @@ def calculate_commission_for_all():
     return calculate_commission_for_all_optimized(
         batch_size=5000,
         show_progress=False,
+    )
+
+
+def enqueue_calculate_commission_for_all():
+    """
+    Enqueue calculate_commission_for_all on the long queue with a 2-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all",
+        queue="long",
+        timeout=10800,
+    )
+
+
+@frappe.whitelist()
+def calculate_commission_for_current_month():
+    """
+    Calculate commission only on Commission documents whose `date` falls in T-1's month/year,
+    preserving previous months' records.
+    """
+    ref_date = frappe.utils.getdate(frappe.utils.add_days(frappe.utils.today(), -1))
+    month_start = ref_date.strftime("%Y-%m-01")
+    month_end = frappe.utils.get_last_day(ref_date).strftime("%Y-%m-%d")
+    return calculate_commission_for_all_optimized(
+        batch_size=5000,
+        show_progress=False,
+        commission_filters={"date": ["between", [month_start, month_end]]},
+    )
+
+
+def enqueue_calculate_commission_for_current_month():
+    """
+    Enqueue calculate_commission_for_current_month on the long queue with a 3-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_current_month",
+        queue="long",
+        timeout=10800,
+    )
+
+
+@frappe.whitelist()
+def calculate_commission_for_current_month_with_progress_bar():
+    """
+    Calculate commission for T-1's month/year with a terminal progress bar (batch size 5000).
+    """
+    ref_date = frappe.utils.getdate(frappe.utils.add_days(frappe.utils.today(), -1))
+    month_start = ref_date.strftime("%Y-%m-01")
+    month_end = frappe.utils.get_last_day(ref_date).strftime("%Y-%m-%d")
+    return calculate_commission_for_all_optimized(
+        batch_size=5000,
+        show_progress=True,
+        commission_filters={"date": ["between", [month_start, month_end]]},
+    )
+
+
+def enqueue_fetch_and_create_commission(from_date=None, to_date=None):
+    """
+    Enqueue fetch_and_create_commission on the long queue with a 2-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission",
+        queue="long",
+        timeout=7200,
+        from_date=from_date,
+        to_date=to_date,
+    )
+
+
+def enqueue_delete_commissions_by_date(target_date=None):
+    """
+    Enqueue delete_commissions_by_date on the long queue with a 2-hour timeout.
+    """
+    frappe.enqueue(
+        "banking_api.banking_api.doctype.commission.commission.delete_commissions_by_date",
+        queue="long",
+        timeout=7200,
+        target_date=target_date,
     )
 
 
@@ -7867,4 +8563,701 @@ def get_commission_status_counts():
         "not_calculated_records": cint(
             data.get("not_calculated_records") or 0
         ),
+    }
+
+
+
+# def delete_invalid_commissions():
+#     commissions = frappe.get_all(
+#         "Commission",
+#         fields=["name", "sol_id"]
+#     )
+
+#     for commission in commissions:
+#         if commission.sol_id != "1001":
+#             frappe.delete_doc(
+#                 "Commission",
+#                 commission.name,
+#                 force=True
+#             )
+
+#     frappe.db.commit()
+
+
+import frappe
+from tqdm import tqdm
+
+
+def delete_invalid_commissions():
+    commissions = frappe.get_all(
+        "Commission",
+        fields=["name", "sol_id"]
+    )
+
+    deleted_count = 0
+    skipped_count = 0
+
+    for commission in tqdm(
+        commissions,
+        desc="Checking Commissions",
+        unit="record"
+    ):
+        if str(commission.sol_id) == "1001":
+            continue
+
+        try:
+            frappe.delete_doc(
+                "Commission",
+                commission.name,
+                force=True
+            )
+
+            # Commit each deletion to release database locks
+            frappe.db.commit()
+            deleted_count += 1
+
+        except frappe.QueryTimeoutError:
+            # Roll back the failed operation and continue
+            frappe.db.rollback()
+            skipped_count += 1
+
+            tqdm.write(
+                f"Skipped locked record: {commission.name}"
+            )
+
+    frappe.db.commit()
+
+    print("\n========== SUMMARY ==========")
+    print(f"Total records:   {len(commissions)}")
+    print(f"Deleted:         {deleted_count}")
+    print(f"Skipped (locked): {skipped_count}")
+    print("=============================")
+
+
+
+import frappe
+from tqdm import tqdm
+
+
+def update_first_10_commission_payment_accounts():
+    account_numbers = [
+        "100110020403603",
+        # "100110020405042",
+        # "100110020403603",
+        # "100114305109171",
+        # "100114305097539",
+        # "100144590029483",
+        # "100114305109276",
+        # "100110020286366",
+        # "100114305002471",
+        # "100114305010814",
+    ]
+
+    print("\n" + "=" * 80)
+    print("COMMISSION PAYMENT ACCOUNT NUMBER UPDATE")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name", "agent_security_account", "agent_saving_account"],
+        order_by="creation asc",
+        limit_page_length=10
+    )
+
+    if not records:
+        print("No Commission Payment records found.")
+        return []
+
+    updated_records = []
+    failed_records = []
+
+    for record, account_number in tqdm(
+        zip(records, account_numbers),
+        total=min(len(records), len(account_numbers)),
+        desc="Updating Commission Payments",
+        unit="record"
+    ):
+        try:
+            frappe.db.set_value(
+                "Commission Payment",
+                record.name,
+                {
+                    "agent_security_account": account_number,
+                    "agent_saving_account": account_number
+                },
+                update_modified=True
+            )
+
+            updated_records.append({
+                "name": record.name,
+                "account_number": account_number
+            })
+
+        except Exception as e:
+            failed_records.append({
+                "name": record.name,
+                "error": str(e)
+            })
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("UPDATE SUMMARY")
+    print("=" * 80)
+
+    print(f"\nTotal Records Found : {len(records)}")
+    print(f"Successfully Updated: {len(updated_records)}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    print("\nSUCCESSFULLY UPDATED DOCUMENTS:")
+
+    for item in updated_records:
+        print(
+            f"Document: {item['name']} | "
+            f"New Account Number: {item['account_number']}"
+        )
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(f"Document: {item['name']} | Error: {item['error']}")
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+def update_all_commission_payment_accounts():
+    account_number = "100110020403603"
+
+    print("\n" + "=" * 80)
+    print("UPDATE ALL COMMISSION PAYMENT ACCOUNT NUMBERS")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name"],
+        order_by="creation asc"
+    )
+
+    if not records:
+        print("No Commission Payment records found.")
+        return []
+
+    updated_records = []
+    failed_records = []
+
+    for record in tqdm(
+        records,
+        total=len(records),
+        desc="Updating Commission Payments",
+        unit="record"
+    ):
+        try:
+            frappe.db.set_value(
+                "Commission Payment",
+                record.name,
+                {
+                    "agent_security_account": account_number,
+                    "agent_saving_account": account_number
+                },
+                update_modified=True
+            )
+
+            updated_records.append(record.name)
+
+        except Exception as e:
+            failed_records.append({
+                "name": record.name,
+                "error": str(e)
+            })
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("UPDATE SUMMARY")
+    print("=" * 80)
+
+    print(f"Total Records Found : {len(records)}")
+    print(f"Successfully Updated: {len(updated_records)}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    print("\nSUCCESSFULLY UPDATED DOCUMENT NAMES:")
+
+    for name in updated_records:
+        print(name)
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(f"{item['name']} | Error: {item['error']}")
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+
+
+
+
+
+def update_sje_child_account_number():
+    doc_name = "SJE-2026-01926"
+    old_account_number = "125901750010003"
+    new_account_number = "100101750010003"
+
+    print("\n" + "=" * 80)
+    print("SAHAYOG JOURNAL ENTRY ACCOUNT NUMBER UPDATE")
+    print("=" * 80)
+
+    if not frappe.db.exists("Sahayog Journal Entry", doc_name):
+        print(f"Document not found: {doc_name}")
+        return []
+
+    doc = frappe.get_doc("Sahayog Journal Entry", doc_name)
+
+    # Get actual child DocType dynamically
+    table_field = doc.meta.get_field("account_entries")
+    child_doctype = table_field.options
+
+    print(f"Parent Document : {doc_name}")
+    print(f"Child DocType   : {child_doctype}")
+
+    matching_rows = [
+        row for row in doc.account_entries
+        if row.account_number == old_account_number
+    ]
+
+    print(f"\nMatching records found: {len(matching_rows)}")
+
+    if not matching_rows:
+        print("No matching account numbers found.")
+        return []
+
+    updated_records = []
+
+    for row in tqdm(
+        matching_rows,
+        total=len(matching_rows),
+        desc="Updating SJE Account Numbers",
+        unit="record"
+    ):
+        # Direct database update to bypass submitted-document validation
+        frappe.db.sql(
+            f"""
+            UPDATE `tab{child_doctype}`
+            SET account_number = %s,
+                modified = NOW(),
+                modified_by = %s
+            WHERE name = %s
+              AND parent = %s
+              AND parenttype = %s
+              AND parentfield = %s
+            """,
+            (
+                new_account_number,
+                frappe.session.user,
+                row.name,
+                doc_name,
+                "Sahayog Journal Entry",
+                "account_entries"
+            )
+        )
+
+        updated_records.append({
+            "child_name": row.name,
+            "old_account_number": old_account_number,
+            "new_account_number": new_account_number
+        })
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("UPDATE SUMMARY")
+    print("=" * 80)
+
+    print(f"Parent Document : {doc_name}")
+    print(f"Child DocType   : {child_doctype}")
+    print(f"Old Account     : {old_account_number}")
+    print(f"New Account     : {new_account_number}")
+    print(f"Updated Records : {len(updated_records)}")
+
+    print("\nUPDATED CHILD DOCUMENTS:")
+
+    for item in updated_records:
+        print(
+            f"Child Name: {item['child_name']} | "
+            f"Old: {item['old_account_number']} | "
+            f"New: {item['new_account_number']}"
+        )
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+
+
+def distribute_commission_payment_accounts_equally():
+
+    account_numbers = [
+        "100110020403603",
+        "100201750010003",
+    ]
+
+    print("\n" + "=" * 80)
+    print("COMMISSION PAYMENT ACCOUNT DISTRIBUTION")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name"],
+        order_by="creation asc"
+    )
+
+    total_records = len(records)
+
+    if not total_records:
+        print("No Commission Payment records found.")
+        return []
+
+    # Divide records into two equal halves
+    midpoint = (total_records + 1) // 2
+
+    first_half = records[:midpoint]
+    second_half = records[midpoint:]
+
+    groups = [
+        (first_half, account_numbers[0]),
+        (second_half, account_numbers[1]),
+    ]
+
+    updated_records = []
+    failed_records = []
+
+    print(f"\nTotal Records Found : {total_records}")
+    print(f"First Half          : {len(first_half)}")
+    print(f"Second Half         : {len(second_half)}")
+
+    for group_records, account_number in groups:
+
+        print(f"\nProcessing Account Number: {account_number}")
+
+        for record in tqdm(
+            group_records,
+            total=len(group_records),
+            desc=f"Updating {account_number}",
+            unit="record"
+        ):
+            try:
+                frappe.db.set_value(
+                    "Commission Payment",
+                    record.name,
+                    {
+                        "agent_security_account": account_number,
+                        "agent_saving_account": account_number
+                    },
+                    update_modified=True
+                )
+
+                updated_records.append({
+                    "name": record.name,
+                    "account_number": account_number
+                })
+
+            except Exception as e:
+                failed_records.append({
+                    "name": record.name,
+                    "error": str(e)
+                })
+
+    frappe.db.commit()
+
+    # Final summary
+    print("\n" + "=" * 80)
+    print("UPDATE COMPLETED")
+    print("=" * 80)
+
+    print(f"Total Records Found : {total_records}")
+    print(f"Successfully Updated: {len(updated_records)}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    # Account-wise distribution
+    print("\nACCOUNT-WISE DISTRIBUTION:")
+
+    for account_number in account_numbers:
+
+        account_records = [
+            item for item in updated_records
+            if item["account_number"] == account_number
+        ]
+
+        print(f"\nAccount Number: {account_number}")
+        print(f"Total Documents: {len(account_records)}")
+
+        print("Updated Document Names:")
+
+        for item in account_records:
+            print(f"  - {item['name']}")
+
+    # Failed records
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(f"Document: {item['name']} | Error: {item['error']}")
+
+    print("\n" + "=" * 80)
+
+    return updated_records
+
+
+
+def delete_invalid_commissions_directly():
+
+    # SOL IDs to PRESERVE (add one, three, four, or more)
+    preserve_sol_ids = [
+    # "1001",
+    "1002",
+    # "1003",
+    # "1004",
+    # "1005",
+    # "1006",
+    # "1007",
+    # "1008",
+    # "1009",
+    # "1010",
+    # "1019"
+]
+
+    preserve_sol_ids = [str(sol_id) for sol_id in preserve_sol_ids]
+
+    print("\n" + "=" * 80)
+    print("DIRECT COMMISSION RECORD DELETION")
+    print("=" * 80)
+
+    print(f"\nSOL IDs to Preserve: {', '.join(preserve_sol_ids)}")
+
+    # Fetch all Commission records except preserved SOL IDs
+    commissions = frappe.get_all(
+        "Commission",
+        filters={
+            "sol_id": ["not in", preserve_sol_ids]
+        },
+        fields=["name", "sol_id"],
+        order_by="creation asc"
+    )
+
+    total_records = len(commissions)
+
+    if not total_records:
+        print("\nNo Commission records found for deletion.")
+        return {
+            "total_records": 0,
+            "deleted_count": 0,
+            "failed_count": 0,
+            "failed_records": []
+        }
+
+    deleted_count = 0
+    failed_records = []
+
+    print(f"\nTotal Records to Delete: {total_records}")
+
+    for commission in tqdm(
+        commissions,
+        total=total_records,
+        desc="Deleting Commissions",
+        unit="record"
+    ):
+        try:
+            frappe.db.delete(
+                "Commission",
+                {"name": commission.name}
+            )
+
+            deleted_count += 1
+
+        except Exception as e:
+            failed_records.append({
+                "name": commission.name,
+                "sol_id": commission.sol_id,
+                "error": str(e)
+            })
+
+            tqdm.write(
+                f"Failed: {commission.name} | SOL ID: {commission.sol_id} | {str(e)}"
+            )
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("DELETION SUMMARY")
+    print("=" * 80)
+
+    print(f"SOL IDs Preserved    : {', '.join(preserve_sol_ids)}")
+    print(f"Total Records Found  : {total_records}")
+    print(f"Successfully Deleted : {deleted_count}")
+    print(f"Failed Records       : {len(failed_records)}")
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(
+                f"Name: {item['name']} | "
+                f"SOL ID: {item['sol_id']} | "
+                f"Error: {item['error']}"
+            )
+
+    print("\n" + "=" * 80)
+
+    return {
+        "total_records": total_records,
+        "deleted_count": deleted_count,
+        "failed_count": len(failed_records),
+        "failed_records": failed_records,
+        "preserved_sol_ids": preserve_sol_ids
+    }
+
+
+def delete_all_commission_payments_directly():
+
+    print("\n" + "=" * 80)
+    print("DIRECT COMMISSION PAYMENT DELETION")
+    print("=" * 80)
+
+    records = frappe.get_all(
+        "Commission Payment",
+        fields=["name"],
+        order_by="creation asc"
+    )
+
+    total_records = len(records)
+
+    if not total_records:
+        print("No Commission Payment records found.")
+        return
+
+    deleted_count = 0
+    failed_records = []
+
+    print(f"\nTotal Records to Delete: {total_records}")
+
+    for record in tqdm(
+        records,
+        total=total_records,
+        desc="Deleting Commission Payments",
+        unit="record"
+    ):
+        try:
+            frappe.db.delete(
+                "Commission Payment",
+                {"name": record.name}
+            )
+
+            deleted_count += 1
+
+        except Exception as e:
+            failed_records.append({
+                "name": record.name,
+                "error": str(e)
+            })
+
+            tqdm.write(
+                f"Failed: {record.name} | Error: {str(e)}"
+            )
+
+    frappe.db.commit()
+
+    print("\n" + "=" * 80)
+    print("DELETION SUMMARY")
+    print("=" * 80)
+
+    print(f"Total Records Found : {total_records}")
+    print(f"Successfully Deleted: {deleted_count}")
+    print(f"Failed Records      : {len(failed_records)}")
+
+    if failed_records:
+        print("\nFAILED DOCUMENTS:")
+
+        for item in failed_records:
+            print(
+                f"Document: {item['name']} | "
+                f"Error: {item['error']}"
+            )
+
+    print("\n" + "=" * 80)
+
+    return {
+        "total_records": total_records,
+        "deleted_count": deleted_count,
+        "failed_count": len(failed_records),
+        "failed_records": failed_records
+    }
+
+
+def delete_invalid_commissions_and_payments_directly():
+    """
+    Directly delete Commission records (outside preserve_sol_ids) and their linked
+    Commission Item and Commission Payment records from the database.
+    """
+    preserve_sol_ids = ["1001"]
+    preserve_sol_ids = [str(sol_id) for sol_id in preserve_sol_ids]
+
+    commission_names = frappe.get_all(
+        "Commission",
+        filters={"sol_id": ["not in", preserve_sol_ids]},
+        pluck="name",
+    )
+
+    if not commission_names:
+        print("No Commission records found for deletion.")
+
+    print(f"SOL IDs Preserved: {', '.join(preserve_sol_ids)}")
+    print(f"Commissions to delete: {len(commission_names)}")
+
+    payment_refs = set()
+    chunk_size = 5000
+    for i in tqdm(range(0, len(commission_names), chunk_size), desc="Deleting Commissions", unit="batch"):
+        chunk = commission_names[i : i + chunk_size]
+        refs = frappe.db.sql(
+            """
+            SELECT DISTINCT payment_reference FROM `tabCommission Item`
+            WHERE parent IN %(names)s AND COALESCE(payment_reference, '') != ''
+            """,
+            {"names": chunk},
+            pluck=True,
+        )
+        payment_refs.update(refs)
+
+        frappe.db.sql("DELETE FROM `tabCommission Item` WHERE parent IN %(names)s", {"names": chunk})
+        frappe.db.sql("DELETE FROM `tabCommission` WHERE name IN %(names)s", {"names": chunk})
+
+    sol_payments = frappe.get_all(
+        "Commission Payment",
+        filters={"sol_id": ["not in", preserve_sol_ids]},
+        pluck="name",
+    )
+    payment_refs.update(sol_payments)
+
+    payment_list = list(payment_refs)
+    print(f"Linked Commission Payments to delete: {len(payment_list)}")
+    for i in tqdm(range(0, len(payment_list), chunk_size), desc="Deleting Payments", unit="batch"):
+        p_chunk = payment_list[i : i + chunk_size]
+        frappe.db.sql("DELETE FROM `tabCommission Payment` WHERE name IN %(names)s", {"names": p_chunk})
+
+    frappe.db.commit()
+    print(f"Done. Deleted {len(commission_names)} Commissions and {len(payment_list)} Commission Payments.")
+    return {
+        "deleted_commissions": len(commission_names),
+        "deleted_payments": len(payment_list),
     }

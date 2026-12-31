@@ -133,6 +133,9 @@ fixtures = [
 # permission_query_conditions = {
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
 # }
+permission_query_conditions = {
+    "Commission Request": "banking_api.banking_api.doctype.commission_request.commission_request.get_permission_query_conditions",
+}
 #
 # has_permission = {
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
@@ -194,11 +197,27 @@ scheduler_events = {
     # run share application sync and database integration hourly sync
     "hourly": [
         "banking_api.banking_api.doctype.share_application_settings.share_application_settings.run_share_application_sync_manual",
-        "banking_api.banking_api.doctype.database_integration.database_integration.execute_hourly_sync"
+        "banking_api.banking_api.doctype.database_integration.database_integration.execute_hourly_sync",
+        # "banking_api.banking_api.doctype.commission_request.commission_sje_service.process_due_sje_retries"
     ],
     "daily": [
         "banking_api.banking_api.doctype.database_integration.database_integration.execute_daily_sync",
         "banking_api.banking_api.doctype.commission.commission.mark_due_deferred_commissions",
+        # "banking_api.banking_api.doctype.commission.commission.delete_commissions_by_date"
+    ],
+    "monthly": [
+        "banking_api.banking_api.doctype.commission_payment.commission_payment.mark_previous_month_pending_commissions_due"
+    ],
+
+    "cron": {
+
+        # # Daily Commission auto-delete at
+        # "19 15 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.enqueue_delete_commissions_by_date"
+        # ],
+        # # Daily Commission auto-fetch at
+        # "21 15 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.enqueue_fetch_and_create_commission"
         "banking_api.www.finuser.process_deputation_daily_scheduler",
         "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_sync_new_loan_accounts",
         "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_check_loan_accounts_status"
@@ -214,9 +233,11 @@ scheduler_events = {
         #     "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
         # ],
 
-        # "30 2 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all"
+        # "10 11 * * *": [
+        #     "banking_api.banking_api.doctype.commission.commission.enqueue_calculate_commission_for_current_month"
         # ],
+
+        
 
         # sync employees to finacle every night at 2 AM
         # "0 2 * * *": [
@@ -232,17 +253,6 @@ scheduler_events = {
         "0 10,16 * * 1-6": [
             "banking_api.banking_api.doctype.share_application_settings.share_application_settings.retry_share_application_payment"
         ],
-
-        # "30 10 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
-        # ],
-
-
-        # "0 11 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_all"
-        # ]
-
-
     }
 }
 

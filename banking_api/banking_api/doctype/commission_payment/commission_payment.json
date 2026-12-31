@@ -19,11 +19,15 @@
   "payment_year",
   "source_deferred_detail",
   "agent_operative_account",
+  "agent_security_account",
+  "commission_request_reference",
+  "sol_id",
   "column_break_xlxm",
   "payment_type",
   "due_date",
   "agent_code",
   "agent_saving_account",
+  "commission_creation_date",
   "agent_scheme_section",
   "gross_commission",
   "security_deposit_amount",
@@ -32,11 +36,21 @@
   "tds_amount",
   "deduction_amount",
   "final_netpay",
+  "group_wise_details_section",
+  "group_wise_details",
   "payment_status_section",
+  "is_account_verified",
   "payment_status",
   "payment_initiated_on",
   "paid_on",
+  "failure_request",
+  "cp_sje_reference",
+  "cp_commission_request_reference",
+  "column_break_sadq",
   "transaction_id",
+  "gl_distribution_transaction_id",
+  "gl_distribution_sje",
+  "agent_payment_sje",
   "retry_count",
   "failure_reason"
  ],
@@ -78,6 +92,7 @@
   {
    "fieldname": "payment_type",
    "fieldtype": "Select",
+   "in_standard_filter": 1,
    "label": "Payment Type",
    "options": "\nNormal\nDeferred",
    "read_only": 1,
@@ -135,7 +150,7 @@
   {
    "fieldname": "final_netpay",
    "fieldtype": "Currency",
-   "label": "Final Net Pay"
+   "label": "Final NetPay"
   },
   {
    "fieldname": "netpay_amount",
@@ -150,12 +165,14 @@
    "fieldname": "payment_status",
    "fieldtype": "Select",
    "label": "Payment Status",
-   "options": "\nPending\nDue\nProcessing\nPaid\nFailed\nCancelled\nReversed\nSkipped"
+   "options": "\nPending\nDue\nProcessing\nPaid\nFailed\nHold\nCancelled\nReversed\nSkipped"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "payment_initiated_on",
    "fieldtype": "Datetime",
-   "label": "Payment Initiated On"
+   "label": "Payment Initiated On",
+   "read_only": 1
   },
   {
    "fieldname": "paid_on",
@@ -179,6 +196,26 @@
    "label": "Transaction ID"
   },
   {
+   "fieldname": "gl_distribution_transaction_id",
+   "fieldtype": "Data",
+   "label": "GL Distribution Transaction ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gl_distribution_sje",
+   "fieldtype": "Link",
+   "label": "GL Distribution SJE",
+   "options": "Sahayog Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "agent_payment_sje",
+   "fieldtype": "Link",
+   "label": "Agent Payment SJE",
+   "options": "Sahayog Journal Entry",
+   "read_only": 1
+  },
+  {
    "fieldname": "payment_status_section",
    "fieldtype": "Section Break",
    "label": "Payment Status"
@@ -186,6 +223,7 @@
   {
    "fieldname": "agent_code",
    "fieldtype": "Data",
+   "in_standard_filter": 1,
    "label": "Agent Code"
   },
   {
@@ -223,13 +261,73 @@
    "fieldname": "details_tab",
    "fieldtype": "Tab Break",
    "label": "Details"
+  },
+  {
+   "fieldname": "commission_request_reference",
+   "fieldtype": "Link",
+   "label": "Commission Request Reference",
+   "options": "Commission Request"
+  },
+  {
+   "fieldname": "commission_creation_date",
+   "fieldtype": "Date",
+   "label": "Commission Creation Date"
+  },
+  {
+   "fieldname": "column_break_sadq",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "group_wise_details",
+   "fieldtype": "Table",
+   "label": "Group Wise Details",
+   "options": "Group Wise Commission Details"
+  },
+  {
+   "fieldname": "group_wise_details_section",
+   "fieldtype": "Section Break",
+   "label": "Group Wise Details"
+  },
+  {
+   "fieldname": "sol_id",
+   "fieldtype": "Data",
+   "label": "Sol ID"
+  },
+  {
+   "fieldname": "failure_request",
+   "fieldtype": "Code",
+   "label": "Failure Request"
+  },
+  {
+   "fieldname": "cp_sje_reference",
+   "fieldtype": "Data",
+   "label": "SJE Reference"
+  },
+  {
+   "fieldname": "cp_commission_request_reference",
+   "fieldtype": "Data",
+   "label": "Commission Request Reference"
+  },
+  {
+   "fieldname": "agent_security_account",
+   "fieldtype": "Data",
+   "label": "Agent Security Account",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_account_verified",
+   "fieldtype": "Check",
+   "label": "Is Account Verified"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-13 16:16:30.206262",
+ "modified": "2026-12-31 16:18:08.527972",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Payment",

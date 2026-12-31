@@ -1,6 +1,5 @@
 {
  "actions": [],
- "allow_rename": 1,
  "creation": "2026-09-10 12:46:35.428535",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -8,10 +7,23 @@
   "details_tab",
   "enable_commission_payment",
   "finacle_api_url",
+  "stage1_product_gl_debit_particular",
+  "stage2_payable_gl_debit_particular",
+  "stage2_agent_security_credit_particular",
+  "stage2_agent_saving_credit_particular",
+  "commission_gls",
   "debit_account_number",
   "debit_particulars",
   "credit_particulars",
   "last_payment_run",
+  "connection_timeout",
+  "read_timeout",
+  "ssl_verify",
+  "sje_max_retry_count",
+  "sje_retry_delay_minutes",
+  "max_stage1_sje_entries",
+  "max_stage2_sje_entries",
+  "verify_account_limit",
   "commission_calculation",
   "enable_commission_calculation_section",
   "calculate_commission",
@@ -90,6 +102,36 @@
    "fieldtype": "Datetime",
    "label": "Last Payment Run",
    "read_only": 1
+  },
+  {
+   "default": "10",
+   "fieldname": "connection_timeout",
+   "fieldtype": "Int",
+   "label": "Connection Timeout (Seconds)"
+  },
+  {
+   "default": "30",
+   "fieldname": "read_timeout",
+   "fieldtype": "Int",
+   "label": "Read Timeout (Seconds)"
+  },
+  {
+   "default": "0",
+   "fieldname": "ssl_verify",
+   "fieldtype": "Check",
+   "label": "Verify SSL Certificate"
+  },
+  {
+   "default": "10",
+   "fieldname": "sje_max_retry_count",
+   "fieldtype": "Int",
+   "label": "SJE Maximum Retry Count"
+  },
+  {
+   "default": "30",
+   "fieldname": "sje_retry_delay_minutes",
+   "fieldtype": "Int",
+   "label": "SJE Retry Delay (Minutes)"
   },
   {
    "fieldname": "commission_calculation",
@@ -321,7 +363,6 @@
    "label": "Demand Multiplier"
   },
   {
-   "default": "",
    "description": "Scheme codes separated by comma or new line. Example: 2005, 2006, 2010",
    "fieldname": "demand_multiplier_scheme_codes",
    "fieldtype": "Small Text",
@@ -340,13 +381,63 @@
    "fieldtype": "Select",
    "label": "Eligible Amount Setting",
    "options": "Whichever is minimum demand or collection\nWhichever is maximum demand or collection"
+  },
+  {
+   "fieldname": "commission_gls",
+   "fieldtype": "Table",
+   "label": "Commission GL",
+   "options": "Commission HO GL",
+   "reqd": 1
+  },
+  {
+   "description": "Maximum number of entries allowed in a single Stage 1 SJE (Sahayog Journal Entry) batch.",
+   "fieldname": "max_stage1_sje_entries",
+   "fieldtype": "Int",
+   "label": "MAX STAGE 1 SJE ENTRIES"
+  },
+  {
+   "description": "Maximum number of entries allowed in a single Stage 2 SJE (Sahayog Journal Entry) batch.",
+   "fieldname": "max_stage2_sje_entries",
+   "fieldtype": "Int",
+   "label": "MAX STAGE 2 SJE ENTRIES"
+  },
+  {
+   "default": "100",
+   "fieldname": "verify_account_limit",
+   "fieldtype": "Int",
+   "label": "Verify Account Limit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage2_agent_security_credit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 2 Agent Security Credit Particular",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage1_product_gl_debit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 1 Product GL Debit Particular",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage2_payable_gl_debit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 2 Payable GL Debit Particular",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage2_agent_saving_credit_particular",
+   "fieldtype": "Data",
+   "label": "Stage 2 Agent Saving Credit Particular",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-05 13:45:18.993412",
+ "modified": "2026-12-30 11:46:12.812718",
  "modified_by": "Administrator",
  "module": "Banking Api",
  "name": "Commission Settings",
