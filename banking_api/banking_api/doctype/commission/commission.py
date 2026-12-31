@@ -8118,12 +8118,12 @@ def calculate_commission_for_current_month():
 
 def enqueue_calculate_commission_for_current_month():
     """
-    Enqueue calculate_commission_for_current_month on the long queue with a 3-hour timeout.
+    Enqueue calculate_commission_for_current_month on the long queue with an 8-hour timeout.
     """
     frappe.enqueue(
         "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_current_month",
         queue="long",
-        timeout=10800,
+        timeout=28800,
     )
 
 
