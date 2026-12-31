@@ -9021,92 +9021,6 @@ def distribute_commission_payment_accounts_equally():
 
 
 
-
-# def delete_invalid_commissions_directly():
-
-#     print("\n" + "=" * 80)
-#     print("DIRECT COMMISSION RECORD DELETION")
-#     print("=" * 80)
-
-#     # Find Commission records where SOL ID is not 1001
-#     commissions = frappe.get_all(
-#         "Commission",
-#         filters={
-#             "sol_id": ["!=", "1001"]
-#         },
-#         fields=["name", "sol_id"],
-#         order_by="creation asc"
-#     )
-
-#     total_records = len(commissions)
-
-#     if not total_records:
-#         print("No invalid Commission records found.")
-#         return
-
-#     deleted_count = 0
-#     failed_records = []
-
-#     print(f"\nTotal records to delete: {total_records}")
-
-#     for commission in tqdm(
-#         commissions,
-#         total=total_records,
-#         desc="Deleting Commissions",
-#         unit="record"
-#     ):
-#         try:
-#             frappe.db.delete(
-#                 "Commission",
-#                 {"name": commission.name}
-#             )
-
-#             deleted_count += 1
-
-#         except Exception as e:
-#             failed_records.append({
-#                 "name": commission.name,
-#                 "sol_id": commission.sol_id,
-#                 "error": str(e)
-#             })
-
-#             tqdm.write(
-#                 f"Failed: {commission.name} | {str(e)}"
-#             )
-
-#     # Commit all successful deletions together
-#     frappe.db.commit()
-
-#     print("\n" + "=" * 80)
-#     print("DELETION SUMMARY")
-#     print("=" * 80)
-
-#     print(f"Total Records Found : {total_records}")
-#     print(f"Successfully Deleted: {deleted_count}")
-#     print(f"Failed Records      : {len(failed_records)}")
-
-#     if failed_records:
-#         print("\nFAILED DOCUMENTS:")
-
-#         for item in failed_records:
-#             print(
-#                 f"Name: {item['name']} | "
-#                 f"SOL ID: {item['sol_id']} | "
-#                 f"Error: {item['error']}"
-#             )
-
-#     print("\n" + "=" * 80)
-
-#     return {
-#         "total_records": total_records,
-#         "deleted_count": deleted_count,
-#         "failed_count": len(failed_records),
-#         "failed_records": failed_records
-#     }
-
-
-
-
 def delete_invalid_commissions_directly():
 
     # SOL IDs to PRESERVE (add one, three, four, or more)
@@ -9288,4 +9202,62 @@ def delete_all_commission_payments_directly():
         "deleted_count": deleted_count,
         "failed_count": len(failed_records),
         "failed_records": failed_records
+    }
+
+
+def delete_invalid_commissions_and_payments_directly():
+    """
+    Directly delete Commission records (outside preserve_sol_ids) and their linked
+    Commission Item and Commission Payment records from the database.
+    """
+    preserve_sol_ids = ["1001"]
+    preserve_sol_ids = [str(sol_id) for sol_id in preserve_sol_ids]
+
+    commission_names = frappe.get_all(
+        "Commission",
+        filters={"sol_id": ["not in", preserve_sol_ids]},
+        pluck="name",
+    )
+
+    if not commission_names:
+        print("No Commission records found for deletion.")
+
+    print(f"SOL IDs Preserved: {', '.join(preserve_sol_ids)}")
+    print(f"Commissions to delete: {len(commission_names)}")
+
+    payment_refs = set()
+    chunk_size = 5000
+    for i in tqdm(range(0, len(commission_names), chunk_size), desc="Deleting Commissions", unit="batch"):
+        chunk = commission_names[i : i + chunk_size]
+        refs = frappe.db.sql(
+            """
+            SELECT DISTINCT payment_reference FROM `tabCommission Item`
+            WHERE parent IN %(names)s AND COALESCE(payment_reference, '') != ''
+            """,
+            {"names": chunk},
+            pluck=True,
+        )
+        payment_refs.update(refs)
+
+        frappe.db.sql("DELETE FROM `tabCommission Item` WHERE parent IN %(names)s", {"names": chunk})
+        frappe.db.sql("DELETE FROM `tabCommission` WHERE name IN %(names)s", {"names": chunk})
+
+    sol_payments = frappe.get_all(
+        "Commission Payment",
+        filters={"sol_id": ["not in", preserve_sol_ids]},
+        pluck="name",
+    )
+    payment_refs.update(sol_payments)
+
+    payment_list = list(payment_refs)
+    print(f"Linked Commission Payments to delete: {len(payment_list)}")
+    for i in tqdm(range(0, len(payment_list), chunk_size), desc="Deleting Payments", unit="batch"):
+        p_chunk = payment_list[i : i + chunk_size]
+        frappe.db.sql("DELETE FROM `tabCommission Payment` WHERE name IN %(names)s", {"names": p_chunk})
+
+    frappe.db.commit()
+    print(f"Done. Deleted {len(commission_names)} Commissions and {len(payment_list)} Commission Payments.")
+    return {
+        "deleted_commissions": len(commission_names),
+        "deleted_payments": len(payment_list),
     }
