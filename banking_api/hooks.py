@@ -209,33 +209,26 @@ scheduler_events = {
         "banking_api.banking_api.doctype.commission_payment.commission_payment.mark_previous_month_pending_commissions_due"
     ],
 
-    "cron": {
+    
 
-        # # Daily Commission auto-delete at
-        # "19 15 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.enqueue_delete_commissions_by_date"
-        # ],
-        # # Daily Commission auto-fetch at
-        # "21 15 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.enqueue_fetch_and_create_commission"
-        "banking_api.www.finuser.process_deputation_daily_scheduler",
-        "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_sync_new_loan_accounts",
-        "banking_api.banking_api.doctype.share_application_settings.share_application_settings.daily_check_loan_accounts_status"
-    ],
 
     "cron": {
         # Auto-deactivate resigned Finacle users daily at 12:30 AM
         "30 0 * * *": [
             "banking_api.www.finuser.auto_deactivate_resigned_finacle_users"
         ],
-        # Daily Commission auto-fetch at
-        # "0 2 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
-        # ],
-
-        # "10 11 * * *": [
-        #     "banking_api.banking_api.doctype.commission.commission.enqueue_calculate_commission_for_current_month"
-        # ],
+        # Daily Commission auto-delete at 12:40 AM
+        "40 0 * * *": [
+            "banking_api.banking_api.doctype.commission.commission.enqueue_delete_commissions_by_date"
+        ],
+        # Daily Commission auto-fetch at 12:50 AM
+        "50 0 * * *": [
+            "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
+        ],
+        # Daily Commission calculation at 1:00 AM
+        "0 1 * * *": [
+            "banking_api.banking_api.doctype.commission.commission.enqueue_calculate_commission_for_current_month"
+        ],
 
         
 
