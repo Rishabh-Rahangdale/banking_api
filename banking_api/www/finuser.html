@@ -463,6 +463,12 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
       <span class="ws-item-lbl">Request Report</span>
     </a>
+    {% if can_view_deactivated_report %}
+    <a class="ws-item" href="/app/query-report/Finacle%20Deactivated%20Users%20Report" style="text-decoration:none;box-sizing:border-box;" title="Finacle Deactivated Users Report">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span class="ws-item-lbl">Deactivated Report</span>
+    </a>
+    {% endif %}
   </nav>
 </aside>
 <header>
@@ -695,6 +701,14 @@ body.split-mode #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
       </span>
       <span>Report</span>
     </a>
+    {% if can_view_deactivated_report %}
+    <a class="m-nav-item" href="/app/query-report/Finacle%20Deactivated%20Users%20Report" title="Finacle Deactivated Users Report">
+      <span class="m-nav-ico">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      </span>
+      <span>Deact.</span>
+    </a>
+    {% endif %}
   </nav>
 </div>
 

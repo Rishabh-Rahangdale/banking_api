@@ -249,6 +249,15 @@ def get_context(context):
     except Exception:
         context.csrf_token = getattr(getattr(frappe.session, 'data', None), 'csrf_token', '') or ''
     context.can_manage_resigned = can_manage_resigned()
+    if frappe.session.user == "Administrator":
+        context.can_view_deactivated_report = True
+    else:
+        report_roles = set(frappe.get_all(
+            "Has Role",
+            filters={"parent": "Finacle Deactivated Users Report", "parenttype": "Report"},
+            pluck="role",
+        ))
+        context.can_view_deactivated_report = bool(set(frappe.get_roles(frappe.session.user)) & report_roles)
     context.can_update_role = can_update_role()
     context.can_disable_user = can_disable_user()
     context.can_create_deputation = can_create_deputation()
