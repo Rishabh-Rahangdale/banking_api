@@ -1243,6 +1243,28 @@ def _run_query(connection, query):
 @frappe.whitelist()
 def fetch_and_create_commission(from_date=None, to_date=None):
     """
+    Execute Query 2 first, then Query 1 with automatic 30s retry on failure.
+    """
+    import time
+
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return _fetch_and_create_commission_once(from_date=from_date, to_date=to_date)
+        except frappe.ValidationError:
+            raise
+        except Exception as e:
+            if attempt >= max_attempts:
+                raise
+            frappe.log_error(
+                f"fetch_and_create_commission attempt {attempt}/{max_attempts} failed: {e}. Retrying in 30s...",
+                "Commission Fetch Retry",
+            )
+            time.sleep(30)
+
+
+def _fetch_and_create_commission_once(from_date=None, to_date=None):
+    """
     Execute Query 2 first, then Query 1.
     Uses bulk_insert for lightning-fast performance across 80,000+ records.
     Filters existing accounts created in the current month to prevent duplicates on daily runs.
