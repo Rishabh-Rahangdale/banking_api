@@ -84,10 +84,10 @@ def execute(filters=None):
                 c.user_id,
                 g.emp_name,
                 g.sol_id,
-                c.disabled_from_date,
-                c.disabled_upto_date,
+                c.disabled_from_date::text,
+                c.disabled_upto_date::text,
                 g.lchg_user_id,
-                g.lchg_time
+                g.lchg_time::text
             FROM finfadm.user_creds_tbl c
             LEFT JOIN tbaadm."get" g ON c.user_id = g.emp_id
             WHERE c.disabled_from_date IS NOT NULL
@@ -111,9 +111,15 @@ def execute(filters=None):
                 continue
             if emp_filter and emp_id != emp_filter:
                 continue
-            if from_date and r[3] and str(r[3].date()) < str(from_date):
+            dis_from_str = str(r[3] or "").strip()[:19]
+            dis_upto_str = str(r[4] or "").strip()[:19]
+            if "BC" in str(r[3] or "") or dis_from_str.startswith("-"):
+                dis_from_str = ""
+            if "BC" in str(r[4] or "") or dis_upto_str.startswith("-"):
+                dis_upto_str = ""
+            if from_date and dis_from_str and dis_from_str[:10] < str(from_date):
                 continue
-            if to_date and r[3] and str(r[3].date()) > str(to_date):
+            if to_date and dis_from_str and dis_from_str[:10] > str(to_date):
                 continue
 
             lchg_uid = str(r[5]).strip() if len(r) > 5 and r[5] else ""
@@ -127,7 +133,10 @@ def execute(filters=None):
             if deactivated_by_filter and deactivated_by_filter not in str(deactivated_by_val).lower():
                 continue
 
-            deact_on_val = (emp.get("custom_finacle_deactivated_on") if emp else None) or (r[6] if len(r) > 6 and r[6] else r[3])
+            lchg_time_str = str(r[6] or "").strip()[:19] if len(r) > 6 and r[6] else ""
+            if "BC" in str(r[6] or "") or lchg_time_str.startswith("-"):
+                lchg_time_str = ""
+            deact_on_val = (emp.get("custom_finacle_deactivated_on") if emp else None) or (lchg_time_str or dis_from_str or None)
 
             data.append({
                 "user_id": uid,
@@ -136,8 +145,8 @@ def execute(filters=None):
                 "branch": branch_map.get(str(sol_id).strip(), ""),
                 "sol_id": sol_id,
                 "relieving_date": emp.relieving_date if emp else None,
-                "disabled_from_date": r[3],
-                "disabled_upto_date": r[4],
+                "disabled_from_date": dis_from_str or None,
+                "disabled_upto_date": dis_upto_str or None,
                 "deactivated_by": deactivated_by_val,
                 "deactivated_on": deact_on_val,
                 "comment": comment_map.get(uid, ""),
