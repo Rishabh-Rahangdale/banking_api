@@ -1243,6 +1243,28 @@ def _run_query(connection, query):
 @frappe.whitelist()
 def fetch_and_create_commission(from_date=None, to_date=None):
     """
+    Execute Query 2 first, then Query 1 with automatic 30s retry on failure.
+    """
+    import time
+
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return _fetch_and_create_commission_once(from_date=from_date, to_date=to_date)
+        except frappe.ValidationError:
+            raise
+        except Exception as e:
+            if attempt >= max_attempts:
+                raise
+            frappe.log_error(
+                f"fetch_and_create_commission attempt {attempt}/{max_attempts} failed: {e}. Retrying in 30s...",
+                "Commission Fetch Retry",
+            )
+            time.sleep(30)
+
+
+def _fetch_and_create_commission_once(from_date=None, to_date=None):
+    """
     Execute Query 2 first, then Query 1.
     Uses bulk_insert for lightning-fast performance across 80,000+ records.
     Filters existing accounts created in the current month to prevent duplicates on daily runs.
@@ -1839,7 +1861,8 @@ def _get_valid_deferred_schedule_rows(product_doc):
 
 #     schedule_rows = _get_valid_deferred_schedule_rows(product_doc)
 
-#     source_date = getdate(commission_doc.creation)
+#     # source_date = getdate(commission_doc.creation)
+    # source_date = getdate(commission_doc.date or commission_doc.creation)
 
 #     # First day of the next calendar month.
 #     first_due_date = add_to_date(
@@ -1951,7 +1974,8 @@ def _create_deferred_commission_schedule(
 
     schedule_rows = _get_valid_deferred_schedule_rows(product_doc)
 
-    source_date = getdate(commission_doc.creation)
+    # source_date = getdate(commission_doc.creation)
+    source_date = getdate(commission_doc.date or commission_doc.creation)
 
     first_due_date = add_to_date(
         source_date.replace(day=1),
@@ -2083,7 +2107,8 @@ def _create_normal_commission_item(
     #         "commission_rate": flt(rate),
     #         "eligible_amount": flt(eligible_amount),
     #         "gross_commission": flt(commission_amount),
-    #         "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+    #         # "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        # "due_date": add_to_date(getdate(commission_doc.date or commission_doc.creation).replace(day=1), months=1, as_string=True),
     #         "status": "Pending",
     #         "tds": flt(tds),
     #         "security_deposit": flt(security_deposit),
@@ -2096,7 +2121,8 @@ def _create_normal_commission_item(
         "commission_rate": flt(rate),
         "eligible_amount": flt(eligible_amount),
         "gross_commission": flt(commission_amount),
-        "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        # "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        "due_date": add_to_date(getdate(commission_doc.date or commission_doc.creation).replace(day=1), months=1, as_string=True),
         "status": "Pending",
         "tds": flt(tds),
         "security_deposit": flt(security_deposit),
@@ -7850,7 +7876,8 @@ def _generate_deferred_commission_schedule(commission_doc, product_doc, eligible
     schedule_rows = _validate_deferred_schedule(product_doc)
 
     # Commission document creation date controls the deferred due cycle.
-    source_date = getdate(commission_doc.creation)
+    # source_date = getdate(commission_doc.creation)
+    source_date = getdate(commission_doc.date or commission_doc.creation)
 
     # First day of next month.
     first_due_date = add_to_date(
@@ -8123,7 +8150,7 @@ def enqueue_calculate_commission_for_current_month():
     frappe.enqueue(
         "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_current_month",
         queue="long",
-        timeout=28800,
+        timeout=43200,
     )
 
 

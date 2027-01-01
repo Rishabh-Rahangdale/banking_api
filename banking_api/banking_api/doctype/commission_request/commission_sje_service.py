@@ -1097,6 +1097,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                         "execution_error": res.get("message", "")},
                 )
                 frappe.db.commit()
+                frappe.publish_realtime(
+                    "commission_request_updated",
+                    {"name": commission_request_name},
+                )
                 return {
                     "status": res.get("status"),
                     "stage": "GL Distribution",
@@ -1105,6 +1109,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 }
             if res.get("transaction_id"):
                 stage1_trn_ids.append(res["transaction_id"])
+            frappe.db.sql(
+                "UPDATE `tabSahayog Journal Entry Account` SET is_processed = 1 WHERE parent = %s",
+                (row["name"],),
+            )
 
         # Re-verify source snapshot before Stage 2
         payments_stage2 = fetch_linked_commission_payments(
@@ -1178,6 +1186,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 row["name"], respect_retry_delay=respect_retry_delay)
             if res.get("status") == "SUCCESS":
                 any_success = True
+                frappe.db.sql(
+                    "UPDATE `tabSahayog Journal Entry Account` SET is_processed = 1 WHERE parent = %s",
+                    (row["name"],),
+                )
                 sje2_doc = frappe.get_doc("Sahayog Journal Entry", row["name"])
                 sje_cp_names = {
                     str(entry.remarks or "").strip()
@@ -1249,6 +1261,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                             comm_doc.save(ignore_permissions=True)
 
                     frappe.db.commit()
+                frappe.publish_realtime(
+                    "commission_request_updated",
+                    {"name": commission_request_name},
+                )
             elif res.get("status") == "RECONCILIATION_REQUIRED":
                 any_reconciliation = True
                 last_error_msg = res.get("error", "") or last_error_msg
@@ -1307,6 +1323,14 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
 @frappe.whitelist()
 def stop_commission_request_sje(commission_request_name):
     """Stop remaining Ready SJE executions while letting any currently Processing SJE finish."""
+    current_status = frappe.db.get_value(
+        "Commission Request", commission_request_name, "execution_status"
+    )
+    if current_status in ("Failed", "Completed"):
+        return {
+            "status": current_status.upper(),
+            "message": _("Execution is already {0}.").format(current_status),
+        }
     frappe.db.set_value(
         "Commission Request",
         commission_request_name,
