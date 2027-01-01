@@ -155,6 +155,8 @@ def execute(filters=None):
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Finacle Deactivated Users Report Failed")
 
+    data.sort(key=lambda d: str(d.get("deactivated_on") or ""), reverse=True)
+
     linked_count = sum(1 for d in data if d.get("emp_id"))
     unique_sols = len({str(d.get("sol_id") or "").strip() for d in data if d.get("sol_id")})
     report_summary = [
