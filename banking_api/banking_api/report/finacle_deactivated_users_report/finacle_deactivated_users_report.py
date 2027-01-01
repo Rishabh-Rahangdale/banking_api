@@ -19,6 +19,12 @@ def execute(filters=None):
         {"label": _("Comment"), "fieldname": "comment", "fieldtype": "Data", "width": 220},
     ]
 
+    all_emp_by_digits = {}
+    for e in frappe.db.sql("SELECT name, employee_name FROM `tabEmployee`", as_dict=True):
+        d = str(e.name or "").strip().lstrip("0")
+        if d:
+            all_emp_by_digits[d] = e
+
     has_deact_col = frappe.db.has_column("Employee", "custom_finacle_deactivated_on")
     deact_col_sql = ", custom_finacle_deactivated_on" if has_deact_col else ""
     emp_map = {}
@@ -80,7 +86,8 @@ def execute(filters=None):
                 g.sol_id,
                 c.disabled_from_date,
                 c.disabled_upto_date,
-                g.lchg_user_id
+                g.lchg_user_id,
+                g.lchg_time
             FROM finfadm.user_creds_tbl c
             LEFT JOIN tbaadm."get" g ON c.user_id = g.emp_id
             WHERE c.disabled_from_date IS NOT NULL
@@ -109,9 +116,18 @@ def execute(filters=None):
             if to_date and r[3] and str(r[3].date()) > str(to_date):
                 continue
 
-            deactivated_by_val = deactivated_by_map.get(uid) or (f"Finacle ({str(r[5]).strip()})" if len(r) > 5 and r[5] else "Finacle")
+            lchg_uid = str(r[5]).strip() if len(r) > 5 and r[5] else ""
+            fallback_actor = "Finacle"
+            if lchg_uid:
+                lchg_digits = re.sub(r"^[^\d]*0*", "", lchg_uid)
+                actor_emp = all_emp_by_digits.get(lchg_digits) if lchg_digits else None
+                fallback_actor = f"{actor_emp.employee_name} ({actor_emp.name})" if actor_emp else f"Finacle ({lchg_uid})"
+
+            deactivated_by_val = deactivated_by_map.get(uid) or fallback_actor
             if deactivated_by_filter and deactivated_by_filter not in str(deactivated_by_val).lower():
                 continue
+
+            deact_on_val = (emp.get("custom_finacle_deactivated_on") if emp else None) or (r[6] if len(r) > 6 and r[6] else r[3])
 
             data.append({
                 "user_id": uid,
@@ -123,7 +139,7 @@ def execute(filters=None):
                 "disabled_from_date": r[3],
                 "disabled_upto_date": r[4],
                 "deactivated_by": deactivated_by_val,
-                "deactivated_on": emp.get("custom_finacle_deactivated_on") if emp else None,
+                "deactivated_on": deact_on_val,
                 "comment": comment_map.get(uid, ""),
             })
         conn.close()
