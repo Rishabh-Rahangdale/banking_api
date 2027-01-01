@@ -97,6 +97,14 @@ function render_sje_controls(frm) {
         frm.doc.docstatus === 1 &&
         ["Pending", "Processing", "In Progress"].includes(status)
     ) {
+        if (!frm._realtime_bound) {
+            frm._realtime_bound = true;
+            frappe.realtime.on("commission_request_updated", (data) => {
+                if (data && data.name === frm.doc.name) {
+                    frm.reload_doc();
+                }
+            });
+        }
         frm.add_custom_button(__("Stop Execution"), () => {
             frappe.confirm(
                 __("Stop remaining Ready SJE executions for {0}? Any SJE currently Processing will finish.", [frm.doc.name]),
