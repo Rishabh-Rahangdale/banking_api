@@ -93,7 +93,7 @@ def execute(filters=None):
             WHERE c.disabled_from_date IS NOT NULL
               AND c.disabled_upto_date IS NOT NULL
               AND DATE(c.disabled_upto_date) >= CURRENT_DATE
-            ORDER BY c.disabled_from_date DESC;
+            ORDER BY c.disabled_from_date::text DESC;
             """
         )
         seen_uids = set()
