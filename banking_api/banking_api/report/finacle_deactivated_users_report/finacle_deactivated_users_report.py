@@ -23,7 +23,7 @@ def execute(filters=None):
     deact_col_sql = ", custom_finacle_deactivated_on" if has_deact_col else ""
     emp_map = {}
     for emp in frappe.db.sql(
-        f"SELECT name, employee_name, relieving_date, sol_id{deact_col_sql} FROM `tabEmployee`",
+        f"SELECT name, employee_name, relieving_date, sol_id{deact_col_sql} FROM `tabEmployee` WHERE status = 'Left'",
         as_dict=True,
     ):
         code = str(emp.name or "").strip().lstrip("0")
@@ -95,7 +95,9 @@ def execute(filters=None):
             seen_uids.add(uid)
             digits = re.sub(r"^[^\d]*0*", "", uid)
             emp = emp_map.get(digits)
-            emp_id = emp.name if emp else ""
+            if not emp:
+                continue
+            emp_id = emp.name
             sol_id = (emp.sol_id if emp and emp.sol_id else "") or (r[2] or "")
 
             if sol_filter and sol_filter.lower() not in str(sol_id).lower():
