@@ -1861,7 +1861,8 @@ def _get_valid_deferred_schedule_rows(product_doc):
 
 #     schedule_rows = _get_valid_deferred_schedule_rows(product_doc)
 
-#     source_date = getdate(commission_doc.creation)
+#     # source_date = getdate(commission_doc.creation)
+    # source_date = getdate(commission_doc.date or commission_doc.creation)
 
 #     # First day of the next calendar month.
 #     first_due_date = add_to_date(
@@ -1973,7 +1974,8 @@ def _create_deferred_commission_schedule(
 
     schedule_rows = _get_valid_deferred_schedule_rows(product_doc)
 
-    source_date = getdate(commission_doc.creation)
+    # source_date = getdate(commission_doc.creation)
+    source_date = getdate(commission_doc.date or commission_doc.creation)
 
     first_due_date = add_to_date(
         source_date.replace(day=1),
@@ -2105,7 +2107,8 @@ def _create_normal_commission_item(
     #         "commission_rate": flt(rate),
     #         "eligible_amount": flt(eligible_amount),
     #         "gross_commission": flt(commission_amount),
-    #         "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+    #         # "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        # "due_date": add_to_date(getdate(commission_doc.date or commission_doc.creation).replace(day=1), months=1, as_string=True),
     #         "status": "Pending",
     #         "tds": flt(tds),
     #         "security_deposit": flt(security_deposit),
@@ -2118,7 +2121,8 @@ def _create_normal_commission_item(
         "commission_rate": flt(rate),
         "eligible_amount": flt(eligible_amount),
         "gross_commission": flt(commission_amount),
-        "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        # "due_date": add_to_date(getdate(commission_doc.creation).replace(day=1), months=1, as_string=True),
+        "due_date": add_to_date(getdate(commission_doc.date or commission_doc.creation).replace(day=1), months=1, as_string=True),
         "status": "Pending",
         "tds": flt(tds),
         "security_deposit": flt(security_deposit),
@@ -7872,7 +7876,8 @@ def _generate_deferred_commission_schedule(commission_doc, product_doc, eligible
     schedule_rows = _validate_deferred_schedule(product_doc)
 
     # Commission document creation date controls the deferred due cycle.
-    source_date = getdate(commission_doc.creation)
+    # source_date = getdate(commission_doc.creation)
+    source_date = getdate(commission_doc.date or commission_doc.creation)
 
     # First day of next month.
     first_due_date = add_to_date(
