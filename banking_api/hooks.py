@@ -223,7 +223,7 @@ scheduler_events = {
         ],
         # Daily Commission auto-fetch at 12:50 AM
         "50 0 * * *": [
-            "banking_api.banking_api.doctype.commission.commission.fetch_and_create_commission"
+            "banking_api.banking_api.doctype.commission.commission.enqueue_fetch_and_create_commission"
         ],
         # Daily Commission calculation at 1:00 AM
         "0 1 * * *": [
