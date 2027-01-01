@@ -71,11 +71,14 @@ function render_sje_controls(frm) {
             frappe.confirm(
                 __("Execute or resume Finacle Sahayog Journal Entry processing for {0}?", [frm.doc.name]),
                 () => {
+                    frappe.msgprint({
+                        title: __("Retry SJE Execution Started"),
+                        message: __("Sahayog Journal Entry retry execution has started in the background. You can continue your work."),
+                        indicator: "blue",
+                    });
                     frappe.call({
                         method: "banking_api.banking_api.doctype.commission_request.commission_sje_service.retry_commission_request_sje",
                         args: { commission_request_name: frm.doc.name },
-                        freeze: true,
-                        freeze_message: __("Processing Sahayog Journal Entries..."),
                         callback(r) {
                             const data = r.message || {};
                             frappe.msgprint({
