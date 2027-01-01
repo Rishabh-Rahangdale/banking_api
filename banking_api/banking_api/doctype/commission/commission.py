@@ -8145,7 +8145,7 @@ def enqueue_calculate_commission_for_current_month():
     frappe.enqueue(
         "banking_api.banking_api.doctype.commission.commission.calculate_commission_for_current_month",
         queue="long",
-        timeout=28800,
+        timeout=43200,
     )
 
 
