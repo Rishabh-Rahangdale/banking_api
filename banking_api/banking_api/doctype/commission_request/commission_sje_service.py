@@ -1105,6 +1105,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 }
             if res.get("transaction_id"):
                 stage1_trn_ids.append(res["transaction_id"])
+            frappe.db.sql(
+                "UPDATE `tabSahayog Journal Entry Account` SET is_processed = 1 WHERE parent = %s",
+                (row["name"],),
+            )
 
         # Re-verify source snapshot before Stage 2
         payments_stage2 = fetch_linked_commission_payments(
@@ -1178,6 +1182,10 @@ def execute_commission_request_workflow(commission_request_name, respect_retry_d
                 row["name"], respect_retry_delay=respect_retry_delay)
             if res.get("status") == "SUCCESS":
                 any_success = True
+                frappe.db.sql(
+                    "UPDATE `tabSahayog Journal Entry Account` SET is_processed = 1 WHERE parent = %s",
+                    (row["name"],),
+                )
                 sje2_doc = frappe.get_doc("Sahayog Journal Entry", row["name"])
                 sje_cp_names = {
                     str(entry.remarks or "").strip()
