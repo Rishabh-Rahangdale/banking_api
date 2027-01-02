@@ -1050,6 +1050,8 @@ def update_finuser_user_roles(user_id, roles):
     if isinstance(roles, str):
         roles = frappe.parse_json(roles)
     target_roles = set(roles or []) & set(FINUSER_MANAGED_ROLES)
+    if len(target_roles) > 1:
+        frappe.throw(_("A user can only be assigned either FinUser Maker or FinUser Checker, not both."))
 
     user_doc = frappe.get_doc("User", user_id)
     existing_non_managed = [

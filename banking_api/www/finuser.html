@@ -4805,6 +4805,15 @@ addEventListener("keydown", e => {
 
   [$("web-permissions-view")].forEach(container => {
     if (!container) return;
+    container.addEventListener("change", e => {
+      const cb = e.target.closest(".perm-cb");
+      if (!cb || !cb.checked) return;
+      const tr = cb.closest("tr");
+      if (!tr) return;
+      tr.querySelectorAll(".perm-cb").forEach(other => {
+        if (other !== cb) other.checked = false;
+      });
+    });
     container.addEventListener("click", async e => {
       const btn = e.target.closest(".perm-save-btn");
       if (!btn) return;
