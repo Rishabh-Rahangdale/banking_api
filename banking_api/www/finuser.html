@@ -1480,6 +1480,10 @@ $("exp").onclick = () => {
     downloadCsv(rows, "missing-in-finacle-employees.csv");
     return;
   }
+  if (window.isWebPermissionsActive && window.isWebPermissionsActive()) {
+    if (typeof window.exportPermissionUsers === "function") window.exportPermissionUsers();
+    return;
+  }
   if (window.isWebResignedActive && window.isWebResignedActive()) {
     const filtered = getFilteredResignedEmployees($("q") ? $("q").value : "");
     if (!filtered.length) {
@@ -4584,6 +4588,7 @@ addEventListener("keydown", e => {
   window.isWebRequestsActive = () => webNav === "requests";
   window.isWebMissingActive = () => webNav === "missing";
   window.isWebResignedActive = () => webNav === "resigned";
+  window.isWebPermissionsActive = () => webNav === "permissions";
 
   if ($("ws-usr-badge")) $("ws-usr-badge").textContent = ALL_USERS.length;
   if ($("ws-br-badge")) $("ws-br-badge").textContent = BRANCHES.length;
@@ -4835,6 +4840,19 @@ addEventListener("keydown", e => {
   });
 
   if (permSearch) permSearch.addEventListener("input", renderPermTable);
+
+  window.exportPermissionUsers = function() {
+    const granted = permUsers.filter(u => (u.roles || []).length > 0);
+    if (!granted.length) {
+      alert("No users with FinUser access to export.");
+      return;
+    }
+    const rows = [["User Name", "Designation", "User ID", "Emp ID", "Branch", "SOL ID", "Roles"]];
+    granted.forEach(u => {
+      rows.push([u.full_name || "", u.designation || "", u.user_id || "", u.emp_id || "", u.branch || "", u.sol_id || "", (u.roles || []).join(", ")]);
+    });
+    downloadCsv(rows, "finuser-permissions.csv");
+  };
 
   window.loadPermissionManager = async function() {
     if (permUsers.length) { renderPermTable(); return; }
