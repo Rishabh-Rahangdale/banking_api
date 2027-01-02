@@ -1013,6 +1013,31 @@ def get_branch_checkers(sol_id=None):
                 if str(x or "").strip()
             ]
 
+    maker_emp = frappe.db.get_value(
+        "Employee",
+        {"user_id": frappe.session.user, "status": "Active"},
+        ["name", "employee_name", "designation"],
+        as_dict=True,
+    )
+    maker_desig = str((maker_emp.designation if maker_emp else "") or "").strip().upper()
+    is_com_maker = "COM" in maker_desig or "CLUSTER OPERATION MANAGER" in maker_desig
+
+    checker_role_sols = []
+    if is_com_maker and maker_emp:
+        com_keys = [x for x in (maker_emp.name, maker_emp.employee_name, frappe.session.user) if x]
+        if com_keys:
+            checker_role_sols = [
+                str(s).strip()
+                for s in frappe.get_all(
+                    "Sahayog Branch",
+                    filters={"cluster_operations_manager": ["in", com_keys]},
+                    pluck="sol_id",
+                )
+                if str(s or "").strip()
+            ]
+    elif clean_sol:
+        checker_role_sols = [clean_sol]
+
     rows = frappe.db.sql("""
         SELECT
             MAX(emp_id) AS emp_id,
@@ -1048,10 +1073,18 @@ def get_branch_checkers(sol_id=None):
             FROM `tabHas Role` hr
             INNER JOIN `tabUser` u ON u.name = hr.parent AND u.enabled = 1
             LEFT JOIN `tabEmployee` emp ON emp.user_id = u.name
+            LEFT JOIN `tabSahayog Branch` emp_br
+                ON (emp_br.name = emp.branch OR emp_br.branch = emp.branch OR emp_br.name = emp.sahayog_branch)
             WHERE hr.parenttype = 'User'
               AND hr.role = 'FinUser Checker'
               AND u.name NOT IN ('Guest', %(current_user)s)
               AND (emp.name IS NULL OR emp.status = 'Active')
+              AND (
+                  %(has_role_sols)s = 0
+                  OR TRIM(IFNULL(emp.sol_id, '')) IN %(role_sols)s
+                  OR TRIM(IFNULL(emp.sahayog_branch, '')) IN %(role_sols)s
+                  OR TRIM(IFNULL(emp_br.sol_id, '')) IN %(role_sols)s
+              )
         ) AS checkers_union
         GROUP BY user_id
         ORDER BY employee_name ASC
@@ -1061,13 +1094,12 @@ def get_branch_checkers(sol_id=None):
         "desigs": tuple(CHECKER_DESIGNATIONS),
         "has_mapped": 1 if mapped_ids else 0,
         "mapped_ids": tuple(mapped_ids) if mapped_ids else ("",),
+        "has_role_sols": 1 if checker_role_sols else 0,
+        "role_sols": tuple(checker_role_sols) if checker_role_sols else ("",),
     }, as_dict=True)
 
     # If logged-in Maker is COM, exclude other COMs (allow ROM, ZOM, and FinUser Checker)
-    maker_desig = str(frappe.db.get_value(
-        "Employee", {"user_id": frappe.session.user, "status": "Active"}, "designation"
-    ) or "").strip().upper()
-    if "COM" in maker_desig or "CLUSTER OPERATION MANAGER" in maker_desig:
+    if is_com_maker:
         rows = [
             r for r in rows
             if not any(k in str(r.get("designation") or "").upper() for k in (
