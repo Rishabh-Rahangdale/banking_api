@@ -229,6 +229,12 @@ def can_manage_resigned():
     return bool(user_roles & RESIGNED_ACCESS_ROLES)
 
 
+def can_manage_permissions():
+    if frappe.session.user == "Administrator":
+        return True
+    return "CBS Support Executive" in set(frappe.get_roles(frappe.session.user))
+
+
 def can_disable_user():
     return can_manage_resigned()
 
@@ -249,7 +255,7 @@ def get_context(context):
     except Exception:
         context.csrf_token = getattr(getattr(frappe.session, 'data', None), 'csrf_token', '') or ''
     context.can_manage_resigned = can_manage_resigned()
-    context.is_admin = (frappe.session.user == "Administrator")
+    context.is_admin = can_manage_permissions()
     if frappe.session.user == "Administrator":
         context.can_view_deactivated_report = True
     else:
@@ -992,9 +998,9 @@ FINUSER_MANAGED_ROLES = [
 
 @frappe.whitelist()
 def get_finuser_permission_users():
-    """Returns active users and their FinUser roles (Administrator only)."""
-    if frappe.session.user != "Administrator":
-        frappe.throw(_("Access Denied: Only Administrator can manage permissions."), frappe.PermissionError)
+    """Returns active users and their FinUser roles (Administrator or CBS Support Executive)."""
+    if not can_manage_permissions():
+        frappe.throw(_("Access Denied: Only Administrator or CBS Support Executive can manage permissions."), frappe.PermissionError)
 
     users = frappe.db.sql(
         """
@@ -1037,9 +1043,9 @@ def get_finuser_permission_users():
 
 @frappe.whitelist()
 def update_finuser_user_roles(user_id, roles):
-    """Updates FinUser managed roles for a user (Administrator only)."""
-    if frappe.session.user != "Administrator":
-        frappe.throw(_("Access Denied: Only Administrator can manage permissions."), frappe.PermissionError)
+    """Updates FinUser managed roles for a user (Administrator or CBS Support Executive)."""
+    if not can_manage_permissions():
+        frappe.throw(_("Access Denied: Only Administrator or CBS Support Executive can manage permissions."), frappe.PermissionError)
 
     if isinstance(roles, str):
         roles = frappe.parse_json(roles)
