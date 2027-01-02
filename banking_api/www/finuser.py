@@ -1037,7 +1037,7 @@ def get_branch_checkers(sol_id=None):
                   TRIM(IFNULL(emp.sol_id, '')) = %(sol_id)s
                   OR TRIM(IFNULL(emp.sahayog_branch, '')) = %(sol_id)s
                   OR TRIM(IFNULL(emp_br.sol_id, '')) = %(sol_id)s
-                  OR (%(has_mapped)s = 1 AND (emp.name IN %(mapped_ids)s OR emp.user_id IN %(mapped_ids)s))
+                  OR (%(has_mapped)s = 1 AND (emp.name IN %(mapped_ids)s OR emp.user_id IN %(mapped_ids)s OR TRIM(IFNULL(emp.employee_name, '')) IN %(mapped_ids)s))
               )
             UNION ALL
             SELECT
