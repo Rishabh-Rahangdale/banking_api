@@ -4751,7 +4751,9 @@ addEventListener("keydown", e => {
         <thead>
           <tr style="border-bottom:1px solid var(--border);text-align:left;color:var(--muted);background:var(--bg);">
             <th style="padding:9px 10px;">User</th>
-            <th style="padding:9px 10px;">Emp ID · Branch · SOL</th>
+            <th style="padding:9px 10px;">Emp ID</th>
+            <th style="padding:9px 10px;">Branch</th>
+            <th style="padding:9px 10px;">SOL ID</th>
             ${permRoles.map(r => `<th style="padding:9px 10px;text-align:center;">${escapeHtml(r)}</th>`).join("")}
             <th style="padding:9px 10px;text-align:right;">Action</th>
           </tr>
@@ -4760,7 +4762,9 @@ addEventListener("keydown", e => {
           ${rows.slice(0, 50).map(u => `
             <tr data-uid="${escapeHtml(u.user_id)}" style="border-bottom:1px solid var(--border);">
               <td style="padding:9px 10px;"><b>${escapeHtml(u.full_name)}</b><br><span style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.designation || "-")}</span></td>
-              <td style="padding:9px 10px;">${escapeHtml(u.emp_id || "-")} · ${escapeHtml(u.branch || "-")} · ${escapeHtml(u.sol_id || "-")}</td>
+              <td style="padding:9px 10px;">${escapeHtml(u.emp_id || "-")}</td>
+              <td style="padding:9px 10px;">${escapeHtml(u.branch || "-")}</td>
+              <td style="padding:9px 10px;">${escapeHtml(u.sol_id || "-")}</td>
               ${permRoles.map(r => `
                 <td style="padding:9px 10px;text-align:center;">
                   <input type="checkbox" class="perm-cb" data-role="${escapeHtml(r)}" ${(u.roles || []).includes(r) ? "checked" : ""} style="width:16px;height:16px;cursor:pointer;">
