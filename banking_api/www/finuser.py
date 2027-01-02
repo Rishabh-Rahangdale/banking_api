@@ -1006,7 +1006,7 @@ def get_finuser_permission_users():
             IFNULL(emp.sol_id, '') AS sol_id,
             IFNULL(emp.branch, '') AS branch
         FROM `tabUser` u
-        LEFT JOIN `tabEmployee` emp ON emp.user_id = u.name AND emp.status = 'Active'
+        INNER JOIN `tabEmployee` emp ON emp.user_id = u.name AND emp.status = 'Active'
         WHERE u.enabled = 1
           AND u.name NOT IN ('Guest', 'Administrator')
           AND u.user_type = 'System User'
